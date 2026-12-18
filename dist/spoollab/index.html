@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="SpoolLab creates synthetic piping isometrics with known welds, so teams can test weld mapping without using client drawings.">
+<title>SpoolLab | Synthetic piping isometrics for testing</title>
+<link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head><body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint overview"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Overview</a><a href="/weldbench/">WeldBench</a><a href="/spoollab/" aria-current="page">SpoolLab</a><a href="/renderer/">Renderer</a></nav><span class="site-preview">Design preview</span></div></header>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#purpose">Why synthetic</a></li><li><a href="#workflow">How it works</a></li><li><a href="#comparison">Compare locally</a></li></ul></div></nav>
+<main class="wrap renderer-showcase">
+<section class="renderer-intro" id="purpose">
+<p class="kicker">Synthetic test drawings</p><h1>SpoolLab</h1>
+<p>Test weld mapping without handing over a client drawing. SpoolLab generates original piping layouts with known weld locations, so you can measure what your workflow finds, misses, or misclassifies.</p>
+<div class="actions"><a class="button primary" href="/renderer/#condensate-header">See a synthetic drawing</a><a class="button" href="/weldbench/agents/#methods">See WeldBench methodology</a></div>
+</section>
+<section class="system" id="workflow"><p class="kicker">Run your own comparison</p><h2>Give the model the drawing, not the answers</h2>
+<div class="cards">
+<article><h3>Generate</h3><p>Create original spool layouts, from simple runs to dense headers. Render them as single-line isometrics.</p></article>
+<article><h3>Map</h3><p>Provide an image and its bill of materials. Keep the original PCF and known welds separate from the model.</p></article>
+<article><h3>Score</h3><p>Compare predicted points and weld attributes against the answer key. Run the scoring offline.</p></article>
+</div></section>
+<section class="system" id="comparison"><p class="kicker">No client drawings required</p><h2>Test without exposing job records</h2><p>You can run a local model if you want inference to stay on your own hardware. If you choose a hosted model, send only the synthetic inputs. These comparisons test workflow behavior on synthetic sheets; they do not certify accuracy on production drawings.</p><p><strong>Status:</strong> SpoolLab is in development. This preview explains the workflow; no public generator download yet.</p></section>
+<footer><b>WeldPoint</b><p>SpoolLab makes the test drawings. WeldBench scores the predictions.</p><a href="/weldbench/">Explore WeldBench</a></footer>
+</main><script defer src="/assets/section-index.js"></script></body></html>

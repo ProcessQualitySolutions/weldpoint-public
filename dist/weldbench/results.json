@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "status": "illustrative",
+  "label": "Mock data, not results",
+  "metric": "full_record_f1",
+  "currency": "USD",
+  "charts": [
+    {
+      "name": "Hosted A",
+      "full_record_f1": 0.942,
+      "billed_usd": 21.6,
+      "attempted_drawings": 250,
+      "color": "#7654db"
+    },
+    {
+      "name": "Hosted B",
+      "full_record_f1": 0.92,
+      "billed_usd": 10.7,
+      "attempted_drawings": 250,
+      "color": "#2466e5"
+    },
+    {
+      "name": "Hosted C",
+      "full_record_f1": 0.854,
+      "billed_usd": 4.5,
+      "attempted_drawings": 250,
+      "color": "#0b8e78"
+    },
+    {
+      "name": "Hosted D",
+      "full_record_f1": 0.836,
+      "billed_usd": 8.0,
+      "attempted_drawings": 250,
+      "color": "#df5947"
+    },
+    {
+      "name": "Hosted E",
+      "full_record_f1": 0.738,
+      "billed_usd": 1.9,
+      "attempted_drawings": 250,
+      "color": "#d19216"
+    }
+  ]
+}

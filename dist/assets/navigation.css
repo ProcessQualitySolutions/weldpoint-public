@@ -1,0 +1,45 @@
+/* Shared page navigation; section jumps stay outside the site header. */
+.site-header .nav{height:auto;min-height:64px;gap:16px}
+.site-header .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:1.35rem;letter-spacing:-.04em;white-space:nowrap}
+.site-header .brand img{display:block;width:36px;height:36px}
+.site-header nav[aria-label="Site"]{display:flex;align-items:center;gap:25px;font-size:.9rem;color:#516075}
+.site-header nav[aria-label="Site"] a{display:inline-flex;align-items:center;min-height:42px;font-weight:400;color:#516075;text-decoration:none}
+.site-header nav[aria-label="Site"] a[aria-current]{font-weight:700;color:#172135}
+.site-header nav[aria-label="Site"] a:hover{text-decoration:underline}
+.site-header .site-preview{border:1px solid #e0e5ee;border-radius:5px;color:#536174;padding:5px 8px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.page-index{position:sticky;top:0;z-index:3;background:#fff;border-bottom:1px solid #e0e5ee;color:#516075}
+.page-index > .wrap{display:flex;gap:5px 18px;align-items:center;flex-wrap:wrap;min-height:47px;padding-block:6px}
+.page-index strong{color:#172135;font-size:.82rem}
+.page-index ul{display:flex;align-items:center;flex-wrap:wrap;gap:2px 17px;margin:0;padding:0;list-style:none}
+.page-index a{display:inline-flex;align-items:center;min-height:33px;font-size:.9rem;line-height:1.2;text-decoration:none}
+.page-index a:hover{text-decoration:underline}
+.page-index a:focus-visible,.site-header a:focus-visible{outline:2px solid #275ddd;outline-offset:2px}
+main [id]{scroll-margin-top:8rem}
+.track-cards{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:17px}
+.track-cards article{padding:20px}
+.track-cards h2{margin:10px 0 7px}
+.track-cards .chip{white-space:normal}
+@media(max-width:690px){
+  .site-header .site-preview{display:none}
+  .site-header nav[aria-label="Site"]{gap:12px}
+  .site-header .nav{gap:7px;min-height:54px}
+  .site-header .brand{gap:5px;font-size:1.02rem}
+  .site-header .brand img{width:28px;height:28px}
+  .site-header nav[aria-label="Site"] a{font-size:.81rem}
+  .page-index > .wrap{gap:0 12px}
+  .page-index ul{gap:0 14px}
+  .page-index a{font-size:.84rem;min-height:29px}
+  .track-cards{grid-template-columns:1fr}
+}
+
+/* Page links stay prominent; inactive section jumps are intentionally quieter. */
+.page-index a{font-size:.78rem;color:#657186}
+.page-index a[aria-current="location"]{color:#172135;font-weight:700}
+.page-index strong{font-size:.76rem}
+@media(max-width:690px){
+  .site-header .nav{flex-wrap:wrap;padding-block:6px;gap:0 10px}
+  .site-header nav[aria-label="Site"]{gap:12px;flex-wrap:wrap}
+  .site-header nav[aria-label="Site"] a{min-height:34px}
+  .page-index a{font-size:.75rem}
+}
+@media(max-width:410px){.site-header nav[aria-label="Site"]{flex:0 0 100%}}

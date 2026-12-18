@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "status": "illustrative",
+  "benchmark_version": "0.2.0",
+  "track": "agents",
+  "label": "Mock data, not results",
+  "metric": "full_record_f1",
+  "currency": "USD",
+  "charts": [
+    {
+      "name": "Fictional A",
+      "full_record_f1": 0.92,
+      "billed_usd": 21.6,
+      "attempted_drawings": 250,
+      "color": "#7654db",
+      "billed_usd_per_1000": 86.4
+    },
+    {
+      "name": "Fictional zero-bill",
+      "full_record_f1": 0.8,
+      "billed_usd": 0.0,
+      "attempted_drawings": 250,
+      "color": "#2466e5",
+      "billed_usd_per_1000": 0.0
+    },
+    {
+      "name": "Fictional unknown",
+      "full_record_f1": null,
+      "billed_usd": null,
+      "attempted_drawings": 250,
+      "color": "#0b8e78",
+      "billed_usd_per_1000": null
+    }
+  ]
+}

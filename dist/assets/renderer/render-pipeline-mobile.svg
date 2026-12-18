@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="798" viewBox="0 0 320 798" role="img" aria-labelledby="t d">
+<title id="t">From PCF to isometric through Python</title><desc id="d">A PCF source feeds the pcf2iso Python renderer, which produces an isometric drawing, BOM, cut list, and weld coordinates. Rendering makes no model calls.</desc>
+<defs>
+  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0v20" fill="none" stroke="#e5e9f2" stroke-width="1"/></pattern>
+  <marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="#64738b" stroke-width="1.5"/></marker>
+</defs>
+<rect width="320" height="798" rx="16" fill="#f7f8fc"/><rect width="320" height="798" rx="16" fill="url(#grid)"/>
+<g fill="none" stroke="#64738b" stroke-width="2" marker-end="url(#tip)"><path d="M160 249v24"/><path d="M160 539v24"/></g>
+<g font-family="Arial, Helvetica, sans-serif" fill="#172135">
+<g transform="translate(5 -36)"><rect x="35" y="48" width="239" height="230" rx="15" fill="#fff" stroke="#dbe2ec"/>
+  <text x="58" y="87" font-size="15" font-weight="700" letter-spacing="2" fill="#516075">SOURCE</text>
+  <path d="M92 105h60l23 23v66H92Z" fill="#eef3ff" stroke="#255cd0" stroke-width="2.5" stroke-linejoin="round"/><path d="M152 105v23h23m-67 20h52m-52 13h38m-38 13h44" fill="none" stroke="#255cd0" stroke-width="2.5"/>
+  <text x="58" y="235" font-size="24" font-weight="700">Piping file</text><text x="58" y="257" font-size="16" fill="#516075">PCF geometry + materials</text>
+  </g><g transform="translate(-320 242)"><rect x="344" y="36" width="272" height="254" rx="16" fill="#fff" stroke="#b74879" stroke-width="2"/>
+  <text x="372" y="87" font-size="15" font-weight="700" letter-spacing="2" fill="#8d2053">PYTHON</text>
+  <rect x="372" y="110" width="215" height="82" rx="9" fill="#f8edf3" stroke="#ebcede"/>
+  <text x="391" y="158" font-size="24" font-family="monospace" font-weight="700" fill="#7f2350">&gt;_ pcf2iso</text>
+  <text x="372" y="235" font-size="24" font-weight="700">Render rules</text><text x="372" y="257" font-size="16" fill="#516075">No model calls to render</text>
+  </g><g transform="translate(-646 506)"><rect x="686" y="48" width="239" height="230" rx="15" fill="#fff" stroke="#dbe2ec"/>
+  <text x="709" y="87" font-size="15" font-weight="700" letter-spacing="2" fill="#516075">OUTPUT</text>
+  <rect x="718" y="108" width="167" height="86" rx="4" fill="#f9fafc" stroke="#cbd5e4" stroke-width="2"/>
+  <path d="M737 161l27 16 48-28v-16l30-17m-51 45v-28m52-17 15 8" fill="none" stroke="#253650" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#253650"><circle cx="764" cy="177" r="3.9"/><circle cx="812" cy="149" r="3.9"/><circle cx="842" cy="116" r="3.9"/></g>
+  <text x="709" y="235" font-size="24" font-weight="700">Isometric PDF</text><text x="709" y="257" font-size="16" fill="#516075">BOM, cuts, weld coordinates</text>
+</g></g></svg>

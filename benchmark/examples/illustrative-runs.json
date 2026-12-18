@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "status": "illustrative",
+  "benchmark_version": "0.2.0",
+  "track": "agents",
+  "runs": [
+    {
+      "name": "Fictional A",
+      "full_record_f1": 0.92,
+      "billed_usd": 21.6,
+      "attempted_drawings": 250,
+      "color": "#7654DB"
+    },
+    {
+      "name": "Fictional zero-bill",
+      "full_record_f1": 0.8,
+      "billed_usd": 0,
+      "attempted_drawings": 250,
+      "color": "#2466E5"
+    },
+    {
+      "name": "Fictional unknown",
+      "full_record_f1": null,
+      "billed_usd": null,
+      "attempted_drawings": 250,
+      "color": "#0B8E78"
+    }
+  ]
+}
