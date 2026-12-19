@@ -8,6 +8,9 @@ Public issues can collect feedback and synthetic reproductions. Issue text, comm
 
 ## Isolated machine
 
+See the [WeldBench-Agents integrity rules](weldbench-agents-integrity.md) for
+permitted tools, official-run isolation, monitoring and disqualification.
+
 1. Start with a fresh VM or dedicated host and a non-admin operator account. Do not mount personal files, SSH agents, host credentials, other repositories or private network services. A public clone needs no GitHub login.
 2. For reporting back, use a separate GitHub App installed only on this repository. Prefer short-lived installation tokens issued outside the agent environment. Give only the permissions the publishing wrapper needs (Contents and Pull requests for branch updates and PRs; no admin, workflow or other repo access). Keep the App key and GitHub write token out of model sessions. Protect `main` with required human review and no bot bypass; use operator branches and do not deploy from those branches.
 3. Give each model attempt a fresh isolated process or container, one read-only image and its supplied BOM, pinned skill and instructions, and a separate output location. Do not mount the repo, answer keys, training labels, GitHub credentials or shared model-session state. Use the approved model endpoint only; keep provider credentials in the runner or broker, not prompts, logs or Git. Use a dedicated capped key per paid benchmark run and reconcile provider billing before reporting costs.
