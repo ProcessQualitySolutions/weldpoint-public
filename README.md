@@ -1,6 +1,7 @@
 # WeldPoint design preview
 
-This is a private website mockup. All benchmark values are fictional. The
+This is the public source for the WeldPoint website preview. All benchmark
+values are fictional. The
 site contains no proprietary data, images from the blind pilot, or answer keys.
 
 - Overview/splash: `dist/index.html`
@@ -67,6 +68,12 @@ The canvas reveals the labels once when the drawing enters view. Each white tag
 opens away from its leader and has two beveled attachment-side corners. Reduced
 motion shows the completed overlay without animation. The demo marks known
 welds, not model predictions.
+
+## Operator queue and model research
+
+- [Operator workflow and isolation](ops/README.md)
+- [Proposed research assignment](ops/queue/0001-model-shortlist.md)
+- [Model research and license checklist](research/README.md)
 
 ## Public benchmark files
 
