@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "status": "planned",
+  "suite": "documents",
+  "track": "pwht-extract",
+  "unit": "documents",
+  "metric": "Extraction F1",
+  "label": "Planned track, no benchmark results yet",
+  "charts": []
+}

@@ -7,18 +7,25 @@ import sys
 import tempfile
 import unittest
 
-from export_results import export, read
+from export_results import TRACK_META_V2, export, read
 
 ROOT = Path(__file__).resolve().parent
 EXAMPLE = ROOT / "examples/illustrative-runs.json"
+EXAMPLE_V2 = ROOT / "examples/illustrative-v2-runs.json"
 
 
 class PublishTests(unittest.TestCase):
     def setUp(self):
         self.doc = read(EXAMPLE)
+        self.doc_v2 = read(EXAMPLE_V2)
 
     def real(self):
         d = copy.deepcopy(self.doc)
+        d["status"] = "reviewed"
+        return d
+
+    def real_v2(self):
+        d = copy.deepcopy(self.doc_v2)
         d["status"] = "reviewed"
         return d
 
@@ -46,21 +53,66 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(row["billed_usd_per_1000"], 0.0004)
 
     def test_private_data_and_unknown_keys_rejected(self):
-        for field in ("gold", "answer_key", "raw_logs", "drawings", "images", "api_key"):
+        for field in ("gold", "answer_key", "raw_logs", "drawings", "documents", "images", "api_key"):
             for nested in (False, True):
                 d = self.real()
                 (d["runs"][0] if nested else d)[field] = "private"
                 with self.assertRaises(ValueError):
                     export(d)
+                d2 = self.real_v2()
+                (d2["runs"][0] if nested else d2)[field] = "private"
+                with self.assertRaises(ValueError):
+                    export(d2)
 
     def test_bad_inputs(self):
-        for k,v in (("billed_usd", "-1"), ("billed_usd", -1), ("attempted_drawings", 0),
-                    ("attempted_drawings", True), ("full_record_f1", 1.1), ("color", "<svg"),
-                    ("name", "bad\nname")):
+        for k, v in (("billed_usd", "-1"), ("billed_usd", -1), ("attempted_drawings", 0),
+                     ("attempted_drawings", True), ("full_record_f1", 1.1), ("color", "<svg"),
+                     ("name", "bad\nname")):
             d = self.real()
             d["runs"][0][k] = v
             with self.assertRaises(ValueError):
                 export(d)
+
+    def test_v2_all_seven_tracks_and_metadata(self):
+        self.assertEqual(set(TRACK_META_V2), {
+            "weldbench-agents",
+            "weldbench-oneshot",
+            "weldbench-grounding",
+            "mtr-extract",
+            "wps-extract",
+            "rt-extract",
+            "pwht-extract",
+        })
+        for track, meta in TRACK_META_V2.items():
+            d = self.real_v2()
+            d["track"] = track
+            out = export(d)
+            self.assertEqual(out["schema_version"], 2)
+            self.assertEqual(out["suite"], meta["suite"])
+            self.assertEqual(out["unit"], meta["unit"])
+            self.assertEqual(out["metric"], meta["metric"])
+            self.assertEqual(out["charts"][0]["billed_usd_per_1000"], 21.0)
+            self.assertEqual(out["charts"][0]["median_seconds"], 6.4)
+            self.assertEqual(out["charts"][0]["run_id"], "hosted-a-v03")
+            self.assertEqual(out["charts"][1]["runtime_type"], "local")
+            self.assertEqual(out["charts"][1]["wh_per_item"], 0.42)
+            self.assertIsNone(out["charts"][1]["billed_usd_per_1000"])
+
+    def test_v2_energy_and_run_id_validation(self):
+        d = self.real_v2()
+        d["runs"][0]["wh_per_item"] = Decimal("0.5")  # hosted run cannot carry wh_per_item
+        with self.assertRaises(ValueError):
+            export(d)
+
+        d = self.real_v2()
+        d["runs"][0]["run_id"] = "../secret"
+        with self.assertRaises(ValueError):
+            export(d)
+
+        d = self.real_v2()
+        d["runs"][1]["run_id"] = d["runs"][0]["run_id"]
+        with self.assertRaises(ValueError):
+            export(d)
 
     def test_duplicate_names_and_json_keys(self):
         d = self.real()
@@ -76,12 +128,11 @@ class PublishTests(unittest.TestCase):
     def test_cli_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp) / "result.json"
-            args = [sys.executable,str(ROOT/"export_results.py"),str(EXAMPLE),str(target)]
-            self.assertNotEqual(subprocess.run(args,capture_output=True).returncode,0)
+            args = [sys.executable, str(ROOT / "export_results.py"), str(EXAMPLE), str(target)]
+            self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
             self.assertFalse(target.exists())
-            subprocess.run(args+["--allow-illustrative"],check=True)
-            output=target.read_text()
+            subprocess.run(args + ["--allow-illustrative"], check=True)
+            output = target.read_text()
             self.assertEqual(json.loads(output)["status"], "illustrative")
-            self.assertNotEqual(subprocess.run(args+["--allow-illustrative"],capture_output=True).returncode,0)
-            self.assertEqual(target.read_text(),output)
-
+            self.assertNotEqual(subprocess.run(args + ["--allow-illustrative"], capture_output=True).returncode, 0)
+            self.assertEqual(target.read_text(), output)

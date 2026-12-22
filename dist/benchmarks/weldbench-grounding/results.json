@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "status": "planned",
+  "suite": "weldbench",
+  "track": "weldbench-grounding",
+  "unit": "drawings",
+  "metric": "Placement F1",
+  "label": "Planned track, no benchmark results yet",
+  "charts": []
+}

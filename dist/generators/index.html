@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Seed-derived synthetic piping isometrics (PCF + rendered sheets) and synthetic QC documents (MTR, WPS, RT-Reports, PWHT) with exact JSON ground truth included.">
+<title>Generators | Synthetic Industrial Data with JSON Truth | WeldPoint</title><link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head>
+<body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/">Benchmarks</a><a href="/generators/" aria-current="page">Generators</a></nav><span class="site-preview">Design preview</span></div></header><nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#isometrics">Piping isometrics</a></li><li><a href="#documents">QC documents</a></li><li><a href="#seed-hygiene">Seed partitioning</a></li></ul></div></nav>
+<main class="wrap">
+<section class="renderer-intro"><p class="kicker">Seed-derived synthetic data + JSON ground truth</p><h1>Generators</h1><p>Real client drawings and QC documentation are proprietary and cannot be used for public benchmarking or model training. WeldPoint builds deterministic, seed-derived synthetic generators — with exact JSON ground truth included — for our team, our clients, and our clients’ clients to test and validate AI workflows safely.</p></section>
+<section class="system" id="isometrics" aria-labelledby="iso-title">
+<p class="kicker">Piping &amp; Weld Mapping</p>
+<h2 id="iso-title">Synthetic PCF &amp; isometric generators</h2>
+<div class="cards track-cards two-col">
+<article><span class="chip blue">In development</span><h3>SpoolLab</h3><p>Generates original seed-derived PCF spool geometries, isometric sheets, supplied BOMs, and exact weld ground-truth JSON — expanding from CAD renders to scanned and hand-drawn styles.</p><a href="/generators/spoollab/">Explore SpoolLab →</a></article>
+<article><span class="chip">Open-source skill · MIT</span><h3>pcf2iso Renderer</h3><p>Deterministic Python renderer turning Piping Component Files into finished single-line isometric PDFs with BOMs, cut lists, and exact weld coordinates — zero AI tokens required.</p><a href="/generators/pcf2iso/">See the pcf2iso showcase →</a></article>
+</div></section>
+<section class="system" id="documents" aria-labelledby="doc-gen-title">
+<p class="kicker">Quality Control Records</p>
+<h2 id="doc-gen-title">Synthetic QC document generators</h2>
+<div class="cards track-cards two-col">
+<article><span class="chip rose">Planned</span><h3>MTR Generator</h3><p>Seed-derived Mill Test Reports with realistic ASTM/ASME chemistry and mechanical properties across varied mill table layouts, stamps, and scan noise — paired with exact JSON truth.</p><a href="/generators/documents/#mtr">View MTR generator plan →</a></article>
+<article><span class="chip rose">Planned</span><h3>WPS Generator</h3><p>Seed-derived ASME IX Welding Procedure Specifications with consistent P/F-numbers, qualified thickness/diameter ranges, and multi-pass tables — paired with exact JSON truth.</p><a href="/generators/documents/#wps">View WPS generator plan →</a></article>
+<article><span class="chip rose">Planned</span><h3>RT-Report Generator</h3><p>Seed-derived Radiographic Testing logs with realistic technique headers, weld disposition tables (Accept/Reject/Repair), defect codes, and scan artifacts — paired with exact JSON truth.</p><a href="/generators/documents/#rt">View RT-Report generator plan →</a></article>
+<article><span class="chip rose">Planned</span><h3>PWHT Generator</h3><p>Seed-derived Post-Weld Heat Treatment certificates paired with plotted thermal strip/circular charts, thermocouple channel tables, and covered weld lists — paired with exact JSON truth.</p><a href="/generators/documents/#pwht">View PWHT generator plan →</a></article>
+</div></section>
+<section class="system" id="seed-hygiene" aria-labelledby="hygiene-title">
+<p class="kicker">Data governance &amp; anti-contamination</p>
+<h2 id="hygiene-title">Three-way seed partitioning</h2>
+<div class="cards">
+<article><h3><code>practice-*</code> (Public)</h3><p>Reproducible public sample packs so anyone can test prompts, skills, and local models on their own hardware with known JSON ground truth.</p></article>
+<article><h3><code>train-*</code> (Training only)</h3><p>High-diversity synthetic datasets used strictly for fine-tuning compact, energy-efficient specialist models. Never scored as official holdouts.</p></article>
+<article><h3><code>holdout-*</code> (Sealed)</h3><p>Version-frozen private seeds stored exclusively in <code>weldpoint-hidden</code> to score official leaderboard runs blindly without leakage or overfitting.</p></article>
+</div></section>
+<footer><b>WeldPoint</b><p>Generators create safe synthetic inputs and ground truth. Benchmarks score the models.</p><a href="/benchmarks/">Explore Benchmarks →</a></footer>
+</main><script defer src="/assets/section-index.js"></script></body></html>

@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "status": "illustrative",
+  "benchmark_version": "0.3.0",
+  "track": "mtr-extract",
+  "runs": [
+    {
+      "name": "Hosted A",
+      "primary_score": 0.961,
+      "billed_usd": 4.20,
+      "attempted_items": 200,
+      "color": "#7654DB",
+      "median_seconds": 6.4,
+      "runtime_type": "hosted",
+      "run_id": "hosted-a-v03"
+    },
+    {
+      "name": "Local Specialist Preview",
+      "primary_score": 0.915,
+      "billed_usd": null,
+      "attempted_items": 200,
+      "color": "#0B8E78",
+      "median_seconds": 1.2,
+      "runtime_type": "local",
+      "wh_per_item": 0.42
+    }
+  ]
+}

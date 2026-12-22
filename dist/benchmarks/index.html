@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="WeldPoint Benchmarks compare AI accuracy, speed, billed cost, and local energy across piping isometric weld mapping (Agents, OneShot, Grounding) and QC document extraction (MTR, WPS, RT, PWHT).">
+<title>Benchmarks | WeldPoint</title><link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head>
+<body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/" aria-current="page">Benchmarks</a><a href="/generators/">Generators</a></nav><span class="site-preview">Design preview</span></div></header><nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#weld-mapping">Weld mapping (3)</a></li><li><a href="#document-extraction">QC document extraction (4)</a></li><li><a href="#standards">Methodology &amp; integrity</a></li></ul></div></nav>
+<main class="wrap">
+<section class="renderer-intro"><p class="kicker">Seven benchmark tracks · Synthetic holdouts only</p><h1>Benchmarks</h1><p>Objective, reproducible scorecards comparing frontier APIs, agentic workflows, and small local specialist models on industrial QC tasks — reporting quality, billed USD per 1,000 items, latency, and local Wh per item.</p></section>
+<section class="system" id="weld-mapping" aria-labelledby="weld-mapping-title">
+<p class="kicker">Suite 01 · Piping Isometric Weld Mapping</p>
+<h2 id="weld-mapping-title">WeldBench tracks</h2>
+<div class="cards track-cards">
+<article><span class="chip blue">Track 01 · Design preview</span><h3>WeldBench-Agents</h3><p>Multi-step agentic workflow using the pinned WeldPoint mapping skill in OpenCode with raster isometric, supplied BOM, and case-local crop/zoom tools.</p><a href="/benchmarks/weldbench-agents/">View Agents comparison mockup →</a></article>
+<article><span class="chip">Track 02 · Planned</span><h3>WeldBench-OneShot</h3><p>Single-turn VLM baseline: one API call with raster isometric, BOM, and JSON schema — zero tool loops or retries. Measures agent overhead vs. direct speed.</p><a href="/benchmarks/weldbench-oneshot/">View OneShot track spec →</a></article>
+<article><span class="chip">Track 03 · Planned</span><h3>WeldBench-Grounding</h3><p>Direct visual localization for native point-grounding models and lightweight grounder + qualifier pipelines — the home track for fast local specialist models.</p><a href="/benchmarks/weldbench-grounding/">View Grounding track spec →</a></article>
+</div></section>
+<section class="system" id="document-extraction" aria-labelledby="doc-extract-title">
+<p class="kicker">Suite 02 · QC Document Data Extraction</p>
+<h2 id="doc-extract-title">Document extraction tracks</h2>
+<div class="cards track-cards two-col">
+<article><span class="chip rose">Track 04 · Planned (Priority)</span><h3>MTR-Extract</h3><p>Mill Test Reports: heat numbers, ASTM/ASME specs, grade, dimensions, chemical composition tables, and mechanical test properties across varied mill layouts.</p><a href="/benchmarks/mtr-extract/">View MTR-Extract spec →</a></article>
+<article><span class="chip rose">Track 05 · Planned</span><h3>WPS-Extract</h3><p>Welding Procedure Specifications: ASME IX P-numbers, F/A-numbers, processes, filler classes, qualified thickness/diameter ranges, preheat, and PWHT.</p><a href="/benchmarks/wps-extract/">View WPS-Extract spec →</a></article>
+<article><span class="chip rose">Track 06 · Planned (Priority)</span><h3>RT-Extract</h3><p>Radiographic Testing Reports: report technique, film/IQI metadata, and dense weld-by-weld tables with Accept/Reject/Repair dispositions and defect codes.</p><a href="/benchmarks/rt-extract/">View RT-Extract spec →</a></article>
+<article><span class="chip rose">Track 07 · Planned</span><h3>PWHT-Extract</h3><p>Post-Weld Heat Treatment packets: thermal ramp/soak/cool parameters, thermocouple channel assignments, covered weld/spool lists, and plotted thermal charts.</p><a href="/benchmarks/pwht-extract/">View PWHT-Extract spec →</a></article>
+</div></section>
+<section class="system" id="standards" aria-labelledby="standards-title">
+<p class="kicker">Blind evaluation &amp; fair accounting</p>
+<h2 id="standards-title">How every WeldPoint track is scored</h2>
+<div class="cards">
+<article><h3>Sealed synthetic holdouts</h3><p>Every holdout test set is generated from private <code>holdout-*</code> seeds inside <code>weldpoint-hidden</code> — disjoint from public practice packs and specialist model training seeds. Zero proprietary client files are ever used.</p></article>
+<article><h3>Real billed spend &amp; latency</h3><p>Hosted tracks report actual reconciled USD per 1,000 attempted items (including retries and failed outputs) alongside median/p90 seconds per item. Unknown cost stays unknown, never coerced to zero.</p></article>
+<article><h3>Local energy reported separately</h3><p>Local open-weight and specialist models report hardware, peak VRAM, seconds/item, and measured wall energy (Wh/item) cleanly separated from hosted API pricing.</p></article>
+</div></section>
+<footer><b>WeldPoint</b><p>Need synthetic test files for your own AI workflow?</p><a href="/generators/">Explore Generators →</a></footer>
+</main><script defer src="/assets/section-index.js"></script></body></html>

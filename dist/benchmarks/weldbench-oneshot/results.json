@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "status": "planned",
+  "suite": "weldbench",
+  "track": "weldbench-oneshot",
+  "unit": "drawings",
+  "metric": "Full-record F1",
+  "label": "Planned track, no benchmark results yet",
+  "charts": []
+}

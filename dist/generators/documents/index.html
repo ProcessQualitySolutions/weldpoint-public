@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Seed-derived synthetic QC document generators for MTR, WPS, RT-Reports, and PWHT packets with exact JSON ground truth included.">
+<title>QC Document Generators | WeldPoint Generators</title>
+<link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head>
+<body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/">Benchmarks</a><a href="/generators/" aria-current="location">Generators</a></nav><span class="site-preview">Design preview</span></div></header>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#pipeline">How they work</a></li><li><a href="#mtr">MTR</a></li><li><a href="#wps">WPS</a></li><li><a href="#rt">RT-Report</a></li><li><a href="#pwht">PWHT</a></li></ul></div></nav>
+<main class="wrap renderer-showcase">
+<section class="renderer-intro" id="pipeline">
+<p class="kicker"><a href="/generators/" style="text-decoration:none">Generators</a> / Synthetic Quality Control Documents</p>
+<h1>QC Document Generators</h1>
+<p>Every industrial QC document in production carries proprietary job, client, and vendor data. WeldPoint’s seed-derived document generators synthesize domain-valid MTR, WPS, RT-Report, and PWHT PDFs and scans from scratch — paired with exact JSON ground truth — so teams can benchmark and validate document-extraction AI safely.</p>
+<div class="actions"><a class="button primary" href="/benchmarks/#document-extraction">See the 4 extraction benchmarks</a><a class="button" href="/generators/#seed-hygiene">Seed partitioning policy</a></div>
+</section>
+<section class="system"><p class="kicker">Realistic shape variance, zero copied records</p><h2>From deterministic seed to realistic scan + truth JSON</h2>
+<div class="cards">
+<article><h3>1. Domain-valid JSON truth</h3><p>A deterministic seed generates coherent industrial records (valid ASTM chemistry/tensile bounds, ASME IX P/F-numbers, consistent weld/film IDs, physically realistic PWHT thermal curves).</p></article>
+<article><h3>2. Multi-template PDF render</h3><p>Each document family renders across diverse vendor, mill, lab, and contractor layouts — portrait/landscape tables, multi-page continuations, checkboxes, stamps, and embedded charts.</p></article>
+<article><h3>3. Controlled scan degradation</h3><p>Optional skew, photocopy speckle, compression artifacts, and handwritten annotations simulate field scans while preserving exact ground-truth JSON for offline scoring.</p></article>
+</div></section>
+<section class="system" id="mtr"><p class="kicker">Mill Test Reports</p><h2>MTR Generator</h2><p>Generates EN 10204 3.1 / ASTM / ASME style material test reports with single-heat and multi-heat tables, chemical composition percentages, yield/tensile/elongation/hardness/Charpy results, sizes, schedules, and cert metadata.</p><p style="margin-top:8px"><a href="/benchmarks/mtr-extract/" style="color:var(--blue);font-weight:700">See MTR-Extract benchmark specification →</a></p></section>
+<section class="system" id="wps"><p class="kicker">Welding Procedure Specifications</p><h2>WPS Generator</h2><p>Generates ASME Section IX and AWS D1.1 welding procedures with base metal P-No./Group No., filler F-No./A-No./AWS classifications, qualified thickness and diameter ranges, preheat/interpass/PWHT rules, joint sketches, and multi-pass electrical parameter tables.</p><p style="margin-top:8px"><a href="/benchmarks/wps-extract/" style="color:var(--blue);font-weight:700">See WPS-Extract benchmark specification →</a></p></section>
+<section class="system" id="rt"><p class="kicker">Radiographic Testing Reports</p><h2>RT-Report Generator</h2><p>Generates NDE radiographic examination logs with technique/source/film/IQI headers, weld-by-weld disposition rows (Accept, Reject, Repair), defect codes, multi-shot reshoots, and technician sign-off blocks.</p><p style="margin-top:8px"><a href="/benchmarks/rt-extract/" style="color:var(--blue);font-weight:700">See RT-Extract benchmark specification →</a></p></section>
+<section class="system" id="pwht"><p class="kicker">Post-Weld Heat Treatment</p><h2>PWHT Generator</h2><p>Generates PWHT certificates paired with synthetic thermal strip-chart and circular-chart plots, thermocouple channel assignments, heating/soak/cooling rates, covered weld/spool tables, and controlled out-of-spec excursion test cases.</p><p style="margin-top:8px"><a href="/benchmarks/pwht-extract/" style="color:var(--blue);font-weight:700">See PWHT-Extract benchmark specification →</a></p></section>
+<footer><b>WeldPoint</b><p>Status: Document generators are in development. Shape variance is informed by anonymized taxonomy, never copied client documents.</p><a href="/benchmarks/#document-extraction">Explore Document Extraction tracks →</a></footer>
+</main><script defer src="/assets/section-index.js"></script></body></html>

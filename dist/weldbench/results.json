@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "status": "illustrative",
+  "track": "agents",
   "label": "Mock data, not results",
   "metric": "full_record_f1",
   "currency": "USD",
