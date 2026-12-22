@@ -140,6 +140,53 @@ class DegradeResult:
         }
 
 
+def draw_highlighter_swipe(
+    pdf,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    color: str = "yellow",
+) -> None:
+    """Draw a subtle translucent-looking highlighter band behind text on an FPDF page.
+
+    Call *before* rendering the text on that cell so vector text stays crisp at
+    Level 0 while looking like a real QC reviewer's yellow/pink highlighter swipe.
+    """
+    palette = {
+        "yellow": (255, 246, 150),
+        "pink": (255, 206, 224),
+        "green": (205, 248, 195),
+    }
+    r, g, b = palette.get(color, palette["yellow"])
+    pdf.set_fill_color(r, g, b)
+    pdf.rect(x, y, w, h, style="F")
+
+
+def _draw_three_hole_punches(arr: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Add subtle realistic 3-hole binder punch shadows along left (portrait) or top (landscape) edge."""
+    h, w = arr.shape[:2]
+    is_landscape = w > h
+    radius = max(7.0, min(h, w) * 0.0125)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+
+    if is_landscape:
+        centers = [(w * f, max(radius * 1.4, h * 0.025)) for f in (0.16, 0.50, 0.84)]
+    else:
+        centers = [(max(radius * 1.4, w * 0.025), h * f) for f in (0.16, 0.50, 0.84)]
+
+    for cx, cy in centers:
+        cx_j = cx + float(rng.uniform(-3.0, 3.0))
+        cy_j = cy + float(rng.uniform(-3.0, 3.0))
+        dist = np.hypot(xx - cx_j, yy - cy_j)
+        # Soft dark ring + light-gray punch interior
+        ring = (dist >= radius * 0.78) & (dist <= radius * 1.15)
+        inner = dist < radius * 0.78
+        arr[ring] = arr[ring] * 0.76
+        arr[inner] = arr[inner] * 0.88 + 20.0
+    return arr
+
+
 def _apply_scan_light(img: Image.Image, rng: np.random.Generator) -> tuple[Image.Image, np.ndarray, float, float, float, int]:
     w, h = img.size
     angle = float(rng.choice([-1.0, 1.0]) * rng.uniform(0.5, 2.0))
@@ -164,6 +211,8 @@ def _apply_scan_light(img: Image.Image, rng: np.random.Generator) -> tuple[Image
         rng.uniform(0.94, 0.99),
     ], dtype=np.float32)
     arr = arr * tint
+    if rng.random() < 0.35:
+        arr = _draw_three_hole_punches(arr, rng)
     noise = rng.normal(0.0, 3.2, size=arr.shape).astype(np.float32)
     arr = np.clip(arr + noise, 0, 255).astype(np.uint8)
     out = Image.fromarray(arr, mode="RGB")
@@ -221,6 +270,16 @@ def _apply_scan_bad(img: Image.Image, rng: np.random.Generator) -> tuple[Image.I
         width_px = int(rng.integers(1, 4))
         delta = float(rng.choice([-1.0, 1.0]) * rng.uniform(14.0, 34.0))
         arr[:, sx:min(w, sx + width_px), :] += delta
+
+    # Optional 3-hole punch shadows & copier edge shadow
+    if rng.random() < 0.55:
+        arr = _draw_three_hole_punches(arr, rng)
+    if rng.random() < 0.5:
+        edge_w = max(4, int(w * rng.uniform(0.008, 0.018)))
+        if rng.random() < 0.5:
+            arr[:, :edge_w, :] *= 0.45
+        else:
+            arr[:, -edge_w:, :] *= 0.45
 
     # Sensor noise + dust/speckle
     arr += rng.normal(0.0, float(rng.uniform(7.5, 13.0)), size=arr.shape).astype(np.float32)

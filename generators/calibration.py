@@ -23,7 +23,7 @@ from fpdf import FPDF
 
 from generators.degrade import LEVEL_NAMES, degrade_pdf, parse_level
 
-TEMPLATES = ("nist_formal", "compact_tabular", "qa_boxed")
+TEMPLATES = ("nist_formal", "compact_tabular", "qa_boxed", "distributor_gauge")
 
 LAB_NAMES = [
     ("Meridian Metrology Services LLC", "Houston, TX", "ISO/IEC 17025:2017 Cert #1042.01"),
@@ -63,7 +63,7 @@ CLIENTS = [
     "Tri-State Boiler & Vessel Co.",
 ]
 
-DATE_FORMATS = ("iso", "us_slash", "dd_mon_yyyy", "month_name")
+DATE_FORMATS = ("iso", "us_slash", "us_short_yr", "dd_mon_yyyy", "month_name")
 
 
 def _rng_for_seed(seed: str) -> random.Random:
@@ -84,6 +84,8 @@ def _format_display_date(d: date, style: str) -> str:
         return d.strftime("%Y-%m-%d")
     if style == "us_slash":
         return d.strftime("%m/%d/%Y")
+    if style == "us_short_yr":
+        return d.strftime("%m/%d/%y")
     if style == "dd_mon_yyyy":
         return d.strftime("%d-%b-%Y")
     return d.strftime("%B %d, %Y")
@@ -514,10 +516,178 @@ def _render_qa_boxed(spec: CalibrationSpec, out_pdf: Path) -> None:
     pdf.output(str(out_pdf))
 
 
+def _render_distributor_gauge(spec: CalibrationSpec, out_pdf: Path) -> None:
+    """Distributor/vendor gauge & torque-wrench cert with an adjacent Master Standard distractor block."""
+    t = spec.truth
+    cal_disp = _format_display_date(date.fromisoformat(t["calibration_date"]), spec.date_style)
+    exp_disp = _format_display_date(date.fromisoformat(t["calibration_expiration_date"]), spec.date_style)
+    rng = _rng_for_seed(f"{spec.seed}|dist_distractor")
+    master_model = rng.choice(["DM-T-100-1L", "FLUKE-700G31", "MENSOR-CPC6050", "AKO-TSD-2000"])
+    master_serial = f"{rng.randint(40000, 99999)}"
+    master_range = rng.choice(["0-10,000 PSI", "0-15,000 PSI", "0-2,000 FT-LBS"])
+    sales_order = str(rng.randint(2000000, 2999999))
+    po_num = str(rng.randint(1000, 9999))
+
+    pdf = FPDF(unit="pt", format="letter")
+    pdf.set_auto_page_break(False)
+    pdf.add_page()
+    pdf.set_text_color(28, 34, 42)
+    pdf.set_draw_color(60, 68, 78)
+
+    # Top distributor title
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.set_xy(42, 34)
+    pdf.cell(528, 20, _sanitize_ascii(spec.lab_name.upper()), align="C")
+    pdf.set_font("Helvetica", "I", 9.5)
+    pdf.set_xy(42, 55)
+    pdf.cell(528, 14, _sanitize_ascii(f"INSTRUMENT DIVISION  -  {spec.lab_city}"), align="C")
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.set_xy(42, 82)
+    pdf.cell(528, 18, "CALIBRATION CERTIFICATE", align="C")
+
+    # Boxed customer / SO / PO / cert row
+    y = 110
+    pdf.rect(42, y, 310, 38)
+    pdf.rect(352, y, 110, 38)
+    pdf.rect(462, y, 108, 38)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.set_xy(48, y + 6)
+    pdf.cell(298, 16, _sanitize_ascii(spec.client_name.upper()))
+    pdf.set_xy(356, y + 6)
+    pdf.cell(102, 16, _sanitize_ascii(t["calibration_certificate_number"]), align="C")
+    pdf.set_xy(466, y + 6)
+    pdf.cell(100, 16, po_num, align="C")
+    pdf.set_font("Helvetica", "", 7)
+    pdf.set_xy(48, y + 25)
+    pdf.cell(298, 10, "CUSTOMER", align="C")
+    pdf.set_xy(356, y + 25)
+    pdf.cell(102, 10, "CERTIFICATE / SO #", align="C")
+    pdf.set_xy(466, y + 25)
+    pdf.cell(100, 10, "CUSTOMER P.O. #", align="C")
+
+    # Wide combined item description row
+    y += 38
+    pdf.rect(42, y, 528, 38)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.set_xy(48, y + 7)
+    pdf.cell(516, 16, _sanitize_ascii(f"{t['equipment_make_model']}  {t['equipment_type'].upper()}"), align="C")
+    pdf.set_font("Helvetica", "", 7)
+    pdf.set_xy(48, y + 26)
+    pdf.cell(516, 10, "ITEM DESCRIPTION", align="C")
+
+    # Range / Term / Tag / Serial row
+    y += 38
+    cols = [
+        (138, t["calibrated_operating_range"], "CALIBRATED RANGE"),
+        (95, f"{t['calibration_term_months']} Months", "CAL TERM"),
+        (145, t["equipment_tracking_number"], "ASSET / TAG #"),
+        (150, t["equipment_serial_number"], "SERIAL #"),
+    ]
+    x = 42
+    for cw, val, lbl in cols:
+        pdf.rect(x, y, cw, 38)
+        pdf.set_font("Helvetica", "", 10.5)
+        pdf.set_xy(x + 4, y + 7)
+        pdf.cell(cw - 8, 15, _sanitize_ascii(val), align="C")
+        pdf.set_font("Helvetica", "", 7)
+        pdf.set_xy(x + 4, y + 26)
+        pdf.cell(cw - 8, 10, lbl, align="C")
+        x += cw
+
+    # Main split table: left = As Found / As Left; right = STANDARD USED FOR INSPECTION (distractor!)
+    y += 50
+    pdf.set_font("Helvetica", "I", 8.5)
+    pdf.set_xy(42, y - 13)
+    pdf.cell(528, 12, "The results relate only to the item calibrated in this chart.", align="C")
+
+    # Headers
+    pdf.set_font("Helvetica", "B", 8.5)
+    pdf.set_xy(42, y)
+    pdf.cell(72, 18, "TRUE VALUE", border=1, align="C")
+    pdf.cell(126, 18, "AS FOUND", border=1, align="C")
+    pdf.cell(126, 18, "AS LEFT", border=1, align="C")
+    pdf.cell(204, 18, "STANDARD USED FOR INSPECTION", border=1, align="C")
+
+    y += 18
+    pdf.set_font("Helvetica", "", 8)
+    pdf.set_xy(42, y)
+    pdf.cell(72, 16, _sanitize_ascii(spec.unit.upper()), border=1, align="C")
+    pdf.cell(63, 16, "VALUE", border=1, align="C")
+    pdf.cell(63, 16, "TOL +/-", border=1, align="C")
+    pdf.cell(63, 16, "VALUE", border=1, align="C")
+    pdf.cell(63, 16, "TOL +/-", border=1, align="C")
+    pdf.set_font("Helvetica", "B", 8)
+    pdf.cell(112, 16, "Master Standard:", border=1, align="R")
+    pdf.set_font("Helvetica", "", 8)
+    pdf.cell(92, 16, f" {master_model}", border=1)
+
+    std_rows = [
+        ("Serial Number:", f" {master_serial}"),
+        ("Range:", f" {master_range}"),
+        ("Accuracy:", " +/- 0.050%"),
+        ("Sales Order:", f" {sales_order}"),
+        ("Expiration Date:", f" {exp_disp}"),
+    ]
+    y += 16
+    for idx, (nom, found, left, tol) in enumerate(spec.checkpoints):
+        pdf.set_xy(42, y)
+        pdf.set_font("Helvetica", "", 9)
+        pdf.cell(72, 19, f"{nom:g}", border=1, align="C")
+        pdf.cell(63, 19, f"{found:g}", border=1, align="C")
+        pdf.cell(63, 19, f"{tol:g}", border=1, align="C")
+        pdf.cell(63, 19, f"{left:g}", border=1, align="C")
+        pdf.cell(63, 19, f"{tol:g}", border=1, align="C")
+        if idx < len(std_rows):
+            pdf.set_font("Helvetica", "B", 8)
+            pdf.cell(112, 19, std_rows[idx][0], border=1, align="R")
+            pdf.set_font("Helvetica", "", 8.5)
+            pdf.cell(92, 19, _sanitize_ascii(std_rows[idx][1]), border=1)
+        y += 19
+
+    # Empty grid filler rows (classic vendor pre-printed blank lines)
+    for _ in range(7):
+        pdf.set_xy(42, y)
+        pdf.cell(72, 17, "", border=1)
+        pdf.cell(63, 17, "", border=1)
+        pdf.cell(63, 17, "", border=1)
+        pdf.cell(63, 17, "", border=1)
+        pdf.cell(63, 17, "", border=1)
+        y += 17
+
+    y += 14
+    pdf.set_font("Helvetica", "I", 8)
+    pdf.set_xy(42, y)
+    pdf.cell(320, 12, "This calibration was conducted using standards traceable to NIST.")
+    pdf.cell(208, 12, "Tested per ASME B40.1 / ISO 6789", align="R")
+
+    # Bottom signature & dates box
+    y = 690
+    pdf.rect(42, y, 100, 38)
+    pdf.rect(142, y, 100, 38)
+    pdf.rect(242, y, 220, 38)
+    pdf.set_font("Helvetica", "", 10)
+    pdf.set_xy(44, y + 6)
+    pdf.cell(96, 15, cal_disp, align="C")
+    pdf.set_xy(144, y + 6)
+    pdf.cell(96, 15, exp_disp, align="C")
+    pdf.set_xy(246, y + 6)
+    pdf.cell(212, 15, _sanitize_ascii(spec.technician.upper()), align="C")
+    pdf.set_font("Helvetica", "", 7)
+    pdf.set_xy(44, y + 25)
+    pdf.cell(96, 10, "DATE TESTED", align="C")
+    pdf.set_xy(144, y + 25)
+    pdf.cell(96, 10, "EXPIRATION DATE", align="C")
+    pdf.set_xy(246, y + 25)
+    pdf.cell(212, 10, "TESTED BY", align="C")
+
+    pdf.output(str(out_pdf))
+
+
 RENDERERS = {
     "nist_formal": _render_nist_formal,
     "compact_tabular": _render_compact_tabular,
     "qa_boxed": _render_qa_boxed,
+    "distributor_gauge": _render_distributor_gauge,
 }
 
 

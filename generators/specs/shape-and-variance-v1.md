@@ -36,19 +36,17 @@ Beyond our shared 4-level degradation ladder (`digital-clean`, `raster-clean`,
 
 ## 2. Calibration Certificates (`cal-extract`, `calibration.schema.json`)
 
+Focused on common industrial shop/field instruments: **pressure gauges, torque
+wrenches, deadweight testers, thermometers, and standard QC gauges/meters**.
+
 ### Observed Layout Archetypes
-1. **Formal ISO/IEC 17025 Metrology Lab Certificate** (already in `calibration.py` as `nist_formal`): Header banner, boxed dates/interval strip, 2-column instrument table, As-Found / As-Left tolerance table, ambient conditions, signature footer.
+1. **Formal ISO/IEC 17025 Metrology Lab Certificate** (in `calibration.py` as `nist_formal`): Header banner, boxed dates/interval strip, 2-column instrument table, As-Found / As-Left tolerance table, ambient conditions, signature footer.
 2. **Compact Monospace / Boxed QA Lab Sheet** (`compact_tabular`, `qa_boxed`).
-3. **Multilingual Manufacturer Factory Test Certificate *(add in v0.2)*:**
-   - Bilingual/trilingual field labels (e.g. English / French / German stacked under each label).
-   - European date format (`DD/MM/YYYY`).
-   - **Important edge case:** Often omits `calibration_term_months` and `calibration_expiration_date` entirely (`null` / blank in `truth.json`) — tests that models do not hallucinate a 12-month expiration when none is stated!
-   - Includes a factory reference gauge serial number in prose (distractor trap!).
-4. **Distributor / Vendor Gauge Certificate *(add in v0.2)*:**
+3. **Distributor / Vendor Gauge & Torque-Wrench Certificate *(add in v0.2)*:**
    - Single wide item-description cell combining make, dial size, model, type, and connection (e.g. `4-1/2" #450SS... PRESSURE GAUGE 1/2" L.M.`).
    - Shorthand range notation (`1000#` + separate `P.S.I.G.` units cell instead of `0 to 1000 psi`).
-   - Blank `TAG#` cell (tests null/blank `equipment_tracking_number`).
-   - Adjacent **"STANDARD USED FOR INSPECTION"** sub-table listing a second Serial Number and second Range (`0-10,000 PSI`) — classic **distractor trap** testing whether the model extracts the calibrated instrument vs. the master reference standard!
+   - Blank `TAG#` cell (tests null/blank `equipment_tracking_number`) and `MM/DD/YY` 2-digit year dates.
+   - Adjacent **"STANDARD USED FOR INSPECTION"** sub-table listing a second Serial Number and second Range (`0-10,000 PSI`) — classic **distractor trap** testing whether the model extracts the calibrated gauge/wrench vs. the master reference standard!
 
 ---
 
@@ -129,7 +127,7 @@ Beyond our shared 4-level degradation ladder (`digital-clean`, `raster-clean`,
 
 ### Observed Layout Variance Beyond Clean `pcf2iso` Renders
 - **Resolution & aspect ratio:** Typical 11×17 landscape sheets at ~150–200 DPI (`1600×1033` to `3400×2200`).
-- **Split Bill of Materials:** Separate `SHOP MATERIALS` and `FIELD MATERIALS` tables stacked on the right margin, rather than a single combined BOM.
+- **Split Bill of Materials (candidate `pcf2iso` / `SpoolLab` enhancement):** Separate `SHOP MATERIALS` and `FIELD MATERIALS` tables stacked on the right margin (mirroring PCF `FABRICATION-ITEM` vs. `ERECTION-ITEM` categories), rather than a single combined BOM. Worth considering as an option in `pcf2iso` so both `pcf2iso` users and `SpoolLab` synthetic sheets match real Isogen/Plant 3D output.
 - **Dense non-weld visual clutter near the spool:**
   - Tilted rectangular stamps (`REVISED FOR CONSTRUCTION`, `ISSUED FOR FABRICATION`).
   - Red/boxed `PREHEAT`, `HOLD POINTS`, `NDE REQUIREMENTS`, `Cost Code`, and `STRESS ANALYZED PIPING` boxes.

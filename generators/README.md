@@ -7,11 +7,19 @@ belong here.
 ## Schemas & Generators
 
 - Canonical JSON schemas live in `generators/schemas/` (`mtr.schema.json`, `rt.schema.json`, `wps.schema.json`, `pwht.schema.json`, `calibration.schema.json`).
-- **Calibration Certificate Generator (`generators/calibration.py`):** 3 distinct metrology lab templates (`nist_formal`, `compact_tabular`, `qa_boxed`), varied printed date styles normalized to `YYYY-MM-DD` in `truth.json`, wired through Levels 0–3 in `degrade.py`:
-
-```sh
-python -m generators.calibration --seed practice-cal-0001 --level scan-bad --out-dir tmp/cal_demo
-```
+- Anonymized layout & variance notes live in `generators/specs/shape-and-variance-v1.md`.
+- **Calibration Certificate Generator (`generators/calibration.py`):** 4 US shop/field metrology templates (`nist_formal`, `compact_tabular`, `qa_boxed`, `distributor_gauge` with Master Standard distractor), wired through Levels 0–3:
+  ```sh
+  python -m generators.calibration --seed practice-cal-0001 --level scan-bad --out-dir tmp/cal_demo
+  ```
+- **MTR Generator (`generators/mtr.py`):** 4 mill layout archetypes (`boxed_grid_cmtr` with empty Charpy table, `two_col_vertical` with barcode & Country of Origin inside Chemical, `compact_forged`, `monospace_cmtr`), multi-heat support, optional highlighter swipes, wired through Levels 0–3:
+  ```sh
+  python -m generators.mtr --seed practice-mtr-0001 --level scan-bad --out-dir tmp/mtr_demo
+  ```
+- **RT-Report Generator (`generators/rt.py`):** 3 NDE lab layouts (`matrix_sketch_form` with SWE/DWE diagrams, `numbered_proc_in_code` with `IN CODE [Y|N]` checkmarks, `landscape_digital` with QR badge & vertical sidebar), densitometer cal-date distractors, wired through Levels 0–3:
+  ```sh
+  python -m generators.rt --seed practice-rt-0001 --level scan-bad --out-dir tmp/rt_demo
+  ```
 
 ## Shared 4-Level Quality Ladder (`degrade.py`)
 
