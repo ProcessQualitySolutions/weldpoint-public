@@ -23,7 +23,7 @@
         "item_id": "string - Identifier or tag number of the weld/item being inspected",
         "item_description": "string - Description of the inspected weld or component",
         "pass_fail": "string - Pass or Fail",
-        "discontinuity": "string - Specific location of the item within the project or site",
+        "discontinuity": "string - Type or description of any discontinuity or defect observed (e.g., porosity, slag inclusion, lack of fusion, crack, or none)",
         "disc_location": "string - Specific location of the discontinuity in the weld"
       }
     ],
