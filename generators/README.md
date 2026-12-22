@@ -20,6 +20,18 @@ belong here.
   ```sh
   python -m generators.rt --seed practice-rt-0001 --level scan-bad --out-dir tmp/rt_demo
   ```
+- **WPS Generator (`generators/wps.py`):** 2 ASME IX / AWS D1.1 layouts (`asme_ix_prowrite` 2-page tabular form + groove sketch, `aws_compact_single` 1-page summary), wired through Levels 0–3:
+  ```sh
+  python -m generators.wps --seed practice-wps-0001 --level scan-bad --out-dir tmp/wps_demo
+  ```
+- **PWHT Generator (`generators/pwht.py`):** 2 layouts (`strip_chart_packet` 2-page landscape thermal strip chart + portrait certificate/equipment log, `heat_treat_cert_with_plot` 1-page cert with embedded plot), wired through Levels 0–3:
+  ```sh
+  python -m generators.pwht --seed practice-pwht-0001 --level scan-bad --out-dir tmp/pwht_demo
+  ```
+- **Practice Pack ZIP Bundler (`generators/pack.py`):** Bundles balanced Level 0–3 `.zip` packs with separated `inputs/` and `truth/`, runner-ready `manifest.json`, `schema.json`, and hard guards blocking `holdout-*` seeds:
+  ```sh
+  python -m generators.pack --doc-type mtr --count 8 --include-pngs --out tmp/practice-mtr.zip
+  ```
 
 ## Shared 4-Level Quality Ladder (`degrade.py`)
 
