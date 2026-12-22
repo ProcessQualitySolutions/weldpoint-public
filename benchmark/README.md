@@ -13,6 +13,9 @@ Nothing is copied into a site automatically. The supplied example and its
 export are explicitly marked illustrative, contain invented numbers, and must
 not be promoted as live results.
 
+For the proposed per-run diagnostic page and release checks, see
+[WeldBench run details](run-details.md). This exporter is not the official scorer.
+
 ## Ownership and promotion
 
 - **Private evaluator repo/workspace:** frozen inputs and manifest, answer

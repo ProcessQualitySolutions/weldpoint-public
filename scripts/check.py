@@ -35,6 +35,7 @@ expected={
     "renderer/index.html": ["#python-rendering","#condensate-header"],
     "weldbench/index.html": ["#tracks","#comparison"],
     "weldbench/agents/index.html": ["#compare","#local","#methods"],
+    "weldbench/agents/runs/example/index.html": ["#summary","#breakdown","#methods"],
     "spoollab/index.html": ["#purpose","#workflow","#comparison"],
 }
 assert {str(p.relative_to(root)) for p in navs}==set(expected)
@@ -62,6 +63,24 @@ with tempfile.TemporaryDirectory() as d:
     post="""if((list.innerHTML.match(/<tr /g)||[]).length!==5||list.innerHTML.indexOf('Hosted A')>list.innerHTML.indexOf('Hosted E'))process.exit(1);select.value='c';update();if(list.innerHTML.indexOf('Hosted E')>list.innerHTML.indexOf('Hosted A'))process.exit(2);"""
     js.write_text(pre+script+post)
     subprocess.run(["node",str(js)],check=True)
+example_url="/weldbench/agents/runs/example/"
+detail=(root/example_url.lstrip("/")/"index.html").read_text()
+assert example_url in links[root/"weldbench/agents/index.html"]
+assert "Illustrative run · Not benchmark results" in detail
+def shown(key):
+    return re.search(fr'id="{key}">(.*?)<',detail).group(1)
+example=next(row for row in data["charts"] if row["name"]=="Hosted E")
+matched,missed,extra,full,attr,wrong_type=(int(shown(k)) for k in (
+    "matched","unmatched-expected","unmatched-predictions","full-match","attribute-error","type-error"))
+assert matched==full+attr+wrong_type
+denom=2*matched+missed+extra
+assert shown("placement-f1")==f"{2*matched/denom:.1%}"
+assert shown("full-record-f1")==f"{2*full/denom:.1%}"==f'{example["full_record_f1"]:.1%}'
+assert f"{2*(full+attr)/denom:.1%} typed F1" in detail
+assert int(shown("attempted-drawings"))==example["attempted_drawings"]
+assert 0<int(shown("failed-drawings"))<int(shown("attempted-drawings"))
+assert shown("total-spend")==f'${example["billed_usd"]:.2f}'
+assert shown("normalized-spend")==f'${example["billed_usd"]/example["attempted_drawings"]*1000:.2f}'
 renderer=(root/"renderer/index.html").read_text()
 assert {"python-rendering","condensate-header"} <= ids[root/"renderer/index.html"]
 assert renderer.index('id="python-rendering"') < renderer.index('id="condensate-header"')
@@ -74,4 +93,4 @@ assert re.search(r'class="button primary" href="/weldbench/">Explore WeldBench',
 assert 'href="#model"' in hero and "PCF render" not in hero
 assert {"demo","workflow","model","renderer"} <= ids[root/"index.html"]
 assert "SpoolLab" in home and "Model in development" in home
-print("Five routes, consistent page links, section jumps, preserved mock values, and both sort orders verified.")
+print("Six routes, page links, section jumps, example detail, mock values, and both sort orders verified.")

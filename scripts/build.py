@@ -52,10 +52,14 @@ assert n==1
 template,n=re.subn(r"const rows=.*?;",lambda _:"const rows="+json.dumps(rows).replace("<",r"\u003c")+";",template,count=1)
 assert n==1
 template=template.replace("width:${c}%",r"width:${c/"+str(cmax)+r"*100}%")
-template=template.replace("Hosted B costs $10.70 for 250 drawings, or $42.80 per 1,000.",f'{escape(data["charts"][1]["name"])} costs ${data["charts"][1]["billed_usd"]:.2f} for {data["charts"][1]["attempted_drawings"]:,} drawings, or ${rows[1][2]:.2f} per 1,000.')
 template=template.replace("<title>",'<link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><title>',1)
 assert data.get("track") == "agents"
 track = ROOT/"dist/weldbench/agents"
 track.mkdir(parents=True, exist_ok=True)
 (track/"index.html").write_text(template)
 (track/"results.json").write_text(json.dumps(data,indent=2)+"\n")
+
+# Illustrative run detail: no live or private run inputs are consumed.
+example = track/"runs/example"
+example.mkdir(parents=True, exist_ok=True)
+(example/"index.html").write_text((ROOT/"src/weldbench-run-example.html").read_text())

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hosted E example run | WeldBench-Agents</title>
+<link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg">
+<link rel="stylesheet" href="/assets/navigation.css">
+<style>
+:root{--ink:#172135;--muted:#536174;--line:#e0e5ee;--canvas:#f6f7fa;--blue:#255cd0;--good:#07776b;--qual:#a26518;--wrong:#a34829;--miss:#7b4fa2;--extra:#67479a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}
+a{color:inherit}
+a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.nav,.wrap{max-width:1312px;margin:auto;padding:0 40px}
+.nav{display:flex;align-items:center;justify-content:space-between}
+.site-header{background:white;border-bottom:1px solid var(--line)}
+.brand{text-decoration:none}
+.hero{padding:34px 0 24px}
+.eyebrow{color:var(--blue);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.04em}
+h1{font-size:clamp(2.25rem,5vw,3.65rem);line-height:1.03;margin:9px 0 12px}
+h2{font-size:1.6rem;line-height:1.14;margin:0 0 8px}
+p{margin:0 0 10px;color:var(--muted)}
+.badge{display:inline-block;background:#fff4d8;border:1px solid #efe1b8;color:#705018;border-radius:5px;padding:5px 9px;font-weight:700;font-size:.78rem}
+.lede{margin-top:11px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.metric,.card{background:white;border:1px solid var(--line);border-radius:11px;padding:18px 20px}
+dt{font-weight:700;color:var(--muted);font-size:.78rem}
+dd{margin:4px 0 0;font-size:1.65rem;font-weight:700;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-bottom:15px}
+.bar{display:flex;overflow:hidden;height:12px;border-radius:6px;margin:17px 0 8px;background:#e5e9f0}
+.bar i{flex:var(--n) 0 0;background:var(--color)}
+.full{--color:var(--good)}.qual{--color:var(--qual)}.type{--color:var(--wrong)}.miss{--color:var(--miss)}.extra{--color:var(--extra)}
+ul.breakdown{padding:0;margin:0 0 10px;list-style:none}
+.breakdown li{display:grid;grid-template-columns:8px 1fr max-content;align-items:start;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.breakdown li:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--color);margin-top:7px}
+.breakdown b,.total{font-variant-numeric:tabular-nums}
+.total{font-weight:700;color:var(--ink);margin-top:10px}
+.notes{margin-bottom:23px}
+.notes ul{margin:10px 0;padding-left:18px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:14px 0 28px;color:var(--muted);font-size:.82rem}
+@media(max-width:850px){.nav,.wrap{padding-inline:22px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.nav,.wrap{padding-inline:15px}.hero{padding-top:24px}.cards{grid-template-columns:1fr}.metric,.card{padding:14px}.metrics{gap:8px}dd{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint overview"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Overview</a><a href="/weldbench/" aria-current="location">WeldBench</a><a href="/spoollab/">SpoolLab</a><a href="/renderer/">Renderer</a></nav><span class="site-preview">Design preview</span></div></header>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#summary">Summary</a></li><li><a href="#breakdown">Weld breakdown</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
+<main class="wrap">
+<section class="hero" id="summary">
+<div class="eyebrow"><a href="/weldbench/agents/">WeldBench-Agents</a> / Run detail</div>
+<h1>Hosted E</h1>
+<span class="badge">Illustrative run · Not benchmark results</span>
+<p class="lede">In this example, the model placed many welds correctly, but missed more reference welds than it added unmatched predictions. Some correctly placed welds also had the wrong type or attributes.</p>
+</section>
+<dl class="metrics" aria-label="Run summary">
+<div class="metric"><dt>Placement F1</dt><dd id="placement-f1">86.3%</dd></div>
+<div class="metric"><dt>Full-record F1</dt><dd id="full-record-f1">73.8%</dd></div>
+<div class="metric"><dt>Drawings attempted</dt><dd id="attempted-drawings">250</dd></div>
+<div class="metric"><dt>API spend / 1,000 drawings</dt><dd id="normalized-spend">$7.60</dd></div>
+</dl>
+<p class="lede"><strong id="failed-drawings">9</strong> drawings had no valid final prediction; they stay in the 250 attempts and their reference welds remain eligible to count as unmatched.</p>
+<div class="cards" id="breakdown">
+<section class="card" aria-labelledby="expected-title">
+<h2 id="expected-title">Did it find the welds?</h2>
+<p>Of 1,000 expected welds, 820 had a prediction within the placement tolerance.</p>
+<div class="bar" aria-hidden="true"><i class="full" style="--n:820"></i><i class="miss" style="--n:180"></i></div>
+<ul class="breakdown">
+<li class="full"><span>Expected welds matched by location</span><b id="matched">820</b></li>
+<li class="miss"><span>Expected welds without a match</span><b id="unmatched-expected">180</b></li>
+<li class="extra"><span>Predictions without a match</span><b id="unmatched-predictions">80</b></li>
+</ul>
+<p class="total">1,000 expected · 900 predicted</p>
+<p>An off-target prediction can count on both sides: one unmatched prediction and one expected weld left unmatched. A near-correct count alone does not prove correct placement.</p>
+</section>
+<section class="card" aria-labelledby="classification-title">
+<h2 id="classification-title">Were the details right?</h2>
+<p>Among the 820 location matches, 701 also got the required type and attributes right.</p>
+<div class="bar" aria-hidden="true"><i class="full" style="--n:701"></i><i class="qual" style="--n:59"></i><i class="type" style="--n:60"></i></div>
+<ul class="breakdown">
+<li class="full"><span>Complete weld record correct</span><b id="full-match">701</b></li>
+<li class="qual"><span>Correct type, wrong size or schedule/rating</span><b id="attribute-error">59</b></li>
+<li class="type"><span>Wrong joint type</span><b id="type-error">60</b></li>
+</ul>
+<p class="total">80.0% typed F1</p>
+<p>Each location match appears in only one category. Wrong-type matches are counted there even if their other attributes are also wrong.</p>
+</section>
+</div>
+<section class="card notes" id="methods">
+<h2>Methodology</h2>
+<ul>
+<li>In the example, the model gets a raster isometric and the supplied BOM. Predictions and reference welds are matched one-to-one within the track’s placement tolerance.</li>
+<li>Placement, typed and full-record F1 progressively require the correct location, joint type and required size and schedule/rating. In this illustrative case all records have a known reference for the scored attributes.</li>
+<li><strong id="total-spend">$1.90</strong> mock total spend for 250 attempted drawings, including retry costs. Divide total by attempts and multiply by 1,000 to compare cost across runs.</li>
+<li>The detail page shows only run-level metrics. It does not contain drawings, BOMs, coordinates, per-drawing results or run logs.</li>
+</ul>
+</section>
+<footer><a href="/weldbench/agents/">Back to WeldBench-Agents comparison</a></footer>
+</main>
+<script defer src="/assets/section-index.js"></script>
+</body>
+</html>
