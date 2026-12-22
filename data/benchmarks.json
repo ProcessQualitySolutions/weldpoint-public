@@ -67,7 +67,7 @@
       "primary_metric_label": "Placement F1",
       "summary": "Direct visual localization for native point-grounding models, object detectors, and lightweight grounder-plus-qualifier pipelines — built to benchmark fast, energy-efficient specialist models.",
       "chips": ["Direct visual localization", "Small & specialist models", "Speed & Wh/drawing"],
-      "inputs": "Raster isometric sheets across difficulty tiers: clean CAD renders (Tier 1), multi-style and scanned sheets (Tier 2), and hand-drawn / redlined field sketches (Tier 3).",
+      "inputs": "Raster isometric sheets across all four quality levels: clean text-readable PDFs (Level 0), flattened raster PDFs (Level 1), light office scans (Level 2), and bad jobsite scans with tilt, artifacts, low contrast, and low DPI (Level 3). Hand-drawn isometrics are scoped to a separate future generator.",
       "scored_fields": [
         "Placement precision, recall, and F1 (location-only one-to-one bipartite matching)",
         "Exact, under, and over weld counts (including zero-weld control sheets)",
@@ -93,7 +93,7 @@
       "primary_metric_label": "Extraction F1",
       "summary": "Benchmark AI models on Mill Test Reports (EN 10204 3.1 / ASTM / ASME): heat numbers, material specs, chemical composition tables, mechanical test properties, and multi-heat cert layouts.",
       "chips": ["Synthetic MTR PDFs & scans", "Tables + critical IDs", "Hosted & local"],
-      "inputs": "Seed-derived synthetic MTR PDFs and degraded scans spanning multiple mill/vendor layouts, portrait and landscape tables, multi-heat sheets, stamps, and imperial/metric units.",
+      "inputs": "Seed-derived synthetic MTR PDFs spanning all four quality levels (clean text-readable PDF, flattened raster PDF, light scan, and bad low-contrast/tilted jobsite scan) across multiple mill/vendor layouts, multi-heat tables, stamps, and imperial/metric units.",
       "scored_fields": [
         "Critical identifiers: heat/lot number, ASTM/ASME specification, grade, size/schedule, manufacturer/cert number",
         "Keyed table rows: chemical analysis elements (C, Mn, P, S, Si, Cr, Ni, Mo, CE) and mechanical tests (yield, tensile, elongation, hardness, Charpy impact)",

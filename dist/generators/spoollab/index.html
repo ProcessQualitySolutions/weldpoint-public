@@ -3,25 +3,28 @@
 <meta name="description" content="SpoolLab creates seed-derived synthetic PCF files and piping isometrics with known weld ground-truth JSON, progressing from CAD renders to scanned and hand-drawn styles.">
 <title>SpoolLab | Synthetic Piping Isometrics | WeldPoint Generators</title>
 <link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head><body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/">Benchmarks</a><a href="/generators/" aria-current="location">Generators</a></nav><span class="site-preview">Design preview</span></div></header>
-<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#purpose">Why synthetic</a></li><li><a href="#workflow">How it works</a></li><li><a href="#tiers">Difficulty tiers</a></li><li><a href="#comparison">Test locally</a></li></ul></div></nav>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#purpose">Why synthetic</a></li><li><a href="#workflow">How it works</a></li><li><a href="#tiers">Output quality levels</a></li><li><a href="#comparison">Test locally</a></li></ul></div></nav>
 <main class="wrap renderer-showcase">
 <section class="renderer-intro" id="purpose">
 <p class="kicker"><a href="/generators/" style="text-decoration:none">Generators</a> / Synthetic Piping Isometrics</p><h1>SpoolLab</h1>
-<p>Test and train weld-mapping AI without touching a client drawing. SpoolLab generates seed-derived piping layouts as valid PCF files, renders them into isometric sheets, and emits exact JSON ground truth for every weld’s coordinates, joint type, nominal size, and schedule or rating.</p>
+<p>Test and train weld-mapping AI without touching a client drawing. SpoolLab generates seed-derived piping layouts as valid PCF files, renders them into isometric sheets across four document/scan quality levels, and emits exact JSON ground truth for every weld’s coordinates, joint type, nominal size, and schedule or rating.</p>
 <div class="actions"><a class="button primary" href="/generators/pcf2iso/#condensate-header">See a synthetic rendered sheet</a><a class="button" href="/benchmarks/weldbench-agents/#methods">See WeldBench methodology</a></div>
 </section>
 <section class="system" id="workflow"><p class="kicker">Seed to ground truth</p><h2>Give the model the drawing, never the answers</h2>
 <div class="cards">
 <article><h3>1. Generate PCF + Truth</h3><p>Deterministically synthesize valid spool topologies from a seed — from simple runs and zero-weld sheets to dense multi-spec headers — emitting paired weld ground-truth JSON.</p></article>
-<article><h3>2. Render Isometric</h3><p>Render the synthetic PCF via <code>pcf2iso</code> (and multi-style render themes) into raster sheets plus a clean supplied BOM, keeping the source PCF and answer key sealed.</p></article>
-<article><h3>3. Map &amp; Score Offline</h3><p>Feed only the image and BOM to an agent, one-shot VLM, or grounding model, then score predicted coordinates and attributes offline against the known truth.</p></article>
+<article><h3>2. Render &amp; Degrade</h3><p>Render the synthetic PCF via <code>pcf2iso</code>, then pass through a deterministic 4-level quality ladder (clean text PDF to bad jobsite scan) while transforming gold weld coordinates with the exact same affine matrix.</p></article>
+<article><h3>3. Map &amp; Score Offline</h3><p>Feed only the sheet and BOM to an agent, one-shot VLM, or grounding model, then score predicted coordinates and attributes offline against the known truth.</p></article>
 </div></section>
-<section class="system" id="tiers"><p class="kicker">Closing the synthetic-to-real gap</p><h2>Three isometric difficulty tiers</h2>
-<div class="cards">
-<article><span class="chip blue">Tier 1 · Active</span><h3>Clean CAD Renders</h3><p>Crisp vector-to-raster isometrics rendered with <code>pcf2iso</code>, covering varied fittings, olets, flanges, valves, dense callouts, and zero-weld control sheets.</p></article>
-<article><span class="chip">Tier 2 · Planned</span><h3>Multi-Style &amp; Scanned</h3><p>Varied drafting themes, title blocks, symbol libraries, BOM placements, skew, crease, photocopy speckle, stamps, and low-DPI scan degradation.</p></article>
-<article><span class="chip rose">Tier 3 · Holy Grail</span><h3>Hand-Drawn &amp; Redlined</h3><p>Programmatic field-sketch jitter, hand-lettered callouts, freehand weld marks, redline markups, and desk-photo lighting/perspective warps.</p></article>
-</div></section>
+<section class="system" id="tiers"><p class="kicker">Four reproducible quality levels</p><h2>From clean vector PDFs to cheap jobsite scanners</h2>
+<div class="cards track-cards two-col">
+<article><span class="chip blue">Level 0 · Digital Clean</span><h3>Clean Text-Readable PDF</h3><p>Native vector isometric PDF rendered directly from PCF with selectable text, crisp linework, and exact weld anchors.</p></article>
+<article><span class="chip blue">Level 1 · Flattened Raster</span><h3>Flattened Image PDF</h3><p>Rasterized clean pages re-wrapped as image-only PDFs with no selectable text layer, testing pure vision and OCR without shortcuts.</p></article>
+<article><span class="chip">Level 2 · Light Scan</span><h3>Slightly Tilted Office Scan</h3><p>Subtle rotation (±0.5°–2°), gentle paper grain, minor margin shift, and light compression — with affine-adjusted weld coordinates.</p></article>
+<article><span class="chip rose">Level 3 · Bad Jobsite Scan</span><h3>Degraded Field Scan</h3><p>Heavier tilt (±2°–6°), scanner streaks, dust/speckle, uneven shadows, low contrast, and low DPI simulating cheap jobsite scanners.</p></article>
+</div>
+<p style="color:var(--muted);font-size:.92rem;margin-top:4px"><strong>Note on hand-drawn isometrics:</strong> Freehand field sketches involve fundamentally different geometry and symbol variance and are planned as a <strong>separate future generator</strong> outside SpoolLab v1.</p>
+</section>
 <section class="system" id="comparison"><p class="kicker">No client drawings required</p><h2>Validate AI workflows safely</h2><p>Run local open-weight models on your own hardware, or send only public synthetic sheets to hosted APIs. SpoolLab’s disjoint seed namespaces keep public <code>practice-*</code> packs, <code>train-*</code> specialist datasets, and sealed <code>holdout-*</code> benchmark cohorts strictly separated.</p><p><strong>Status:</strong> SpoolLab is in active development. No public generator download yet.</p></section>
 <footer><b>WeldPoint</b><p>SpoolLab generates synthetic isometrics with JSON truth. WeldBench scores the models.</p><a href="/benchmarks/#weld-mapping">Explore WeldBench tracks →</a></footer>
 </main><script defer src="/assets/section-index.js"></script></body></html>
