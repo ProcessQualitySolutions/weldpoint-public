@@ -82,6 +82,7 @@ class PublishTests(unittest.TestCase):
             "wps-extract",
             "rt-extract",
             "pwht-extract",
+            "cal-extract",
         })
         for track, meta in TRACK_META_V2.items():
             d = self.real_v2()

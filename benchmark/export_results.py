@@ -22,6 +22,7 @@ TRACK_META_V2 = {
     "wps-extract": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
     "rt-extract": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
     "pwht-extract": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
+    "cal-extract": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
 }
 
 USD_EXPORT_UNIT = Decimal("0.000001")

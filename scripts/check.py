@@ -78,10 +78,11 @@ expected_pages = {
     "benchmarks/wps-extract/index.html": ["#spec", "#local", "#methods"],
     "benchmarks/rt-extract/index.html": ["#spec", "#local", "#methods"],
     "benchmarks/pwht-extract/index.html": ["#spec", "#local", "#methods"],
+    "benchmarks/cal-extract/index.html": ["#spec", "#local", "#methods"],
     "generators/index.html": ["#isometrics", "#documents", "#seed-hygiene"],
     "generators/spoollab/index.html": ["#purpose", "#workflow", "#tiers", "#comparison"],
     "generators/pcf2iso/index.html": ["#python-rendering", "#condensate-header"],
-    "generators/documents/index.html": ["#pipeline", "#mtr", "#wps", "#rt", "#pwht"],
+    "generators/documents/index.html": ["#pipeline", "#calibration", "#mtr", "#wps", "#rt", "#pwht"],
 }
 redirect_pages = {
     "weldbench/index.html",
@@ -172,5 +173,5 @@ assert "SpoolLab" in home and "MTR-Extract" in home and "Hugging Face" in home
 
 print(
     f"Verified {len(expected_pages)} active routes, {len(redirect_pages)} legacy redirects, "
-    "consistent Home/Benchmarks/Generators nav, all 7 benchmark tracks, mock parity, and sort UI."
+    f"consistent Home/Benchmarks/Generators nav, all {len(CATALOG['tracks'])} benchmark tracks, mock parity, and sort UI."
 )

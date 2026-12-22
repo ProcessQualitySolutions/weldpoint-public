@@ -4,6 +4,15 @@ Public, deterministic, seed-derived synthetic data tooling with exact JSON
 ground truth. Real client drawings and QC records are proprietary and never
 belong here.
 
+## Schemas & Generators
+
+- Canonical JSON schemas live in `generators/schemas/` (`mtr.schema.json`, `rt.schema.json`, `wps.schema.json`, `pwht.schema.json`, `calibration.schema.json`).
+- **Calibration Certificate Generator (`generators/calibration.py`):** 3 distinct metrology lab templates (`nist_formal`, `compact_tabular`, `qa_boxed`), varied printed date styles normalized to `YYYY-MM-DD` in `truth.json`, wired through Levels 0–3 in `degrade.py`:
+
+```sh
+python -m generators.calibration --seed practice-cal-0001 --level scan-bad --out-dir tmp/cal_demo
+```
+
 ## Shared 4-Level Quality Ladder (`degrade.py`)
 
 Every v1 generator (`SpoolLab`, `MTR`, `WPS`, `RT-Report`, `PWHT`) produces

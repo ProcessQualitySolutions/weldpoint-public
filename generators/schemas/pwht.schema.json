@@ -1,0 +1,38 @@
+{
+  "schema_id": "weldpoint.pwht.v1",
+  "track": "pwht-extract",
+  "title": "Post-Weld Heat Treatment (PWHT) Report",
+  "fields": {
+    "report_number": "string - Unique identifier or number of the Post Weld Heat Treat (PWHT) report",
+    "report_date": "string - Date when the PWHT report was issued in YYYY-MM-DD format",
+    "project_name": "string - Name or title of the project or job",
+    "client_name": "string - Name of the client or owner of the project",
+    "weld_numbers": [
+      "string - List of weld identification numbers treated"
+    ],
+    "governing_code": "string - Applicable code or standard governing the PWHT process",
+    "acceptance_criteria": "string - Description or reference to acceptance criteria applied",
+    "heat_treat_parameters": {
+      "temperature": "number - Target or maximum temperature in degrees Celsius or Fahrenheit",
+      "temperature_units": "string - Units of temperature measurement (e.g. Celsius, Fahrenheit)",
+      "duration": "string - Total duration of heat treatment (e.g. '2 hours', '120 minutes')",
+      "temperature_curve": "array - List of objects describing temperature vs time points during the PWHT cycle, each with 'time' (string) and 'temperature' (number)",
+      "heating_rate": "string - Rate of temperature increase (e.g. '15 °C/hr'), if documented",
+      "cooling_rate": "string - Rate of temperature decrease (e.g. '10 °C/hr'), if documented"
+    },
+    "equipment": [
+      {
+        "type": "string - Type of heat treating equipment used (e.g. furnace, induction heater)",
+        "equipment_id": "string - Serial or identification number of the equipment used",
+        "calibration_date": "string - Date when the equipment was last calibrated in YYYY-MM-DD format",
+        "calibration_status": "string - Status or validity of the calibration (e.g. valid, expired)"
+      }
+    ],
+    "personnel": {
+      "technician_name": "string - Name of the technician or operator performing the PWHT",
+      "inspector_name": "string - Name of the inspector responsible for verifying the PWHT"
+    },
+    "location": "string - Location or site where the PWHT was performed",
+    "remarks": "string - Additional notes or remarks related to the PWHT process or report"
+  }
+}

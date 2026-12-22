@@ -1,0 +1,26 @@
+{
+  "schema_id": "weldpoint.mtr.v1",
+  "track": "mtr-extract",
+  "title": "Material Test Report (MTR / CMTR)",
+  "fields": {
+    "manufacturer_name": "string - Name of the manufacturer or supplier of the materials",
+    "country_of_origin": "string - Country where the materials were produced or sourced",
+    "test_date": "string - Date when the tests were performed in YYYY-MM-DD format",
+    "inspector_name": "string - Full name of the person who inspected or verified the materials",
+    "governing_code_spec_standard": "string - Name or number of the governing code, specification, or standard referenced in the report",
+    "acceptance_criteria": "string - Criteria for acceptance of materials or tests if explicitly listed in the report",
+    "disclaimers": "string - Any disclaimers or statements noted in the report regarding test scope or limitations",
+    "is_certified": "boolean - True if the material test report is a certified MTR or CMTR, otherwise false",
+    "certification_information": "string - Text describing certification details including certificate number, issuing body, or qualification statements",
+    "tested_items": [
+      {
+        "heat_number": "string - Heat number or batch number identifying the material lot",
+        "material_type": "string - Type/category of the material such as pipe, fitting, flange, electrodes, i-beam, etc.",
+        "material_description": "string - Detailed description of the material including size, schedule, connection type, or shape (e.g. NPS 2 SCH 40 BW 90 ELL)",
+        "material_grade": "string - Material grade designation or specification (e.g. A106, A105N)",
+        "tests_performed": "string - List or description of tests conducted on the material (e.g. PMI, hardness testing)",
+        "test_results": "string - Outcome or result of the tests performed, typically pass or fail"
+      }
+    ]
+  }
+}

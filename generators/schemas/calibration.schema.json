@@ -1,0 +1,16 @@
+{
+  "schema_id": "weldpoint.calibration.v1",
+  "track": "cal-extract",
+  "title": "Equipment Calibration Certificate",
+  "fields": {
+    "calibration_certificate_number": "string - Unique identifier of the calibration certificate or report",
+    "calibration_date": "string - Date when the calibration was performed in YYYY-MM-DD format",
+    "calibration_term_months": "integer - Validity period of the calibration expressed in months",
+    "calibration_expiration_date": "string - Date when the calibration expires in YYYY-MM-DD format",
+    "equipment_tracking_number": "string - Internal tracking or asset number assigned to the equipment",
+    "equipment_type": "string - Category or type of equipment being calibrated (e.g., gauge, deadweight, torque wrench)",
+    "equipment_make_model": "string - Manufacturer and model number or name of the equipment",
+    "equipment_serial_number": "string - Manufacturer assigned serial number of the equipment",
+    "calibrated_operating_range": "string - Range of values or conditions over which the equipment is calibrated and verified to operate accurately"
+  }
+}

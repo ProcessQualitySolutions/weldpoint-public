@@ -1,0 +1,53 @@
+{
+  "schema_id": "weldpoint.wps.v1",
+  "track": "wps-extract",
+  "title": "Welding Procedure Specification (WPS)",
+  "fields": {
+    "procedure_name": "string - The official name or title of the Welding Procedure Specification (WPS)",
+    "governing_code": "string - The code or standard governing the WPS, e.g. AWS, ASME, API",
+    "base_materials": [
+      "string - List of base material types or grades covered in the WPS"
+    ],
+    "filler_materials": [
+      "string - List of filler materials or electrodes used, including classifications"
+    ],
+    "joint_type": "string - Type of joint (e.g. butt, fillet, groove) specified in the WPS",
+    "joint_limits": {
+      "maximum_thickness": "string - Maximum joint thickness allowed or specified",
+      "minimum_thickness": "string - Minimum joint thickness allowed or specified",
+      "gap_range": "string - Range or maximum allowable root gap between joint components",
+      "angle_range": "string - Range of bevel or included angles permitted"
+    },
+    "dimensional_limits": {
+      "leg_length_range": "string - Permitted leg length range for fillet welds if applicable",
+      "weld_size_range": "string - Range of weld sizes or throat thickness specified",
+      "other_dimensions": "string - Any additional dimensional constraints relevant to the procedure"
+    },
+    "number_of_passes": "string - Number or range of welding passes required or permitted",
+    "welding_positions": [
+      "string - List of approved welding positions (e.g., flat, horizontal, vertical, overhead)"
+    ],
+    "electrode_groupings": {
+      "p_numbers": [
+        "string - List of P-Numbers or grouping classifications for base materials or electrodes"
+      ],
+      "f_numbers": [
+        "string - List of F-Numbers or flux classifications if applicable"
+      ],
+      "other_groupings": [
+        "string - Any additional grouping or classification systems referenced in the WPS"
+      ]
+    },
+    "preheat_and_interpass_temperatures": {
+      "minimum_preheat": "string - Minimum preheat temperature specified",
+      "maximum_interpass": "string - Maximum interpass temperature allowed",
+      "units": "string - Temperature units used (e.g., °F, °C)"
+    },
+    "welding_process": "string - The welding process used (e.g., SMAW, GMAW, FCAW, GTAW)",
+    "shielding_gas": [
+      "string - Types and compositions of shielding gases used if applicable"
+    ],
+    "post_weld_heat_treatment": "string - Details of any PWHT requirements or cycles specified",
+    "additional_notes": "string - Any supplementary information or remarks pertinent to the WPS"
+  }
+}

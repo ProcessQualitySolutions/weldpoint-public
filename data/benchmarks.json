@@ -184,6 +184,32 @@
       "local_body": "Benchmarks small local multimodal models on combined tabular logs and plotted thermal time-temperature curves.",
       "generator_href": "/generators/documents/#pwht",
       "generator_label": "Synthetic PWHT generator"
+    },
+    {
+      "slug": "cal-extract",
+      "title": "Cal-Extract",
+      "short_title": "Cal-Extract",
+      "suite": "documents",
+      "suite_label": "QC Document Data Extraction",
+      "track_number": "Track 08",
+      "status": "planned",
+      "unit": "documents",
+      "primary_metric_label": "Extraction F1",
+      "summary": "Benchmark AI models on Equipment Calibration Certificates (gauges, deadweight testers, torque wrenches, meters): certificate number, calibration/expiration dates, term months, asset tracking, make/model, serial number, and calibrated range.",
+      "chips": ["Synthetic Calibration PDFs (L0–L3)", "9 core scalar fields", "Easy to human-verify"],
+      "inputs": "Seed-derived synthetic calibration certificates across diverse metrology lab templates and all four quality levels (clean text PDF, flattened raster PDF, light scan, and bad jobsite scan).",
+      "scored_fields": [
+        "Certificate & dates: calibration_certificate_number, calibration_date (YYYY-MM-DD), calibration_term_months, calibration_expiration_date",
+        "Asset identity: equipment_tracking_number, equipment_type, equipment_make_model, equipment_serial_number",
+        "Operating envelope: calibrated_operating_range",
+        "JSON validity, schema conformance, exact vs. normalized accuracy, and latency across Levels 0–3"
+      ],
+      "method_config": "Single-pass extraction against the pinned 9-field canonical calibration JSON schema on sealed synthetic holdouts. Serves as an easy-to-verify baseline across clean PDFs and bad jobsite scans.",
+      "method_cost": "Hosted cost = settled billed spend ÷ attempted documents × 1,000, including retries and failed attempts.",
+      "local_title": "Local calibration certificate extraction",
+      "local_body": "Tests whether compact 4B–8B local VLMs can match frontier models on routine calibration certs at near-zero Wh/document.",
+      "generator_href": "/generators/documents/#calibration",
+      "generator_label": "Synthetic Calibration generator"
     }
   ]
 }

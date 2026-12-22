@@ -1,0 +1,33 @@
+{
+  "schema_id": "weldpoint.rt.v1",
+  "track": "rt-extract",
+  "title": "Radiographic Testing (RT) Report",
+  "fields": {
+    "report_number": "string - Unique identifier or number of the NDE Radiographic Testing report",
+    "report_date": "string - Date the report was issued in YYYY-MM-DD format",
+    "client_name": "string - Name of the client or company requesting the RT inspection",
+    "project_name": "string - Name or title of the project related to the RT inspection",
+    "location": "string - Physical location or site where the radiographic testing was performed",
+    "inspector_name": "string - Full name of the certified inspector who conducted the RT",
+    "inspector_certification_number": "string - Certification or license number of the inspector",
+    "equipment_used": "string - Description or list of radiographic equipment and materials used",
+    "radiographic_method": "string - Type of radiographic technique applied (e.g., X-ray, gamma ray)",
+    "film_type": "string - Type or specification of film or digital detector used",
+    "exposure_parameters": "string - Details of exposure settings including time, distance, and energy level",
+    "sample_description": "string - Description of the test item or material examined (including dimensions, material type)",
+    "test_procedure_standard": "string - Reference to the standard procedure followed (e.g., ASTM, ASME code)",
+    "image_quality_indicator": "string - Details or ratings of image quality or IQI used during testing",
+    "radiograph_number": "string - Identifier or number of each radiographic image or film",
+    "items_inspected": [
+      {
+        "item_id": "string - Identifier or tag number of the weld/item being inspected",
+        "item_description": "string - Description of the inspected weld or component",
+        "pass_fail": "string - Pass or Fail",
+        "discontinuity": "string - Specific location of the item within the project or site",
+        "disc_location": "string - Specific location of the discontinuity in the weld"
+      }
+    ],
+    "acceptance_criteria": "string - Criteria or standards used to accept or reject test results",
+    "conclusion": "string - Summary conclusion of the RT inspection (pass/fail or accept/reject)"
+  }
+}

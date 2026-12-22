@@ -39,7 +39,7 @@ See `examples/illustrative-v2-runs.json`. Supported tracks:
 - Weld mapping (`unit: "drawings"`): `weldbench-agents` (`full_record_f1`),
   `weldbench-oneshot` (`full_record_f1`), `weldbench-grounding` (`placement_f1`)
 - QC document extraction (`unit: "documents"`): `mtr-extract`, `wps-extract`,
-  `rt-extract`, `pwht-extract` (all `extraction_f1`)
+  `rt-extract`, `pwht-extract`, `cal-extract` (all `extraction_f1`)
 
 Required per-run fields: `name`, `primary_score` (`0..1` or `null`),
 `billed_usd` (actual settled USD including retries/failures, or `null` — never

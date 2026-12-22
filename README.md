@@ -19,6 +19,7 @@ Top-level navigation is organized into three sections:
     - `WPS-Extract` (`dist/benchmarks/wps-extract/index.html`)
     - `RT-Extract` (`dist/benchmarks/rt-extract/index.html`)
     - `PWHT-Extract` (`dist/benchmarks/pwht-extract/index.html`)
+    - `Cal-Extract` (`dist/benchmarks/cal-extract/index.html`)
 - **Generators** (`dist/generators/index.html`):
   - **SpoolLab** (`dist/generators/spoollab/index.html`): Seed-derived synthetic PCF files, rendered isometric drawings (CAD -> scanned -> hand-drawn tiers), and weld JSON truth.
   - **pcf2iso** (`dist/generators/pcf2iso/index.html`): Deterministic Python PCF-to-isometric PDF renderer (zero AI tokens), with original condensate header showcase.
