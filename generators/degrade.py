@@ -1,0 +1,384 @@
+"""Deterministic 4-level PDF/image render & scan degradation pipeline with exact affine tracking.
+
+Shared across all WeldPoint synthetic generators (SpoolLab isometrics and
+MTR / WPS / RT-Report / PWHT QC documents):
+
+- Level 0 (``digital-clean``): Clean text-readable vector PDF (pass-through),
+  plus reference PNG render and exact coordinate mapping.
+- Level 1 (``raster-clean``): Crisp rasterized pages wrapped as an image-only
+  PDF (no selectable text layer).
+- Level 2 (``scan-light``): Slightly tilted office scan (±0.5°..2.0°), subtle
+  paper tint/grain, minor margin shift, light JPEG compression.
+- Level 3 (``scan-bad``): Cheap jobsite scanner simulation — heavier tilt
+  (±2.0°..5.5°), vertical scanner streaks, dust/speckle, uneven illumination /
+  shadow gradients, low contrast, low DPI (110..150), and heavy JPEG artifacts.
+
+Every degraded page records an exact 2x3 forward affine matrix mapping source
+PDF points (top-left origin, y-down) to output image pixels so weld anchors and
+bounding boxes stay mathematically exact even on tilted, low-DPI jobsite scans.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass, asdict
+import hashlib
+import io
+import json
+import math
+from pathlib import Path
+import shutil
+from typing import Iterable, Sequence
+
+import fitz  # PyMuPDF
+import numpy as np
+from PIL import Image, ImageFilter
+
+LEVEL_ALIASES = {
+    "0": 0,
+    "digital-clean": 0,
+    "1": 1,
+    "raster-clean": 1,
+    "2": 2,
+    "scan-light": 2,
+    "3": 3,
+    "scan-bad": 3,
+}
+
+LEVEL_NAMES = {
+    0: "digital-clean",
+    1: "raster-clean",
+    2: "scan-light",
+    3: "scan-bad",
+}
+
+
+def parse_level(level: int | str) -> int:
+    if isinstance(level, int) and level in LEVEL_NAMES:
+        return level
+    key = str(level).strip().lower()
+    if key in LEVEL_ALIASES:
+        return LEVEL_ALIASES[key]
+    raise ValueError(f"Unsupported quality level {level!r}; expected 0..3 or {list(LEVEL_NAMES.values())}")
+
+
+def _seed_uint32(seed: str, page_index: int, level: int) -> int:
+    digest = hashlib.sha256(f"{seed}|page={page_index}|level={level}".encode("utf-8")).digest()
+    return int.from_bytes(digest[:4], "big")
+
+
+def _matmul3(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return a @ b
+
+
+def _translate(dx: float, dy: float) -> np.ndarray:
+    return np.array([[1.0, 0.0, dx], [0.0, 1.0, dy], [0.0, 0.0, 1.0]], dtype=np.float64)
+
+
+def _scale(sx: float, sy: float) -> np.ndarray:
+    return np.array([[sx, 0.0, 0.0], [0.0, sy, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+
+
+def _rotate_deg(angle_deg: float) -> np.ndarray:
+    rad = math.radians(angle_deg)
+    c, s = math.cos(rad), math.sin(rad)
+    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+
+
+def transform_point(x: float, y: float, matrix_2x3: Sequence[Sequence[float]]) -> tuple[float, float]:
+    """Apply a 2x3 forward affine matrix to a 2D point (x, y)."""
+    a, b, tx = matrix_2x3[0]
+    c, d, ty = matrix_2x3[1]
+    return (a * x + b * y + tx, c * x + d * y + ty)
+
+
+def transform_points(
+    points: Iterable[tuple[float, float]],
+    matrix_2x3: Sequence[Sequence[float]],
+) -> list[tuple[float, float]]:
+    """Apply a 2x3 forward affine matrix to a sequence of (x, y) points."""
+    return [transform_point(x, y, matrix_2x3) for x, y in points]
+
+
+@dataclass
+class PageDegradeMeta:
+    page_index: int
+    level: int
+    level_name: str
+    dpi: int
+    source_width_pt: float
+    source_height_pt: float
+    output_width_px: int
+    output_height_px: int
+    rotation_deg: float
+    shift_x_px: float
+    shift_y_px: float
+    jpeg_quality: int | None
+    # 2x3 forward affine matrix: source PDF points (x_pt, y_pt) -> output pixels (x_px, y_px)
+    pdf_pt_to_out_px: list[list[float]]
+    # 2x3 forward affine matrix: clean raster pixels -> output degraded pixels
+    raster_px_to_out_px: list[list[float]]
+    png_path: str | None = None
+
+
+@dataclass
+class DegradeResult:
+    seed: str
+    level: int
+    level_name: str
+    input_pdf: str
+    output_pdf: str
+    pages: list[PageDegradeMeta]
+
+    def to_dict(self) -> dict:
+        return {
+            "seed": self.seed,
+            "level": self.level,
+            "level_name": self.level_name,
+            "input_pdf": self.input_pdf,
+            "output_pdf": self.output_pdf,
+            "pages": [asdict(p) for p in self.pages],
+        }
+
+
+def _apply_scan_light(img: Image.Image, rng: np.random.Generator) -> tuple[Image.Image, np.ndarray, float, float, float, int]:
+    w, h = img.size
+    angle = float(rng.choice([-1.0, 1.0]) * rng.uniform(0.5, 2.0))
+    dx = float(rng.uniform(-0.01, 0.01) * w)
+    dy = float(rng.uniform(-0.01, 0.01) * h)
+
+    cx, cy = w / 2.0, h / 2.0
+    fwd = _matmul3(_translate(cx + dx, cy + dy), _matmul3(_rotate_deg(angle), _translate(-cx, -cy)))
+    inv = np.linalg.inv(fwd)
+    pil_coeffs = (
+        float(inv[0, 0]), float(inv[0, 1]), float(inv[0, 2]),
+        float(inv[1, 0]), float(inv[1, 1]), float(inv[1, 2]),
+    )
+    bg = (int(rng.integers(246, 253)), int(rng.integers(244, 252)), int(rng.integers(239, 249)))
+    warped = img.transform((w, h), Image.Transform.AFFINE, pil_coeffs, resample=Image.Resampling.BICUBIC, fillcolor=bg)
+
+    arr = np.asarray(warped, dtype=np.float32)
+    # Subtle warm/cool paper tint + fine scanner grain
+    tint = np.array([
+        rng.uniform(0.97, 1.0),
+        rng.uniform(0.96, 1.0),
+        rng.uniform(0.94, 0.99),
+    ], dtype=np.float32)
+    arr = arr * tint
+    noise = rng.normal(0.0, 3.2, size=arr.shape).astype(np.float32)
+    arr = np.clip(arr + noise, 0, 255).astype(np.uint8)
+    out = Image.fromarray(arr, mode="RGB")
+
+    quality = int(rng.integers(82, 91))
+    buf = io.BytesIO()
+    out.save(buf, format="JPEG", quality=quality, subsampling=1)
+    buf.seek(0)
+    compressed = Image.open(buf).convert("RGB")
+    return compressed, fwd, angle, dx, dy, quality
+
+
+def _apply_scan_bad(img: Image.Image, rng: np.random.Generator) -> tuple[Image.Image, np.ndarray, float, float, float, int]:
+    w, h = img.size
+    angle = float(rng.choice([-1.0, 1.0]) * rng.uniform(2.0, 5.5))
+    dx = float(rng.uniform(-0.022, 0.022) * w)
+    dy = float(rng.uniform(-0.022, 0.022) * h)
+
+    cx, cy = w / 2.0, h / 2.0
+    fwd = _matmul3(_translate(cx + dx, cy + dy), _matmul3(_rotate_deg(angle), _translate(-cx, -cy)))
+    inv = np.linalg.inv(fwd)
+    pil_coeffs = (
+        float(inv[0, 0]), float(inv[0, 1]), float(inv[0, 2]),
+        float(inv[1, 0]), float(inv[1, 1]), float(inv[1, 2]),
+    )
+    bg_val = int(rng.integers(212, 232))
+    bg = (bg_val, bg_val - int(rng.integers(0, 5)), bg_val - int(rng.integers(2, 10)))
+    warped = img.transform((w, h), Image.Transform.AFFINE, pil_coeffs, resample=Image.Resampling.BILINEAR, fillcolor=bg)
+
+    # Cheap scanner optical softness
+    if rng.random() < 0.85:
+        warped = warped.filter(ImageFilter.GaussianBlur(radius=float(rng.uniform(0.45, 0.9))))
+
+    arr = np.asarray(warped, dtype=np.float32)
+
+    # Low contrast / washed-out black level & dulled white level
+    contrast = float(rng.uniform(0.62, 0.80))
+    black_lift = float(rng.uniform(22.0, 46.0))
+    arr = arr * contrast + black_lift
+
+    # Uneven illumination / shadow gradient across the sheet
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    xn = xx / max(1.0, float(w - 1)) - 0.5
+    yn = yy / max(1.0, float(h - 1)) - 0.5
+    gx = float(rng.uniform(-24.0, 24.0))
+    gy = float(rng.uniform(-24.0, 24.0))
+    vignette = -float(rng.uniform(14.0, 32.0)) * (xn * xn + yn * yn)
+    illum = (gx * xn + gy * yn + vignette)[:, :, None]
+    arr = arr + illum
+
+    # Vertical jobsite scanner glass streaks (1 to 4 thin vertical lines)
+    n_streaks = int(rng.integers(1, 5))
+    for _ in range(n_streaks):
+        sx = int(rng.integers(max(1, w // 20), max(2, w - w // 20)))
+        width_px = int(rng.integers(1, 4))
+        delta = float(rng.choice([-1.0, 1.0]) * rng.uniform(14.0, 34.0))
+        arr[:, sx:min(w, sx + width_px), :] += delta
+
+    # Sensor noise + dust/speckle
+    arr += rng.normal(0.0, float(rng.uniform(7.5, 13.0)), size=arr.shape).astype(np.float32)
+    speckle_count = int(max(60, (w * h) * float(rng.uniform(0.00025, 0.0007))))
+    ys = rng.integers(0, h, size=speckle_count)
+    xs = rng.integers(0, w, size=speckle_count)
+    dark_mask = rng.random(speckle_count) < 0.75
+    arr[ys[dark_mask], xs[dark_mask], :] = rng.uniform(35.0, 95.0, size=(int(dark_mask.sum()), 1))
+    arr[ys[~dark_mask], xs[~dark_mask], :] = rng.uniform(225.0, 250.0, size=(int((~dark_mask).sum()), 1))
+
+    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    out = Image.fromarray(arr, mode="RGB")
+
+    # Heavy JPEG compression artifacts
+    quality = int(rng.integers(36, 56))
+    buf = io.BytesIO()
+    out.save(buf, format="JPEG", quality=quality, subsampling=2)
+    buf.seek(0)
+    compressed = Image.open(buf).convert("RGB")
+    return compressed, fwd, angle, dx, dy, quality
+
+
+def _render_page_rgb(page: fitz.Page, dpi: int) -> tuple[Image.Image, float, float]:
+    zoom = dpi / 72.0
+    pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+    img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    sx = pix.width / float(page.rect.width)
+    sy = pix.height / float(page.rect.height)
+    return img, sx, sy
+
+
+def degrade_pdf(
+    input_pdf: Path | str,
+    output_pdf: Path | str,
+    *,
+    seed: str,
+    level: int | str,
+    png_dir: Path | str | None = None,
+    dpi_override: int | None = None,
+) -> DegradeResult:
+    """Apply deterministic quality level 0..3 to a PDF and return exact affine metadata."""
+    lvl = parse_level(level)
+    level_name = LEVEL_NAMES[lvl]
+    in_path = Path(input_pdf)
+    out_path = Path(output_pdf)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    png_out = Path(png_dir) if png_dir is not None else None
+    if png_out is not None:
+        png_out.mkdir(parents=True, exist_ok=True)
+
+    src_doc = fitz.open(str(in_path))
+    pages_meta: list[PageDegradeMeta] = []
+    out_doc = fitz.open() if lvl > 0 else None
+
+    try:
+        for i, page in enumerate(src_doc):
+            rng = np.random.default_rng(_seed_uint32(seed, i, lvl))
+            if dpi_override is not None:
+                dpi = int(dpi_override)
+            elif lvl in (0, 1):
+                dpi = 200
+            elif lvl == 2:
+                dpi = int(rng.choice([180, 200]))
+            else:
+                dpi = int(rng.integers(110, 151))
+
+            img, sx, sy = _render_page_rgb(page, dpi)
+            base_scale = _scale(sx, sy)
+
+            if lvl in (0, 1):
+                fwd_raster = np.eye(3, dtype=np.float64)
+                angle, dx, dy, quality = 0.0, 0.0, 0.0, None
+                final_img = img
+            elif lvl == 2:
+                final_img, fwd_raster, angle, dx, dy, quality = _apply_scan_light(img, rng)
+            else:
+                final_img, fwd_raster, angle, dx, dy, quality = _apply_scan_bad(img, rng)
+
+            pdf_to_px = _matmul3(fwd_raster, base_scale)
+            png_saved: str | None = None
+            if png_out is not None:
+                p_file = png_out / f"{in_path.stem}_p{i + 1:02d}_{level_name}.png"
+                final_img.save(p_file, format="PNG")
+                png_saved = str(p_file)
+
+            if out_doc is not None:
+                # Wrap degraded raster into an image-only PDF matching original page size (points).
+                img_buf = io.BytesIO()
+                if quality is not None:
+                    final_img.save(img_buf, format="JPEG", quality=quality)
+                else:
+                    final_img.save(img_buf, format="PNG")
+                pdf_page = out_doc.new_page(width=page.rect.width, height=page.rect.height)
+                pdf_page.insert_image(pdf_page.rect, stream=img_buf.getvalue())
+
+            pages_meta.append(
+                PageDegradeMeta(
+                    page_index=i,
+                    level=lvl,
+                    level_name=level_name,
+                    dpi=dpi,
+                    source_width_pt=float(page.rect.width),
+                    source_height_pt=float(page.rect.height),
+                    output_width_px=final_img.width,
+                    output_height_px=final_img.height,
+                    rotation_deg=round(angle, 4),
+                    shift_x_px=round(dx, 4),
+                    shift_y_px=round(dy, 4),
+                    jpeg_quality=quality,
+                    pdf_pt_to_out_px=[[float(v) for v in row] for row in pdf_to_px[:2]],
+                    raster_px_to_out_px=[[float(v) for v in row] for row in fwd_raster[:2]],
+                    png_path=png_saved,
+                )
+            )
+
+        if lvl == 0:
+            if in_path.resolve() != out_path.resolve():
+                shutil.copyfile(in_path, out_path)
+        else:
+            assert out_doc is not None
+            out_doc.save(str(out_path), deflate=True)
+    finally:
+        src_doc.close()
+        if out_doc is not None:
+            out_doc.close()
+
+    return DegradeResult(
+        seed=seed,
+        level=lvl,
+        level_name=level_name,
+        input_pdf=str(in_path),
+        output_pdf=str(out_path),
+        pages=pages_meta,
+    )
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("input_pdf", type=Path)
+    p.add_argument("output_pdf", type=Path)
+    p.add_argument("--seed", required=True, help="Deterministic seed (e.g. practice-mtr-0001)")
+    p.add_argument("--level", required=True, help="Quality level: 0/digital-clean, 1/raster-clean, 2/scan-light, 3/scan-bad")
+    p.add_argument("--png-dir", type=Path, default=None, help="Optional directory to save per-page PNG renders")
+    p.add_argument("--meta-out", type=Path, default=None, help="Optional path to write JSON affine/degradation metadata")
+    p.add_argument("--dpi", type=int, default=None, help="Optional explicit DPI override")
+    args = p.parse_args()
+    res = degrade_pdf(
+        args.input_pdf,
+        args.output_pdf,
+        seed=args.seed,
+        level=args.level,
+        png_dir=args.png_dir,
+        dpi_override=args.dpi,
+    )
+    if args.meta_out is not None:
+        args.meta_out.parent.mkdir(parents=True, exist_ok=True)
+        args.meta_out.write_text(json.dumps(res.to_dict(), indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
