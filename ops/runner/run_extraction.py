@@ -29,12 +29,35 @@ from urllib.request import Request, urlopen
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 SYSTEM_PROMPT = (
-    "You are a precise industrial quality-control document data extractor. "
-    "Extract fields from the provided document strictly following the supplied JSON schema. "
-    "Normalize all dates to YYYY-MM-DD when specified. Use null or empty string if a field is "
-    "genuinely absent from the document — never invent or hallucinate values. "
-    "Return ONLY a single valid JSON object matching the schema keys, with no markdown fences or commentary."
+    "You are an expert document analyst for construction and industrial quality-control projects. "
+    "You extract structured data from uploaded documents (PDFs, images, specifications, procedures, "
+    "certificates, reports, etc.).\n\n"
+    "Return ONLY a single valid JSON object matching the requested schema exactly: every key present, "
+    "no extra keys, no commentary, no markdown code fences. Read the WHOLE document -- every page -- "
+    "before answering; values frequently appear on later pages (tables, appendices, signature blocks). "
+    "Transcribe printed identifiers, names, and measurements accurately; never invent values that are "
+    "not in the document."
 )
+
+EXTRACTION_RULES = """MISSING VALUES (one policy, apply it everywhere):
+- Every key in the schema MUST be present in your output.
+- A scalar field whose value is not in the document or not applicable: null.
+- A list field with nothing to report: an empty list [].
+- Never use placeholder text such as "N/A", "none", "unknown", or "-".
+
+FORMATTING & NORMALIZATION:
+- When a field description specifies YYYY-MM-DD, convert any printed date (e.g. 03/15/26, 15-Mar-2026) to YYYY-MM-DD.
+- When a field asks for a boolean or concise verdict (e.g. is_certified, pass_fail, test_results), return the requested boolean or concise verdict (Pass/Fail, Accept/Reject) rather than a long paragraph.
+- When a field asks for measurements, limits, or ranges (operating range, thickness, temperatures, chemistry, mechanicals), preserve the printed numbers and units.
+
+DISTINGUISHING PRIMARY SUBJECT VS. DISTRACTORS:
+- Extract identifiers, serial numbers, and ranges for the primary inspected/calibrated item — NOT secondary reference equipment (such as calibration master standards or NDE densitometers).
+- Extract the test/inspection/calibration/report date — NOT document print timestamps or unrelated instrument calibration due dates.
+
+READING ATTACHMENTS, LISTS & TABLES:
+- Consult every attached page in order.
+- A list of per-item records (welds, heats, tested items, equipment, curve points) gets one entry for EVERY item in the document, including passing items. Never list only rejects or exceptions.
+- Copy material and item descriptions in full (size, schedule, type, grade, identifiers). Never embed JSON inside a string value."""
 
 _FENCE_RE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.S | re.I)
 
@@ -42,9 +65,13 @@ _FENCE_RE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.S | re.I)
 def build_user_prompt(schema_doc: dict[str, Any]) -> str:
     return (
         f"Document type: {schema_doc.get('title', 'QC Document')} ({schema_doc.get('schema_id', '')})\n"
-        "Extract every field into a JSON object matching this schema specification:\n\n"
-        f"{json.dumps(schema_doc['fields'], indent=2)}\n\n"
-        "Respond with ONLY the JSON object."
+        "Analyze this document and extract all available information into the following JSON schema. "
+        "Each value below is a description of what to put in that field (\"type - description\"); "
+        "your output must use the real values.\n\n"
+        "SCHEMA:\n"
+        f"{json.dumps(schema_doc['fields'], indent=2, ensure_ascii=False)}\n\n"
+        f"{EXTRACTION_RULES}\n\n"
+        "Extract every piece of information you can identify from the document and return the complete JSON object."
     )
 
 
@@ -175,7 +202,7 @@ def run_extraction(
     endpoint: str = OPENROUTER_URL,
     api_key: str | None = None,
     input_mode: str = "pdf",
-    max_tokens: int = 4096,
+    max_tokens: int = 16384,
     temperature: float = 0.0,
     max_usd: float | None = None,
     limit: int | None = None,
@@ -233,7 +260,7 @@ def run_extraction(
             continue
 
         content = build_message_content(pack_dir, item, prompt_text, input_mode=input_mode)
-        payload = {
+        payload: dict[str, Any] = {
             "model": model,
             "temperature": temperature,
             "max_tokens": max_tokens,
@@ -243,6 +270,10 @@ def run_extraction(
                 {"role": "user", "content": content},
             ],
         }
+        if "openrouter.ai" in endpoint.lower():
+            # Match qcdatabase.ai/ai/openrouter.py: enforce no-training & inline USD billing
+            payload["provider"] = {"data_collection": "deny"}
+            payload["usage"] = {"include": True}
 
         attempt = 0
         last_err: str | None = None
@@ -343,7 +374,7 @@ def main() -> None:
     p.add_argument("--endpoint", default=OPENROUTER_URL, help="OpenRouter or local OpenAI-compatible chat/completions URL")
     p.add_argument("--api-key-env", default="OPENROUTER_API_KEY", help="Env var holding API key (optional for local endpoints)")
     p.add_argument("--input-mode", choices=("pdf", "images"), default="pdf", help="Use 'pdf' for native-PDF models, 'images' for vision-only/local VLMs")
-    p.add_argument("--max-tokens", type=int, default=4096)
+    p.add_argument("--max-tokens", type=int, default=16384)
     p.add_argument("--max-usd", type=float, default=None, help="Hard spending cap in USD")
     p.add_argument("--limit", type=int, default=None, help="Optional cap on number of documents to run")
     p.add_argument("--retries", type=int, default=1)

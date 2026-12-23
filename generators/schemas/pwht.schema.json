@@ -16,7 +16,12 @@
       "temperature": "number - Target or maximum temperature in degrees Celsius or Fahrenheit",
       "temperature_units": "string - Units of temperature measurement (e.g. Celsius, Fahrenheit)",
       "duration": "string - Total duration of heat treatment (e.g. '2 hours', '120 minutes')",
-      "temperature_curve": "array - List of objects describing temperature vs time points during the PWHT cycle, each with 'time' (string) and 'temperature' (number)",
+      "temperature_curve": [
+        {
+          "time": "string - Timestamp or elapsed time point during the PWHT cycle (e.g. '08:00')",
+          "temperature": "number - Temperature reading at that time point"
+        }
+      ],
       "heating_rate": "string - Rate of temperature increase (e.g. '15 °C/hr'), if documented",
       "cooling_rate": "string - Rate of temperature decrease (e.g. '10 °C/hr'), if documented"
     },

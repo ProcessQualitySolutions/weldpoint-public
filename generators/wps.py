@@ -61,7 +61,7 @@ WPS_PROFILES = [
         },
         "preheat": {"minimum_preheat": "60", "maximum_interpass": "500", "units": "°F"},
         "welding_process": "SMAW",
-        "shielding_gas": ["None"],
+        "shielding_gas": [],
         "pwht": "None required unless wall thickness exceeds 0.750 in",
         "electrical": [("1/8 in", "90-140 A", "20-26 V", "3-7 ipm"), ("5/32 in", "130-190 A", "21-27 V", "4-8 ipm"), ("3/16 in", "180-250 A", "22-28 V", "5-9 ipm")],
         "polarity": "DCEP (Reverse)",
@@ -368,7 +368,7 @@ def _render_asme_ix_prowrite(spec: WpsSpec, out_pdf: Path) -> None:
         ("Filler Materials (QW-404)", ", ".join(t["filler_materials"])),
         ("F-Numbers / Other Groupings", f"F-No.: {', '.join(eg['f_numbers'])}  |  Other: {', '.join(eg['other_groupings'])}"),
         ("Welding Positions (QW-405)", ", ".join(t["welding_positions"])),
-        ("Shielding Gas (QW-408)", ", ".join(t["shielding_gas"])),
+        ("Shielding Gas (QW-408)", ", ".join(t["shielding_gas"]) if t["shielding_gas"] else "None"),
         ("Current Type & Polarity", spec.polarity),
         ("Number of Passes (QW-410)", t["number_of_passes"]),
     ]
@@ -488,7 +488,7 @@ def _render_aws_compact_single(spec: WpsSpec, out_pdf: Path) -> None:
         ("Thickness Range", f"{jl['minimum_thickness']} to {jl['maximum_thickness']}", "Root Gap / Angle", f"{jl['gap_range']}  |  {jl['angle_range']}"),
         ("Leg Length Range", dl["leg_length_range"], "Weld Size Range", dl["weld_size_range"]),
         ("Other Dimensions", dl["other_dimensions"], "Number of Passes", t["number_of_passes"]),
-        ("Welding Positions", ", ".join(t["welding_positions"]), "Shielding Gas", ", ".join(t["shielding_gas"])),
+        ("Welding Positions", ", ".join(t["welding_positions"]), "Shielding Gas", ", ".join(t["shielding_gas"]) if t["shielding_gas"] else "None"),
         ("Preheat / Interpass", f"Min {ph['minimum_preheat']} / Max {ph['maximum_interpass']} {ph['units']}", "Polarity", spec.polarity),
     ]
     for l1, v1, l2, v2 in blocks:

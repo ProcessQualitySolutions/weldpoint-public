@@ -203,7 +203,7 @@ def synthesize_rt(seed: str, *, template: str | None = None, num_items: int | No
             disc, dcode, dloc = rng.choice(DISCONTINUITIES)
             pf = "Fail"
         else:
-            disc, dcode, dloc = "None", "", "None"
+            disc, dcode, dloc = None, "", None
             pf = "Pass"
         welder = f"{rng.choice(['DH', 'JM', 'KT', 'RP', 'BW'])}{rng.randint(10, 99)}"
         rows.append(
@@ -211,9 +211,9 @@ def synthesize_rt(seed: str, *, template: str | None = None, num_items: int | No
                 item_id=wid,
                 item_description=desc,
                 pass_fail=pf,
-                discontinuity=disc,
+                discontinuity=disc or "None",
                 disc_code=dcode,
-                disc_location=dloc,
+                disc_location=dloc or "None",
                 welder_id=welder,
                 view=rng.choice(["0-A-B-C", "0 / 90", "1-2-3"]),
                 density_iqi=round(rng.uniform(2.4, 3.4), 2),
