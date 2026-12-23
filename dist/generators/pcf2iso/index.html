@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="pcf2iso renders consistent piping isometrics with Python, no model inference required. See an example condensate header and download the skill.">
-<title>pcf2iso Renderer | WeldPoint Generators</title>
+<meta name="description" content="pcf2iso renders deterministic piping isometrics in Python with no model inference.">
+<title>pcf2iso | WeldPoint Generators</title>
 <link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg">
 <link rel="stylesheet" href="/assets/overview.css">
 <link rel="stylesheet" href="/assets/navigation.css">
@@ -13,32 +13,31 @@
 <header class="site-header"><div class="nav">
 <a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a>
 <nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/">Benchmarks</a><a href="/generators/" aria-current="location">Generators</a></nav>
-<span class="site-preview">Design preview</span>
 </div></header>
 <nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul>
 <li><a href="#python-rendering">Python rendering</a></li><li><a href="#condensate-header">Drawing showcase</a></li>
 </ul></div></nav>
 <main class="wrap renderer-showcase">
 <section id="python-rendering" class="renderer-intro">
-  <p class="kicker"><a href="/generators/" style="text-decoration:none">Generators</a> / Open-source PCF rendering skill</p>
+  <p class="kicker"><a href="/generators/">Generators</a> / PCF Renderer</p>
   <h1>PCF to isometric.</h1>
-  <p>The <code>pcf2isometric</code> skill runs Python scripts to turn Piping Component Files into finished isometric drawings. The same PCF, renderer version and settings produce the same layout, even if you switch AI models. The scripts make no model calls, so rendering itself uses no AI tokens.</p>
+  <p>The <code>pcf2isometric</code> skill runs deterministic Python scripts to turn Piping Component Files into isometric drawings. No model calls are made, so rendering itself uses no AI tokens.</p>
   <div class="actions"><a class="button primary" href="https://qcdatabase.ai/skills/#pcf2isometric">Get the skill</a><a class="button" href="https://github.com/ProcessQualitySolutions/pcf2iso">View on GitHub</a></div>
 </section>
 <figure class="render-pipeline"><picture><source media="(max-width: 690px)" srcset="/assets/renderer/render-pipeline-mobile.svg" width="320" height="798"><img src="/assets/renderer/render-pipeline.svg" width="960" height="330" alt="PCF geometry and materials go into the pcf2iso Python scripts. The scripts output an isometric PDF, a bill of materials, cut list and weld coordinates without running a model."></picture></figure>
 <section id="condensate-header" class="showcase-section">
   <p class="kicker">Rendered example</p>
-  <h2>A 16-branch condensate return header</h2>
-  <p>Eight trap and strainer branches on each side of a 2-inch riser, on one 11 × 17 sheet. The full drawing includes dimensions, item callouts, a bill of materials and a grouped cut list.</p>
+  <h2>16-branch condensate header</h2>
+  <p>Eight trap and strainer branches per side on one 11 × 17 sheet, with dimensions, callouts, BOM, and cut list.</p>
   <figure class="sheet-showcase">
     <a href="/assets/renderer/CT-016-SYN.pdf"><img src="/assets/renderer/condensate-sheet.png" width="2204" height="1426" loading="lazy" alt="Full synthetic 11 by 17 piping isometric with a vertical condensate riser, sixteen branches, bill of materials and grouped cut list."></a>
     <figcaption><span>CT-016-SYN · Synthetic example, not for fabrication</span><a href="/assets/renderer/CT-016-SYN.pdf">Open full-resolution PDF</a></figcaption>
   </figure>
   <figure class="sheet-detail">
     <img src="/assets/renderer/condensate-detail.png" width="755" height="713" loading="lazy" alt="Close-up of the same sheet around the riser, showing labeled trap and strainer branches with dimensions and socket weld marks.">
-    <figcaption><strong>At the riser</strong><p>A closer look at the item callouts and their leaders where the branches come together. This is a crop of the same sheet, not a separate illustration.</p></figcaption>
+    <figcaption><strong>At the riser</strong><p>Crop of the same sheet showing branch callouts, leaders, dimensions, and socket weld marks.</p></figcaption>
   </figure>
 </section>
-<footer><b>WeldPoint</b><p>pcf2iso creates a drawing from PCF. WeldPoint maps welds on an existing drawing.</p><a href="/generators/spoollab/">Explore SpoolLab →</a></footer>
+<footer><b>WeldPoint</b><p>Deterministic PCF rendering in Python.</p><a href="/generators/spoollab/">Explore SpoolLab →</a></footer>
 </main>
 <script defer src="/assets/section-index.js"></script></body></html>

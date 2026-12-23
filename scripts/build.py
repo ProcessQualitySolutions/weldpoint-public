@@ -10,26 +10,26 @@ CATALOG = json.loads((ROOT / "data/benchmarks.json").read_text(encoding="utf-8")
 TRACKS = CATALOG["tracks"]
 
 TRACK_CSS = """
-:root{color-scheme:light;--ink:#172135;--muted:#536174;--line:#e0e5ee;--paper:#fff;--canvas:#f6f7fa;--blue:#255cd0;--wine:#8d2053}
-*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.48 Arial,Helvetica,sans-serif}a{color:inherit}header{background:white;border-bottom:1px solid var(--line)}
-.nav,.wrap{max-width:1312px;margin:0 auto;padding:0 40px}.nav{display:flex;align-items:center;gap:20px;justify-content:space-between}.nav a{text-decoration:none}.nav a:hover,footer a:hover{text-decoration:underline}
-.hero{padding:26px 0 22px}.eyebrow,.smallcaps{font-weight:700;font-size:11px;letter-spacing:.13em;color:var(--blue);text-transform:uppercase}.eyebrow a{text-decoration:none}.eyebrow a:hover{text-decoration:underline}
-.hero h1{font-feature-settings:"kern";font:700 clamp(35px,4.3vw,56px)/1.03 Georgia,serif;letter-spacing:-.055em;margin:10px 0 11px}.hero p{margin:0;color:var(--muted);font-size:16px;max-width:78ch}.hero p strong{color:#6d5319;font-weight:700}
-.tab{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.chip{border:1px solid #dce2ee;padding:5px 9px;border-radius:5px;font-size:11px;font-weight:700;background:#fff;color:#485972}
-.chip.planned{background:#fff4d8;border-color:#efe1b8;color:#705018}.chip.preview{background:#eef3ff;border-color:#d4e0fa;color:#254a92}
-.panels{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:16px}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:19px 20px;min-width:0}.card h2,.local h2{font:700 24px/1.15 Georgia,serif;letter-spacing:-.45px;margin:5px 0 8px}.card p{margin:0;color:var(--muted);font-size:14px}
-.card ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:14px}.card li{margin:5px 0}.card a.inline-link{display:inline-block;margin-top:12px;color:var(--blue);font-weight:700;font-size:13px}
-.key{display:flex;gap:8px;align-items:center;margin:9px 0 0;color:var(--muted);font-size:11px}.dash{width:23px;border-top:2px dotted #536174}
-.plot{margin-top:8px;display:block}.plot svg{width:100%;height:auto;display:block;overflow:visible;color:#4e5c71}.plot text{font:12px Arial;fill:#536174}.plot text.point{font-weight:700;fill:#22334d;stroke:white;stroke-linejoin:round;stroke-width:3px;paint-order:stroke fill}.plot text.axis{font-size:10px;font-weight:700;letter-spacing:1px}
-.headflex{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sort{margin-top:4px;border:1px solid #dce2ee;border-radius:5px;padding:5px 6px;color:#384960;font:600 11px Arial;background:white}
-table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.055em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:28%}th:nth-child(2){width:34%}th:nth-child(3){width:38%;padding-left:12px}td{font-size:12px;padding:12px 0;border-bottom:1px solid #edf0f4}td:last-child{padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:6px;align-items:center;justify-content:flex-end}.measure b{font-size:12px;min-width:43px;text-align:right}.track{display:block;min-width:20px;flex:1;height:6px;background:#edf0f5;border-radius:4px}.track i{display:block;height:100%;background:var(--c);border-radius:4px;min-width:2px}.track.cost i{opacity:.65}
-.under{margin-top:13px!important;font-size:13px!important}.under strong{color:#152641}.runline{background:#f3f6fc;border:1px solid #e5eaf6;border-radius:6px;padding:8px 9px;color:#415678;margin-top:10px!important;font-size:12px!important}
-.local{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin-top:16px;padding:16px 20px;background:#f0f4ff;border:1px solid #dde6fc;border-radius:10px}.local h2{font-size:20px;margin:4px 0 4px}.local p{margin:0;color:#536174;font-size:13px}.local .chip{background:#fff}
-.banner-planned{background:#fff;border:1px solid var(--line);border-left:4px solid var(--wine);border-radius:10px;padding:18px 20px;margin-bottom:16px}.banner-planned h2{font:700 20px/1.2 Georgia,serif;margin:4px 0 6px}.banner-planned p{margin:0;color:var(--muted);font-size:14px}
-footer{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid var(--line);margin-top:20px;padding:16px 0 24px;color:var(--muted);font-size:12px}footer h3{margin:0 0 6px;color:var(--ink);font-size:13px}footer p{margin:0}footer a{font-weight:700;color:var(--blue)}
+:root{color-scheme:light;--ink:#172135;--muted:#516075;--line:#e2e6ef;--paper:#fff;--canvas:#f6f7fa;--blue:#255cd0;--wine:#8d2053}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.58 Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}header{background:#fff;border-bottom:1px solid var(--line)}
+.nav,.wrap{max-width:1240px;margin:0 auto;padding:0 40px}.nav{display:flex;align-items:center;gap:20px;justify-content:space-between}.nav a{text-decoration:none}.nav a:hover,footer a:hover{text-decoration:underline;text-underline-offset:3px}
+.hero{padding:28px 0 26px}.eyebrow,.smallcaps{font-weight:700;font-size:.72rem;letter-spacing:.12em;color:var(--wine);text-transform:uppercase}.eyebrow a{text-decoration:none}.eyebrow a:hover{text-decoration:underline}
+.hero h1{font-feature-settings:"kern";font:700 clamp(2.1rem,4.1vw,3.4rem)/1.05 Georgia,serif;letter-spacing:-.045em;margin:10px 0 12px}.hero p{margin:0;color:var(--muted);font-size:1rem;max-width:68ch}.hero p strong{color:var(--ink);font-weight:700}
+.meta-line{margin-top:12px!important;font-size:.78rem!important;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)!important}
+.panels{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px 24px;min-width:0}.card h2,.local h2{font:700 1.4rem/1.18 Georgia,serif;letter-spacing:-.03em;margin:6px 0 8px}.card p{margin:0;color:var(--muted);font-size:.92rem}
+.card ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem}.card li{margin:6px 0}.card a.inline-link{display:inline-block;margin-top:14px;color:var(--blue);font-weight:700;font-size:.88rem;text-decoration:none}.card a.inline-link:hover{text-decoration:underline;text-underline-offset:3px}
+.key{display:flex;gap:8px;align-items:center;margin:10px 0 0;color:var(--muted);font-size:12px}.dash{width:22px;border-top:2px dotted #536174}
+.plot{margin-top:10px;display:block}.plot svg{width:100%;height:auto;display:block;overflow:visible;color:#4e5c71}.plot text{font:12px Arial;fill:#536174}.plot text.point{font-weight:700;fill:#22334d;stroke:white;stroke-linejoin:round;stroke-width:3px;paint-order:stroke fill}.plot text.axis{font-size:10px;font-weight:700;letter-spacing:1px}
+.headflex{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sort{margin-top:4px;border:1px solid #d4dbe8;border-radius:6px;padding:5px 8px;color:#384960;font:600 11px Arial;background:white}
+table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:28%}th:nth-child(2){width:34%}th:nth-child(3){width:38%;padding-left:12px}td{font-size:12.5px;padding:12px 0;border-bottom:1px solid #edf0f5}td:last-child{padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:6px;align-items:center;justify-content:flex-end}.measure b{font-size:12px;min-width:44px;text-align:right}.track{display:block;min-width:20px;flex:1;height:6px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
+.under{margin-top:14px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
+.runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:12px!important;font-size:.82rem!important}.runline a{color:var(--blue);font-weight:700;text-decoration:none}.runline a:hover{text-decoration:underline}
+.local{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin-top:18px;padding:20px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}.local h2{font-size:1.25rem;margin:4px 0 6px}.local p{margin:0;color:var(--muted);font-size:.9rem;max-width:68ch}.status-tag{font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.banner-planned{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:20px 24px;margin-bottom:18px}.banner-planned h2{font:700 1.3rem/1.2 Georgia,serif;letter-spacing:-.025em;margin:6px 0 6px}.banner-planned p{margin:0;color:var(--muted);font-size:.92rem;max-width:72ch}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid var(--line);margin-top:26px;padding:20px 0 32px;color:var(--muted);font-size:.84rem}footer h3{margin:0 0 6px;color:var(--ink);font-size:.86rem}footer p{margin:0}footer a{font-weight:700;color:var(--blue);text-decoration:none}
 @media (max-width:850px){.panels,.spec-grid{grid-template-columns:1fr}.nav,.wrap{padding:0 22px}}
-@media (max-width:560px){.nav,.wrap{padding:0 15px}.hero{padding:20px 0 16px}.hero p{font-size:14px}.card{padding:16px 14px}.local{grid-template-columns:1fr;gap:9px;padding:12px}.local .chip{justify-self:start}footer{grid-template-columns:1fr;gap:14px}.plot text{font-size:15px}.plot text.axis{font-size:12px}}
+@media (max-width:560px){.nav,.wrap{padding:0 16px}.hero{padding:20px 0 18px}.hero p{font-size:.94rem}.card{padding:18px 16px}.local{grid-template-columns:1fr;gap:8px;padding:16px}footer{grid-template-columns:1fr;gap:16px}.plot text{font-size:15px}.plot text.axis{font-size:12px}}
 """.strip()
 
 
@@ -48,7 +48,7 @@ def site_header(active="benchmarks"):
         '<a href="/" class="brand" aria-label="WeldPoint home">'
         '<img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a>'
         f'<nav aria-label="Site">{"".join(nav_items)}</nav>'
-        '<span class="site-preview">Design preview</span></div></header>'
+        '</div></header>'
     )
 
 
@@ -147,14 +147,14 @@ def render_data_track(track, data):
     metric_label = track["primary_metric_label"]
     is_illustrative = data["status"] == "illustrative"
     svg, cmax = build_scatter_svg(rows, unit, metric_label, is_illustrative)
-    chips_html = "".join(f'<span class="chip">{escape(c)}</span>' for c in track["chips"])
+    meta_line = " · ".join(escape(c) for c in track["chips"])
     status_note = " <strong>Mock data only. No benchmark results yet.</strong>" if is_illustrative else ""
     example_name = track.get("example_run_name")
     example_href = track.get("example_run_href")
     example_run_note = ""
     if example_name and example_href:
         example_run_note = (
-            f' · <a href="{escape(example_href)}">Inspect {escape(example_name)} example run breakdown</a>'
+            f' · <a href="{escape(example_href)}">Inspect {escape(example_name)} run breakdown →</a>'
         )
 
     second = data["charts"][1]
@@ -196,14 +196,14 @@ document.querySelector('#sort').addEventListener('change',update);update();
 <div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / {escape(track['suite_label'])} / {escape(track['track_number'])}</div>
 <h1>{escape(track['title'])}</h1>
 <p>{escape(track['summary'])}{status_note}</p>
-<div class="tab">{chips_html}</div>
+<p class="meta-line">{meta_line}</p>
 </section>
 <div class="panels" id="compare">
-<section class="card"><div class="smallcaps">01 / Trade-off</div><h2>Quality vs. run cost</h2><p>{escape(metric_label)} on the vertical axis. Higher and farther left is better.</p><div class="key"><span class="dash"></span>Best quality–cost trade-offs in this example</div><div class="plot">{svg}</div></section>
-<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Comparison</div><h2>Scores and spend</h2></div><select id="sort" class="sort" aria-label="Sort hosted models"><option value="f">Sort: quality</option><option value="c">Sort: cost</option></select></div><p>{escape(metric_label)} and hosted spend per 1,000 {escape(unit)}.</p><table aria-label="Illustrative hosted models"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th></tr></thead><tbody id="list"></tbody></table><p class="under"><strong>What counts as correct?</strong> Weld location, joint type, nominal size, and schedule or rating where the reference is known.</p><p class="runline"><b>Example run:</b> {runline_text}{example_run_note}</p></section>
+<section class="card"><div class="smallcaps">01 / Trade-off</div><h2>Quality vs. cost</h2><p>{escape(metric_label)} on the vertical axis. Higher and farther left is better.</p><div class="key"><span class="dash"></span>Pareto frontier in this mockup</div><div class="plot">{svg}</div></section>
+<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Comparison</div><h2>Scores and spend</h2></div><select id="sort" class="sort" aria-label="Sort hosted models"><option value="f">Sort: quality</option><option value="c">Sort: cost</option></select></div><p>{escape(metric_label)} and hosted spend per 1,000 {escape(unit)}.</p><table aria-label="Illustrative hosted models"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th></tr></thead><tbody id="list"></tbody></table><p class="under"><strong>Scored attributes:</strong> location, joint type, nominal size, and schedule or rating where known.</p><p class="runline"><b>Example:</b> {runline_text}{example_run_note}</p></section>
 </div>
-<section class="local" id="local"><div><div class="smallcaps">Local inference / planned</div><h2>{escape(track['local_title'])}</h2><p>{escape(track['local_body'])}</p></div><span class="chip">Not yet benchmarked</span></section>
-<footer id="methods"><div><h3>How runs are configured</h3><p>{track['method_config']}</p></div><div><h3>How we calculate run cost</h3><p>{track['method_cost']}</p><p style="margin-top:8px">Synthetic source: <a href="{escape(track['generator_href'])}">{escape(track['generator_label'])}</a></p></div></footer>
+<section class="local" id="local"><div><div class="smallcaps">Local inference</div><h2>{escape(track['local_title'])}</h2><p>{escape(track['local_body'])}</p></div><span class="status-tag">Not yet benchmarked</span></section>
+<footer id="methods"><div><h3>Configuration</h3><p>{track['method_config']}</p></div><div><h3>Cost accounting</h3><p>{track['method_cost']}</p><p style="margin-top:8px">Synthetic source: <a href="{escape(track['generator_href'])}">{escape(track['generator_label'])}</a></p></div></footer>
 </main>
 <script>{table_script}</script>
 <script defer src="/assets/section-index.js"></script>
@@ -213,7 +213,7 @@ document.querySelector('#sort').addEventListener('change',update);update();
 
 
 def render_planned_track(track):
-    chips_html = "".join(f'<span class="chip">{escape(c)}</span>' for c in track["chips"])
+    meta_line = " · ".join(["Planned"] + [escape(c) for c in track["chips"]])
     scored_items = "".join(f"<li>{escape(item)}</li>" for item in track["scored_fields"])
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -231,28 +231,28 @@ def render_planned_track(track):
 <div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / {escape(track['suite_label'])} / {escape(track['track_number'])}</div>
 <h1>{escape(track['title'])}</h1>
 <p>{escape(track['summary'])}</p>
-<div class="tab"><span class="chip planned">Planned track · No results yet</span>{chips_html}</div>
+<p class="meta-line">{meta_line}</p>
 </section>
 <section class="banner-planned" id="spec">
-<div class="smallcaps">Awaiting first reviewed holdout run</div>
-<h2>Track contract is ready; scores publish only after blind human review</h2>
-<p>This track will report <strong>{escape(track['primary_metric_label'])}</strong>, settled hosted spend (USD / 1,000 {escape(track['unit'])}), median latency (seconds per item), and local energy (Wh per item) from sealed synthetic holdout seeds in <code>weldpoint-hidden</code>.</p>
+<div class="smallcaps">Status · Planned</div>
+<h2>Awaiting first reviewed run</h2>
+<p>Reports <strong>{escape(track['primary_metric_label'])}</strong>, settled USD / 1,000 {escape(track['unit'])}, latency, and local Wh per item on sealed <code>weldpoint-hidden</code> holdouts after blind review.</p>
 </section>
 <div class="spec-grid">
 <section class="card">
-<div class="smallcaps">01 / Inputs &amp; Synthetic Data</div>
-<h2>What the model receives</h2>
+<div class="smallcaps">01 / Inputs</div>
+<h2>Model inputs</h2>
 <p>{escape(track['inputs'])}</p>
-<a class="inline-link" href="{escape(track['generator_href'])}">About {escape(track['generator_label'])} →</a>
+<a class="inline-link" href="{escape(track['generator_href'])}">{escape(track['generator_label'])} →</a>
 </section>
 <section class="card">
-<div class="smallcaps">02 / Scoring Rubric</div>
-<h2>What gets scored</h2>
+<div class="smallcaps">02 / Scoring</div>
+<h2>Scored fields</h2>
 <ul>{scored_items}</ul>
 </section>
 </div>
-<section class="local" id="local"><div><div class="smallcaps">Local &amp; specialist models</div><h2>{escape(track['local_title'])}</h2><p>{escape(track['local_body'])}</p></div><span class="chip">Not yet benchmarked</span></section>
-<footer id="methods"><div><h3>How runs are configured</h3><p>{track['method_config']}</p></div><div><h3>How we calculate run cost</h3><p>{track['method_cost']}</p></div></footer>
+<section class="local" id="local"><div><div class="smallcaps">Local &amp; specialist models</div><h2>{escape(track['local_title'])}</h2><p>{escape(track['local_body'])}</p></div><span class="status-tag">Not yet benchmarked</span></section>
+<footer id="methods"><div><h3>Configuration</h3><p>{track['method_config']}</p></div><div><h3>Cost accounting</h3><p>{track['method_cost']}</p></div></footer>
 </main>
 <script defer src="/assets/section-index.js"></script>
 </body></html>

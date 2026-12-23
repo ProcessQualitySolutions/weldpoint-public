@@ -171,6 +171,13 @@ assert 'href="/generators/"' in hero
 assert {"demo", "benchmarks", "generators", "model"} <= ids[DIST / "index.html"]
 assert "SpoolLab" in home and "MTR-Extract" in home and "Hugging Face" in home
 
+# Verify Generators intro copy and ensure no Design preview badge remains anywhere
+gen_hub = (DIST / "generators/index.html").read_text(encoding="utf-8")
+assert "<p>Tools for creating synthetic project drawings and quality records.</p>" in gen_hub
+for p in DIST.rglob("*.html"):
+    text = p.read_text(encoding="utf-8")
+    assert "Design preview" not in text and "site-preview" not in text, str(p)
+
 print(
     f"Verified {len(expected_pages)} active routes, {len(redirect_pages)} legacy redirects, "
     f"consistent Home/Benchmarks/Generators nav, all {len(CATALOG['tracks'])} benchmark tracks, mock parity, and sort UI."
