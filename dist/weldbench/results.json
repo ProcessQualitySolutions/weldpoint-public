@@ -11,6 +11,7 @@
       "full_record_f1": 0.942,
       "billed_usd": 21.6,
       "attempted_drawings": 250,
+      "median_seconds": 148.0,
       "color": "#7654db"
     },
     {
@@ -18,6 +19,7 @@
       "full_record_f1": 0.92,
       "billed_usd": 10.7,
       "attempted_drawings": 250,
+      "median_seconds": 112.0,
       "color": "#2466e5"
     },
     {
@@ -25,6 +27,7 @@
       "full_record_f1": 0.854,
       "billed_usd": 4.5,
       "attempted_drawings": 250,
+      "median_seconds": 74.0,
       "color": "#0b8e78"
     },
     {
@@ -32,6 +35,7 @@
       "full_record_f1": 0.836,
       "billed_usd": 8.0,
       "attempted_drawings": 250,
+      "median_seconds": 95.0,
       "color": "#df5947"
     },
     {
@@ -39,6 +43,7 @@
       "full_record_f1": 0.738,
       "billed_usd": 1.9,
       "attempted_drawings": 250,
+      "median_seconds": 52.0,
       "color": "#d19216"
     }
   ]

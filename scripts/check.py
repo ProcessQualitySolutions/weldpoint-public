@@ -127,9 +127,10 @@ data = json.loads((DIST / "benchmarks/weldbench-agents/results.json").read_text(
 old = json.loads((DIST / "weldbench/results.json").read_text(encoding="utf-8"))
 assert data["track"] == "agents" and old["charts"] == data["charts"]
 rows = json.loads(re.search(r"const rows=(.*?);", bench).group(1))
-for m, (name, score, cost, color) in zip(data["charts"], rows, strict=True):
+for m, (name, score, cost, color, med_s) in zip(data["charts"], rows, strict=True):
     assert name == m["name"] and score == m["full_record_f1"] * 100
     assert cost == m["billed_usd"] / m["attempted_drawings"] * 1000
+    assert med_s == m.get("median_seconds")
     assert f"${cost:.2f}" in bench
 assert "Mock data only" in bench and "WeldBench-Agents" in bench and data["status"] == "illustrative"
 assert "/benchmarks/weldbench-agents/runs/example/" in bench
@@ -152,6 +153,8 @@ with tempfile.TemporaryDirectory() as d:
         "||!list.innerHTML.includes('/benchmarks/weldbench-agents/runs/example/'))process.exit(1);"
         "select.value='c';update();"
         "if(list.innerHTML.indexOf('Hosted E')>list.innerHTML.indexOf('Hosted A'))process.exit(2);"
+        "select.value='t';update();"
+        "if(list.innerHTML.indexOf('Hosted E')>list.innerHTML.indexOf('Hosted A')||!list.innerHTML.includes('52s'))process.exit(3);"
     )
     js.write_text(pre + script + post, encoding="utf-8")
     subprocess.run(["node", str(js)], check=True)

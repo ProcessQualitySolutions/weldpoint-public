@@ -76,6 +76,7 @@ class PublishTests(unittest.TestCase):
     def test_v2_all_seven_tracks_and_metadata(self):
         self.assertEqual(set(TRACK_META_V2), {
             "weldbench-agents",
+            "weldbench-maploupe",
             "weldbench-oneshot",
             "weldbench-grounding",
             "mtr-extract",

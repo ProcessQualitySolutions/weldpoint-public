@@ -11,11 +11,12 @@ TRACKS_V1 = {"agents", "controlled_bom"}
 
 BATCH_V2 = {"schema_version", "status", "benchmark_version", "track", "runs"}
 RUN_V2_REQUIRED = {"name", "primary_score", "billed_usd", "attempted_items", "color"}
-RUN_V2_OPTIONAL = {"median_seconds", "runtime_type", "wh_per_item", "run_id"}
+RUN_V2_OPTIONAL = {"median_seconds", "p90_seconds", "total_elapsed_seconds", "runtime_type", "wh_per_item", "run_id"}
 RUN_V2_ALLOWED = RUN_V2_REQUIRED | RUN_V2_OPTIONAL
 
 TRACK_META_V2 = {
     "weldbench-agents": {"suite": "weldbench", "unit": "drawings", "metric": "full_record_f1"},
+    "weldbench-maploupe": {"suite": "weldbench", "unit": "drawings", "metric": "full_record_f1"},
     "weldbench-oneshot": {"suite": "weldbench", "unit": "drawings", "metric": "full_record_f1"},
     "weldbench-grounding": {"suite": "weldbench", "unit": "drawings", "metric": "placement_f1"},
     "mtr-extract": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
@@ -153,6 +154,10 @@ def _export_v2(doc, allow_illustrative):
         require(runtime_type in ("hosted", "local"), "runtime_type must be hosted or local")
         median_seconds = row.get("median_seconds")
         _check_nonneg_metric(median_seconds, "median_seconds", upper=86_400)
+        p90_seconds = row.get("p90_seconds")
+        _check_nonneg_metric(p90_seconds, "p90_seconds", upper=86_400)
+        total_elapsed_seconds = row.get("total_elapsed_seconds")
+        _check_nonneg_metric(total_elapsed_seconds, "total_elapsed_seconds", upper=10_000_000)
         wh_per_item = row.get("wh_per_item")
         _check_nonneg_metric(wh_per_item, "wh_per_item", upper=100_000)
         if wh_per_item is not None:
@@ -174,6 +179,10 @@ def _export_v2(doc, allow_illustrative):
         )
         if median_seconds is not None:
             entry["median_seconds"] = float(median_seconds)
+        if p90_seconds is not None:
+            entry["p90_seconds"] = float(p90_seconds)
+        if total_elapsed_seconds is not None:
+            entry["total_elapsed_seconds"] = float(total_elapsed_seconds)
         if wh_per_item is not None:
             entry["wh_per_item"] = float(wh_per_item)
         if run_id is not None:

@@ -81,19 +81,20 @@ def build_scatter_svg(rows, unit, metric_label, is_illustrative):
         if not front or row[1] > front[-1][1]:
             front.append(row)
     s.append(
-        f'<polyline points="{" ".join(f"{px(c):.1f},{py(f):.1f}" for _, f, c, _ in front)}" '
+        f'<polyline points="{" ".join(f"{px(c):.1f},{py(f):.1f}" for _, f, c, _, _ in front)}" '
         'fill="none" stroke="#536174" stroke-width="1.35" stroke-dasharray="4 5"/>'
     )
-    for i, (name, f, c, color) in enumerate(rows):
+    for i, (name, f, c, color, med_s) in enumerate(rows):
         n = escape(name)
         x, y = px(c), py(f)
         anchor = "end" if c > 0.78 * cmax else "start"
         tx = x + (-12 if anchor == "end" else 12)
         ty = y + (-12 if i in (0, 1, 2) else 20)
+        speed_txt = f", {med_s:.0f}s median" if med_s is not None else ""
         s.append(
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="13" fill="{color}" fill-opacity=".12"/>'
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="{color}" stroke="white" stroke-width="2">'
-            f'<title>{n}: {f:.1f}% {escape(metric_label)}, ${c:.2f} per 1,000 attempted {escape(unit)}</title></circle>'
+            f'<title>{n}: {f:.1f}% {escape(metric_label)}, ${c:.2f} per 1,000 attempted {escape(unit)}{speed_txt}</title></circle>'
             f'<text class="point" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{n}</text>'
         )
     s.append(f'<text x="343" y="322" text-anchor="middle" class="axis">HOSTED API SPEND · USD / 1,000 {escape(unit.upper())}</text>')
@@ -115,14 +116,17 @@ def load_track_rows(data):
     rows = []
     if schema_version == 1:
         for record in data["charts"]:
-            allowed = {"name", "full_record_f1", "billed_usd", "attempted_drawings", "color"}
-            assert set(record) == allowed
+            required = {"name", "full_record_f1", "billed_usd", "attempted_drawings", "color"}
+            allowed = required | {"median_seconds"}
+            assert required <= set(record) <= allowed
             name, f1, cost, attempts, color = (
                 record[k] for k in ("name", "full_record_f1", "billed_usd", "attempted_drawings", "color")
             )
+            med_s = record.get("median_seconds")
             assert 0 <= f1 <= 1 and math.isfinite(cost) and cost >= 0 and type(attempts) is int and attempts > 0
+            assert med_s is None or (math.isfinite(med_s) and med_s >= 0)
             assert re.fullmatch(r"#[a-fA-F0-9]{6}", color)
-            rows.append((name, f1 * 100, cost / attempts * 1000, color))
+            rows.append((name, f1 * 100, cost / attempts * 1000, color, med_s))
     elif schema_version == 2:
         for record in data["charts"]:
             name = record["name"]
@@ -130,11 +134,13 @@ def load_track_rows(data):
             cost = record["billed_usd"]
             attempts = record["attempted_items"]
             color = record["color"]
+            med_s = record.get("median_seconds")
             if score is None or cost is None:
                 continue
             assert 0 <= score <= 1 and math.isfinite(cost) and cost >= 0 and type(attempts) is int and attempts > 0
+            assert med_s is None or (math.isfinite(med_s) and med_s >= 0)
             assert re.fullmatch(r"#[a-fA-F0-9]{6}", color)
-            rows.append((name, score * 100, cost / attempts * 1000, color))
+            rows.append((name, score * 100, cost / attempts * 1000, color, med_s))
     else:
         raise AssertionError(f"Unsupported schema_version: {schema_version}")
     assert len(rows) == len({r[0] for r in rows})
@@ -170,11 +176,16 @@ def render_data_track(track, data):
 const rows={js_rows};
 const exampleName={js_example_name};
 const exampleHref={js_example_href};
+function fmtSec(t){{return t===null||t===undefined?'—':(t<10?t.toFixed(1)+'s':Math.round(t)+'s');}}
 function update(){{
-const cost=document.querySelector('#sort').value==='c';
-document.querySelector('#list').innerHTML=[...rows].sort((a,b)=>cost?a[2]-b[2]:b[1]-a[1]).map(([n,f,c,k])=>{{
+const mode=document.querySelector('#sort').value;
+document.querySelector('#list').innerHTML=[...rows].sort((a,b)=>{{
+if(mode==='c')return a[2]-b[2];
+if(mode==='t')return (a[4]??1e9)-(b[4]??1e9);
+return b[1]-a[1];
+}}).map(([n,f,c,k,t])=>{{
 const label=(exampleName&&exampleHref&&n===exampleName)?`<a href="${{exampleHref}}">${{n}}</a>`:n;
-return `<tr style="--c:${{k}}"><td class="name"><span class="dot"></span>${{label}}</td><td><div class="measure"><span class="track" aria-hidden="true"><i style="width:${{f}}%"></i></span><b>${{f.toFixed(1)}}%</b></div></td><td><div class="measure"><span class="track cost" aria-hidden="true"><i style="width:${{c/{cmax}*100}}%"></i></span><b>$${{c.toFixed(2)}}</b></div></td></tr>`;
+return `<tr style="--c:${{k}}"><td class="name"><span class="dot"></span>${{label}}</td><td><div class="measure"><span class="track" aria-hidden="true"><i style="width:${{f}}%"></i></span><b>${{f.toFixed(1)}}%</b></div></td><td><div class="measure"><span class="track cost" aria-hidden="true"><i style="width:${{c/{cmax}*100}}%"></i></span><b>$${{c.toFixed(2)}}</b></div></td><td><b>${{fmtSec(t)}}</b></td></tr>`;
 }}).join('');
 }}
 document.querySelector('#sort').addEventListener('change',update);update();
@@ -200,7 +211,7 @@ document.querySelector('#sort').addEventListener('change',update);update();
 </section>
 <div class="panels" id="compare">
 <section class="card"><div class="smallcaps">01 / Trade-off</div><h2>Quality vs. cost</h2><p>{escape(metric_label)} on the vertical axis. Higher and farther left is better.</p><div class="key"><span class="dash"></span>Pareto frontier in this mockup</div><div class="plot">{svg}</div></section>
-<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Comparison</div><h2>Scores and spend</h2></div><select id="sort" class="sort" aria-label="Sort hosted models"><option value="f">Sort: quality</option><option value="c">Sort: cost</option></select></div><p>{escape(metric_label)} and hosted spend per 1,000 {escape(unit)}.</p><table aria-label="Illustrative hosted models"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th></tr></thead><tbody id="list"></tbody></table><p class="under"><strong>Scored attributes:</strong> location, joint type, nominal size, and schedule or rating where known.</p><p class="runline"><b>Example:</b> {runline_text}{example_run_note}</p></section>
+<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Comparison</div><h2>Scores, spend, and speed</h2></div><select id="sort" class="sort" aria-label="Sort hosted models"><option value="f">Sort: quality</option><option value="c">Sort: cost</option><option value="t">Sort: speed</option></select></div><p>{escape(metric_label)}, hosted spend per 1,000 {escape(unit)}, and median seconds per item.</p><table aria-label="Illustrative hosted models"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th><th>Time ↓</th></tr></thead><tbody id="list"></tbody></table><p class="under"><strong>Scored attributes:</strong> location, joint type, nominal size, and schedule or rating where known.</p><p class="runline"><b>Example:</b> {runline_text}{example_run_note}</p></section>
 </div>
 <section class="local" id="local"><div><div class="smallcaps">Local inference</div><h2>{escape(track['local_title'])}</h2><p>{escape(track['local_body'])}</p></div><span class="status-tag">Not yet benchmarked</span></section>
 <footer id="methods"><div><h3>Configuration</h3><p>{track['method_config']}</p></div><div><h3>Cost accounting</h3><p>{track['method_cost']}</p><p style="margin-top:8px">Synthetic source: <a href="{escape(track['generator_href'])}">{escape(track['generator_label'])}</a></p></div></footer>

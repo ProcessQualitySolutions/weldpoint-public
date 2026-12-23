@@ -6,10 +6,10 @@
   "metric": "full_record_f1",
   "currency": "USD",
   "charts": [
-    {"name": "Hosted A", "full_record_f1": 0.942, "billed_usd": 21.60, "attempted_drawings": 250, "color": "#7654db"},
-    {"name": "Hosted B", "full_record_f1": 0.920, "billed_usd": 10.70, "attempted_drawings": 250, "color": "#2466e5"},
-    {"name": "Hosted C", "full_record_f1": 0.854, "billed_usd": 4.50, "attempted_drawings": 250, "color": "#0b8e78"},
-    {"name": "Hosted D", "full_record_f1": 0.836, "billed_usd": 8.00, "attempted_drawings": 250, "color": "#df5947"},
-    {"name": "Hosted E", "full_record_f1": 0.738, "billed_usd": 1.90, "attempted_drawings": 250, "color": "#d19216"}
+    {"name": "Hosted A", "full_record_f1": 0.942, "billed_usd": 21.60, "attempted_drawings": 250, "median_seconds": 148.0, "color": "#7654db"},
+    {"name": "Hosted B", "full_record_f1": 0.920, "billed_usd": 10.70, "attempted_drawings": 250, "median_seconds": 112.0, "color": "#2466e5"},
+    {"name": "Hosted C", "full_record_f1": 0.854, "billed_usd": 4.50, "attempted_drawings": 250, "median_seconds": 74.0, "color": "#0b8e78"},
+    {"name": "Hosted D", "full_record_f1": 0.836, "billed_usd": 8.00, "attempted_drawings": 250, "median_seconds": 95.0, "color": "#df5947"},
+    {"name": "Hosted E", "full_record_f1": 0.738, "billed_usd": 1.90, "attempted_drawings": 250, "median_seconds": 52.0, "color": "#d19216"}
   ]
 }
