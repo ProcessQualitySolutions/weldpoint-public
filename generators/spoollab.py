@@ -1,0 +1,2020 @@
+"""SpoolLab v0.1 — Deterministic synthetic PCF piping spool generator, isometric renderer,
+4-level scan degradation pipeline, and spec-compliant .zipmap v1.1 ground-truth packager.
+
+100% synthetic: zero proprietary client names, line numbers, specs, or coordinates.
+Every identifier, dimension, material, and scan artifact is procedurally derived from
+a deterministic SHA-256 seed.
+
+Archetypes
+----------
+1. ``simple_l_spool``        Flange -> pipe -> 90° elbow(s) -> pipe -> cap/flange (4–6 BW welds)
+2. ``branch_olet_spool``     Header with 1–2 elbows + Weld-o-let (OW) branch takeoff (6–10 welds)
+3. ``tee_manifold_spool``    Header with 3-weld TEE + branch leg + concentric reducer (9–14 welds)
+4. ``socket_weld_smallbore`` Small-bore 0.75"–2" 3000# socket-weld (SW) spool (8–16 welds)
+5. ``dense_process_spool``   Multi-elevation process spool with 4–6 elbows, tee, reducer, olet,
+                             flanges, and shop/field/field_fit weld mix (14–24 welds)
+6. ``zero_weld_bolted``      Threaded/bolted non-welded spool (0 welds — false-positive test)
+
+Usage
+-----
+    python -m generators.spoollab --seed practice-spool-01 --level 2 --out-dir tmp/spool_demo
+    python -m generators.spoollab --batch-practice --count 6 --out-dir tmp/practice_spools
+"""
+from __future__ import annotations
+
+import argparse
+import atexit
+import csv
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from typing import Any
+
+from generators.degrade import LEVEL_NAMES, degrade_pdf, parse_level, transform_point
+
+Vec3 = tuple[float, float, float]
+
+ARCHETYPES: tuple[str, ...] = (
+    "simple_l_spool",
+    "branch_olet_spool",
+    "tee_manifold_spool",
+    "socket_weld_smallbore",
+    "dense_process_spool",
+    "zero_weld_bolted",
+)
+
+WELD_GAP_IN = 0.0625
+
+_CARDINAL_DIRS: tuple[Vec3, ...] = (
+    (1.0, 0.0, 0.0),
+    (-1.0, 0.0, 0.0),
+    (0.0, 1.0, 0.0),
+    (0.0, -1.0, 0.0),
+    (0.0, 0.0, 1.0),
+    (0.0, 0.0, -1.0),
+)
+
+_COS30 = math.cos(math.radians(30.0))
+_SIN30 = math.sin(math.radians(30.0))
+
+_SYNTH_PROJECTS: tuple[str, ...] = (
+    "SPOOLLAB-UNIT-01",
+    "SYNTH-MOD-ALPHA",
+    "DEMO-PLANT-NORTH",
+    "BENCH-PROC-04",
+    "MESA-UTIL-02",
+    "VALLEY-STEAM-03",
+    "HARBOR-COOL-05",
+    "CANYON-SKID-07",
+)
+
+_SYNTH_SERVICES: tuple[tuple[str, str], ...] = (
+    ("CW", "Cooling Water"),
+    ("PS", "Process Steam"),
+    ("CA", "Instrument Air"),
+    ("CH", "Chilled Water"),
+    ("NP", "Nitrogen Purge"),
+    ("BD", "Blowdown"),
+    ("FO", "Fuel Gas"),
+    ("PW", "Process Water"),
+)
+
+_BW_SPECS: tuple[dict[str, str], ...] = (
+    {
+        "spec": "CS150",
+        "schedule": "SCH40",
+        "flange_rating": "150#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-SCH40",
+    },
+    {
+        "spec": "CS300",
+        "schedule": "SCH80",
+        "flange_rating": "300#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-SCH80",
+    },
+    {
+        "spec": "SS150",
+        "schedule": "SCH40S",
+        "flange_rating": "150#",
+        "pipe_mat": "A312-TP316L",
+        "fitting_mat": "A403-WP316L",
+        "forged_mat": "A182-F316L",
+        "pipe_desc": "Pipe-A312-TP316L-SCH40S",
+    },
+)
+
+_SW_SPECS: tuple[dict[str, str], ...] = (
+    {
+        "spec": "CS600SW",
+        "schedule": "SCH80",
+        "fitting_rating": "3000#",
+        "flange_rating": "300#",
+        "pipe_mat": "A106-B",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-SCH80",
+    },
+    {
+        "spec": "SS600SW",
+        "schedule": "SCH80S",
+        "fitting_rating": "3000#",
+        "flange_rating": "300#",
+        "pipe_mat": "A312-TP316L",
+        "forged_mat": "A182-F316L",
+        "pipe_desc": "Pipe-A312-TP316L-SCH80S",
+    },
+)
+
+_THD_SPECS: tuple[dict[str, str], ...] = (
+    {
+        "spec": "CS150THD",
+        "schedule": "SCH80",
+        "fitting_rating": "3000#",
+        "flange_rating": "150#",
+        "pipe_mat": "A53-B",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A53-B-CS-SCH80-TBE",
+    },
+    {
+        "spec": "SS150THD",
+        "schedule": "SCH80S",
+        "fitting_rating": "3000#",
+        "flange_rating": "150#",
+        "pipe_mat": "A312-TP304L",
+        "forged_mat": "A182-F304L",
+        "pipe_desc": "Pipe-A312-TP304L-SCH80S-TBE",
+    },
+)
+
+# Realistic approximate component lengths / weights by nominal bore (inches).
+_FLANGE_LEN_IN = {0.75: 2.0, 1.0: 2.25, 1.5: 2.5, 2.0: 2.5, 3.0: 2.75, 4.0: 3.0, 6.0: 3.5, 8.0: 4.0}
+_FLANGE_WT_LB = {0.75: 2.5, 1.0: 3.5, 1.5: 5.0, 2.0: 7.0, 3.0: 11.5, 4.0: 16.5, 6.0: 26.0, 8.0: 42.0}
+_PIPE_WT_PER_FT = {0.75: 1.5, 1.0: 2.2, 1.5: 3.6, 2.0: 5.0, 3.0: 7.6, 4.0: 10.8, 6.0: 19.0, 8.0: 28.6}
+_TEE_HALF_IN = {0.75: 1.25, 1.0: 1.5, 1.5: 2.25, 2.0: 2.5, 3.0: 3.375, 4.0: 4.125, 6.0: 5.625, 8.0: 7.0}
+_CAP_LEN_IN = {0.75: 1.25, 1.0: 1.5, 1.5: 1.75, 2.0: 2.0, 3.0: 2.25, 4.0: 2.5, 6.0: 3.5, 8.0: 4.0}
+_VALVE_LEN_IN = {0.75: 4.5, 1.0: 5.5, 1.5: 6.5, 2.0: 7.0, 3.0: 8.0, 4.0: 9.0, 6.0: 10.5, 8.0: 11.5}
+
+# Cache extracted pcf2isometric.skill archives per (resolved path, mtime_ns)
+_EXTRACTED_SKILL_CACHE: dict[tuple[str, int], Path] = {}
+_TEMP_SKILL_DIRS: list[tempfile.TemporaryDirectory[str]] = []
+
+
+def _cleanup_skill_caches() -> None:
+    for td in _TEMP_SKILL_DIRS:
+        try:
+            td.cleanup()
+        except OSError:
+            pass
+    _TEMP_SKILL_DIRS.clear()
+    _EXTRACTED_SKILL_CACHE.clear()
+
+
+atexit.register(_cleanup_skill_caches)
+
+
+# ---------------------------------------------------------------------------
+# Seed hygiene & deterministic RNG
+# ---------------------------------------------------------------------------
+
+def validate_spool_seed(seed: str, *, public_pack: bool = False) -> None:
+    """Validate seed syntax and enforce holdout-* isolation for public packs."""
+    clean = seed.strip()
+    if not clean:
+        raise ValueError("seed must not be empty")
+    low = clean.lower()
+    if public_pack:
+        if low.startswith("holdout"):
+            raise ValueError(
+                f"Refusing to export holdout-* seed {seed!r} in a public pack; "
+                "keep holdout seeds inside weldpoint-hidden."
+            )
+        if not low.startswith("practice-"):
+            raise ValueError(
+                f"Public pack export requires a 'practice-' seed prefix (got {seed!r})."
+            )
+
+
+def _rng_from_seed(seed: str, salt: str = "") -> random.Random:
+    digest = hashlib.sha256(f"spoollab-v0.1|{seed}|{salt}".encode("utf-8")).digest()
+    return random.Random(int.from_bytes(digest[:8], "big"))
+
+
+def _format_nps(bore: float) -> str:
+    if abs(bore - round(bore)) < 1e-6:
+        return f'{int(round(bore))}"'
+    return f'{bore:g}"'
+
+
+# ---------------------------------------------------------------------------
+# 3D & 2D isometric geometry helpers
+# ---------------------------------------------------------------------------
+
+def _vadd(a: Vec3, b: Vec3) -> Vec3:
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def _vsub(a: Vec3, b: Vec3) -> Vec3:
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _vscale(a: Vec3, s: float) -> Vec3:
+    return (a[0] * s, a[1] * s, a[2] * s)
+
+
+def _vdot(a: Vec3, b: Vec3) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _vlen(a: Vec3) -> float:
+    return math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
+
+
+def _vdist(a: Vec3, b: Vec3) -> float:
+    return _vlen(_vsub(a, b))
+
+
+def _iso_2d(p: Vec3) -> tuple[float, float]:
+    return ((p[0] + p[1]) * _COS30, (p[0] - p[1]) * _SIN30 - p[2])
+
+
+def _point_seg_dist_3d(p: Vec3, a: Vec3, b: Vec3) -> float:
+    ab = _vsub(b, a)
+    denom = _vdot(ab, ab)
+    if denom < 1e-12:
+        return _vdist(p, a)
+    t = max(0.0, min(1.0, _vdot(_vsub(p, a), ab) / denom))
+    proj = _vadd(a, _vscale(ab, t))
+    return _vdist(p, proj)
+
+
+def _seg_seg_dist_3d(a1: Vec3, a2: Vec3, b1: Vec3, b2: Vec3) -> float:
+    """Exact minimum 3D Euclidean distance between closed segments [a1, a2] and [b1, b2]."""
+    u = _vsub(a2, a1)
+    v = _vsub(b2, b1)
+    w = _vsub(a1, b1)
+    a = _vdot(u, u)
+    b = _vdot(u, v)
+    c = _vdot(v, v)
+    d = _vdot(u, w)
+    e = _vdot(v, w)
+    denom = a * c - b * b
+
+    if denom < 1e-9:
+        return min(
+            _point_seg_dist_3d(a1, b1, b2),
+            _point_seg_dist_3d(a2, b1, b2),
+            _point_seg_dist_3d(b1, a1, a2),
+            _point_seg_dist_3d(b2, a1, a2),
+        )
+
+    s = max(0.0, min(1.0, (b * e - c * d) / denom))
+    t = max(0.0, min(1.0, (a * e - b * d) / denom))
+    # Re-project endpoints to handle clamped boundary cases accurately
+    c1 = _vadd(a1, _vscale(u, s))
+    c2 = _vadd(b1, _vscale(v, t))
+    return min(
+        _vdist(c1, c2),
+        _point_seg_dist_3d(a1, b1, b2),
+        _point_seg_dist_3d(a2, b1, b2),
+        _point_seg_dist_3d(b1, a1, a2),
+        _point_seg_dist_3d(b2, a1, a2),
+    )
+
+
+def _iso_parallel_overlap(a1: Vec3, a2: Vec3, b1: Vec3, b2: Vec3, tol_2d: float = 8.0) -> bool:
+    """Return True if two segments project nearly colinearly and overlap on the 2D isometric."""
+    p1, p2 = _iso_2d(a1), _iso_2d(a2)
+    q1, q2 = _iso_2d(b1), _iso_2d(b2)
+    du = (p2[0] - p1[0], p2[1] - p1[1])
+    dv = (q2[0] - q1[0], q2[1] - q1[1])
+    lu = math.hypot(du[0], du[1])
+    lv = math.hypot(dv[0], dv[1])
+    if lu < 1e-6 or lv < 1e-6:
+        return False
+    ux, uy = du[0] / lu, du[1] / lu
+    vx, vy = dv[0] / lv, dv[1] / lv
+    # Check parallelism in 2D
+    if abs(ux * vy - uy * vx) > 0.08:
+        return False
+    # Perpendicular distance from q1 to line (p1, u)
+    perp = abs((q1[0] - p1[0]) * (-uy) + (q1[1] - p1[1]) * ux)
+    if perp > tol_2d:
+        return False
+    # Check 1D projection overlap along u
+    t1 = (q1[0] - p1[0]) * ux + (q1[1] - p1[1]) * uy
+    t2 = (q2[0] - p1[0]) * ux + (q2[1] - p1[1]) * uy
+    lo, hi = min(t1, t2), max(t1, t2)
+    return hi >= -tol_2d and lo <= lu + tol_2d
+
+
+# ---------------------------------------------------------------------------
+# PCF Builder with collision-safe routing
+# ---------------------------------------------------------------------------
+
+class _SpoolBuilder:
+    """Stateful builder emitting exact-connectivity ISOGEN PCF blocks + weld metadata."""
+
+    def __init__(
+        self,
+        *,
+        line_number: str,
+        piping_spec: str,
+        date_dmy: str,
+        default_spool_id: str,
+    ) -> None:
+        self.line_number = line_number
+        self.piping_spec = piping_spec
+        self.date_dmy = date_dmy
+        self.default_spool_id = default_spool_id
+
+        self.blocks: list[list[str]] = []
+        self._desc_to_code: dict[tuple[str, str], int] = {}
+        self._code_to_desc: list[tuple[int, str]] = []
+        self.welds_meta: list[dict[str, Any]] = []
+        self.segments: list[tuple[Vec3, Vec3]] = []
+        self._bom_rollup: dict[tuple[str, str, str], dict[str, Any]] = {}
+
+    def _item_code(self, desc: str, bore: float | None = None) -> int:
+        nps_key = _format_nps(bore) if bore is not None else ""
+        key = (desc, nps_key)
+        code = self._desc_to_code.get(key)
+        if code is None:
+            code = len(self._code_to_desc) + 1
+            self._desc_to_code[key] = code
+            self._code_to_desc.append((code, desc))
+        return code
+
+    def _record_bom(
+        self,
+        *,
+        cls: str,
+        desc: str,
+        bore: float,
+        qty: int = 1,
+        length_in: float = 0.0,
+        material: str = "",
+        schedule_or_rating: str = "",
+    ) -> None:
+        nps = _format_nps(bore)
+        key = (cls, desc, nps)
+        entry = self._bom_rollup.get(key)
+        if entry is None:
+            entry = {
+                "item_code": self._item_code(desc, bore),
+                "class": cls,
+                "description": desc,
+                "nps": nps,
+                "qty": 0,
+                "length_in": 0.0,
+                "material": material,
+                "schedule_or_rating": schedule_or_rating,
+            }
+            self._bom_rollup[key] = entry
+        entry["qty"] += qty
+        entry["length_in"] = round(entry["length_in"] + length_in, 3)
+
+    def _pt_line(self, tag: str, p: Vec3, bore: float | None = None, conn: str | None = None) -> str:
+        if bore is None:
+            return f"    {tag}  {p[0]:.4f}  {p[1]:.4f}  {p[2]:.4f}"
+        suffix = f"  {conn}" if conn else ""
+        return f"    {tag}  {p[0]:.4f}  {p[1]:.4f}  {p[2]:.4f}  {bore:.4f}{suffix}"
+
+    def _check_segment_clear(
+        self,
+        p0: Vec3,
+        p1: Vec3,
+        *,
+        ignore_near_point: Vec3 | None = None,
+        min_clearance_3d: float = 12.0,
+    ) -> bool:
+        for sa, sb in self.segments:
+            if ignore_near_point is not None:
+                if _point_seg_dist_3d(ignore_near_point, sa, sb) < 8.0:
+                    continue
+            if _seg_seg_dist_3d(p0, p1, sa, sb) < min_clearance_3d:
+                return False
+            if _iso_parallel_overlap(p0, p1, sa, sb, tol_2d=8.0):
+                return False
+        return True
+
+    def pick_turn_dir(
+        self,
+        pos: Vec3,
+        cur_dir: Vec3,
+        proposed_len: float,
+        rng: random.Random,
+        *,
+        elbow_radius: float = 4.0,
+        prefer_axes: tuple[Vec3, ...] = (),
+        require_z: bool = False,
+        forbid_z: bool = False,
+    ) -> Vec3:
+        """Choose an orthogonal cardinal direction that avoids 3D collisions and 2D iso overlap."""
+        orth = [d for d in _CARDINAL_DIRS if abs(_vdot(d, cur_dir)) < 1e-6]
+        if require_z:
+            orth = [d for d in orth if abs(d[2]) > 0.5]
+        elif forbid_z:
+            orth = [d for d in orth if abs(d[2]) < 0.5]
+
+        # Score candidates: prefer clean clearance, then prefer_axes, then random tie-break
+        candidates: list[tuple[int, float, Vec3]] = []
+        for d in orth:
+            start = _vadd(_vadd(pos, _vscale(cur_dir, elbow_radius)), _vscale(d, elbow_radius))
+            end = _vadd(start, _vscale(d, proposed_len))
+            clear = self._check_segment_clear(start, end, ignore_near_point=pos)
+            # Keep elevation above ground (Z >= 24")
+            above_ground = end[2] >= 24.0
+            pref_bonus = 0 if d in prefer_axes else 1
+            rank = (0 if (clear and above_ground) else (1 if clear else 2), pref_bonus, rng.random())
+            candidates.append((rank[0] * 10 + rank[1], rank[2], d))
+
+        candidates.sort(key=lambda item: (item[0], item[1]))
+        return candidates[0][2]
+
+    def pick_branch_dir(
+        self,
+        origin: Vec3,
+        run_dir: Vec3,
+        branch_len: float,
+        rng: random.Random,
+    ) -> Vec3:
+        orth = [d for d in _CARDINAL_DIRS if abs(_vdot(d, run_dir)) < 1e-6]
+        scored: list[tuple[int, float, Vec3]] = []
+        for d in orth:
+            p0 = _vadd(origin, _vscale(d, 4.0))
+            p1 = _vadd(origin, _vscale(d, branch_len))
+            clear = self._check_segment_clear(p0, p1, ignore_near_point=origin)
+            above_ground = p1[2] >= 24.0
+            # Prefer horizontal or upward branch takeoffs over straight down
+            down_pen = 1 if d[2] < -0.5 else 0
+            score = (0 if (clear and above_ground) else (1 if clear else 2)) * 10 + down_pen
+            scored.append((score, rng.random(), d))
+        scored.sort(key=lambda item: (item[0], item[1]))
+        return scored[0][2]
+
+    def add_weld(
+        self,
+        pos: Vec3,
+        direction: Vec3,
+        bore: float,
+        *,
+        joint_type: str,
+        shop_or_field: str,
+        schedule_or_rating: str,
+        material: str,
+        spool_id: str | None = None,
+    ) -> Vec3:
+        """Emit a 0.0625" root-gap COUPLING weld record and capture canonical weld metadata."""
+        if joint_type not in ("BW", "SW", "FW"):
+            raise ValueError(f"Unsupported gap-coupling joint_type {joint_type!r}")
+        if shop_or_field not in ("shop", "field", "field_fit"):
+            raise ValueError(f"Unsupported shop_or_field {shop_or_field!r}")
+
+        p_end = _vadd(pos, _vscale(direction, WELD_GAP_IN))
+        mid = _vadd(pos, _vscale(direction, WELD_GAP_IN * 0.5))
+
+        if joint_type == "SW":
+            if shop_or_field == "field":
+                desc = "Field Socket Weld - .0625"
+                pcf_label = "FW"
+            elif shop_or_field == "field_fit":
+                desc = "Field Fit Socket Weld - .0625"
+                pcf_label = "FFW"
+            else:
+                desc = "Shop Socket Weld - .0625"
+                pcf_label = "SW"
+        elif joint_type == "FW":
+            if shop_or_field == "field":
+                desc = "Field Slip-On Fillet Weld - .0625"
+                pcf_label = "FW"
+            elif shop_or_field == "field_fit":
+                desc = "Field Fit Slip-On Fillet Weld - .0625"
+                pcf_label = "FFW"
+            else:
+                desc = "Shop Slip-On Fillet Weld - .0625"
+                pcf_label = "SW"
+        else:
+            if shop_or_field == "field":
+                desc = "Field Weld - .0625"
+                pcf_label = "FW"
+            elif shop_or_field == "field_fit":
+                desc = "Field Fit Weld - .0625"
+                pcf_label = "FFW"
+            else:
+                desc = "Shop Weld - .0625"
+                pcf_label = "SW"
+
+        code = self._item_code(desc, bore)
+        sp = spool_id or self.default_spool_id
+        fab_tag = "    ERECTION-ITEM" if shop_or_field in ("field", "field_fit") else "    FABRICATION-ITEM"
+        self.blocks.append([
+            "COUPLING",
+            self._pt_line("END-POINT", pos, bore, "PL"),
+            self._pt_line("END-POINT", p_end, bore, "PL"),
+            "    SKEY COCP",
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            fab_tag,
+            f"    SPOOL-IDENTIFIER  {sp}",
+            "    WEIGHT  0.0",
+        ])
+        self.welds_meta.append({
+            "joint_type": joint_type,
+            "shop_or_field": shop_or_field,
+            "pcf_label": pcf_label,
+            "nps": _format_nps(bore),
+            "bore_in": bore,
+            "schedule_or_rating": schedule_or_rating,
+            "material": material,
+            "world_xyz": [round(mid[0], 4), round(mid[1], 4), round(mid[2], 4)],
+            "description": desc,
+        })
+        return p_end
+
+    def add_flange(
+        self,
+        pos: Vec3,
+        direction: Vec3,
+        bore: float,
+        *,
+        face_first: bool,
+        skey: str,
+        desc: str,
+        pipe_conn: str = "PL",
+        material: str = "",
+        schedule_or_rating: str = "",
+        spool_id: str | None = None,
+    ) -> Vec3:
+        flen = _FLANGE_LEN_IN.get(bore, 3.0)
+        fwt = _FLANGE_WT_LB.get(bore, 12.0)
+        p_end = _vadd(pos, _vscale(direction, flen))
+        c1, c2 = ("FL", pipe_conn) if face_first else (pipe_conn, "FL")
+        code = self._item_code(desc, bore)
+        sp = spool_id or self.default_spool_id
+        self.blocks.append([
+            "FLANGE",
+            self._pt_line("END-POINT", pos, bore, c1),
+            self._pt_line("END-POINT", p_end, bore, c2),
+            f"    SKEY {skey}",
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            "    FABRICATION-ITEM",
+            f"    SPOOL-IDENTIFIER  {sp}",
+            f"    WEIGHT  {fwt:.1f}",
+        ])
+        self.segments.append((pos, p_end))
+        self._record_bom(
+            cls="FLANGE", desc=desc, bore=bore, qty=1,
+            material=material, schedule_or_rating=schedule_or_rating,
+        )
+        return p_end
+
+    def add_pipe(
+        self,
+        pos: Vec3,
+        direction: Vec3,
+        length: float,
+        bore: float,
+        *,
+        conn: str = "PL",
+        desc: str,
+        material: str = "",
+        schedule_or_rating: str = "",
+        spool_id: str | None = None,
+    ) -> tuple[Vec3, Vec3, Vec3]:
+        p_end = _vadd(pos, _vscale(direction, length))
+        wt = max(1.0, (length / 12.0) * _PIPE_WT_PER_FT.get(bore, 10.0))
+        code = self._item_code(desc, bore)
+        sp = spool_id or self.default_spool_id
+        self.blocks.append([
+            "PIPE",
+            self._pt_line("END-POINT", pos, bore, conn),
+            self._pt_line("END-POINT", p_end, bore, conn),
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            "    FABRICATION-ITEM",
+            f"    SPOOL-IDENTIFIER  {sp}",
+            f"    WEIGHT  {wt:.1f}",
+        ])
+        self.segments.append((pos, p_end))
+        self._record_bom(
+            cls="PIPE", desc=desc, bore=bore, qty=1, length_in=length,
+            material=material, schedule_or_rating=schedule_or_rating,
+        )
+        return p_end, pos, p_end
+
+    def add_elbow(
+        self,
+        pos: Vec3,
+        dir_in: Vec3,
+        dir_out: Vec3,
+        bore: float,
+        *,
+        radius: float | None = None,
+        conn: str = "PL",
+        skey: str = "ELBW",
+        desc: str,
+        material: str = "",
+        schedule_or_rating: str = "",
+        spool_id: str | None = None,
+    ) -> Vec3:
+        r = radius if radius is not None else max(1.5, bore * 1.5)
+        centre = _vadd(pos, _vscale(dir_in, r))
+        p_out = _vadd(centre, _vscale(dir_out, r))
+        wt = max(1.0, bore * 2.2)
+        code = self._item_code(desc, bore)
+        sp = spool_id or self.default_spool_id
+        self.blocks.append([
+            "ELBOW",
+            self._pt_line("END-POINT", pos, bore, conn),
+            self._pt_line("END-POINT", p_out, bore, conn),
+            self._pt_line("CENTRE-POINT", centre),
+            f"    SKEY {skey}",
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            "    FABRICATION-ITEM",
+            "    ANGLE  9000",
+            f"    SPOOL-IDENTIFIER  {sp}",
+            f"    WEIGHT  {wt:.1f}",
+        ])
+        self.segments.append((pos, centre))
+        self.segments.append((centre, p_out))
+        self._record_bom(
+            cls="ELBOW", desc=desc, bore=bore, qty=1,
+            material=material, schedule_or_rating=schedule_or_rating,
+        )
+        return p_out
+
+    def add_tee(
+        self,
+        pos: Vec3,
+        run_dir: Vec3,
+        branch_dir: Vec3,
+        run_bore: float,
+        branch_bore: float,
+        *,
+        conn: str = "PL",
+        skey: str = "TEBW",
+        desc: str,
+        material: str = "",
+        schedule_or_rating: str = "",
+        spool_id: str | None = None,
+    ) -> tuple[Vec3, Vec3, Vec3]:
+        half = _TEE_HALF_IN.get(run_bore, max(2.0, run_bore))
+        b_len = _TEE_HALF_IN.get(branch_bore, max(2.0, branch_bore))
+        centre = _vadd(pos, _vscale(run_dir, half))
+        p_out = _vadd(centre, _vscale(run_dir, half))
+        p_branch = _vadd(centre, _vscale(branch_dir, b_len))
+        wt = max(1.5, run_bore * 3.1)
+        code = self._item_code(desc, run_bore)
+        sp = spool_id or self.default_spool_id
+        self.blocks.append([
+            "TEE",
+            self._pt_line("END-POINT", pos, run_bore, conn),
+            self._pt_line("END-POINT", p_out, run_bore, conn),
+            self._pt_line("CENTRE-POINT", centre),
+            self._pt_line("BRANCH1-POINT", p_branch, branch_bore, conn),
+            f"    SKEY {skey}",
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            "    FABRICATION-ITEM",
+            f"    SPOOL-IDENTIFIER  {sp}",
+            f"    WEIGHT  {wt:.1f}",
+        ])
+        self.segments.append((pos, p_out))
+        self.segments.append((centre, p_branch))
+        self._record_bom(
+            cls="TEE", desc=desc, bore=run_bore, qty=1,
+            material=material, schedule_or_rating=schedule_or_rating,
+        )
+        return p_out, p_branch, centre
+
+    def add_reducer(
+        self,
+        pos: Vec3,
+        direction: Vec3,
+        bore_in: float,
+        bore_out: float,
+        *,
+        length: float | None = None,
+        conn: str = "PL",
+        skey: str = "RCBW",
+        desc: str,
+        material: str = "",
+        schedule_or_rating: str = "",
+        spool_id: str | None = None,
+    ) -> Vec3:
+        rlen = length if length is not None else max(3.5, max(bore_in, bore_out) * 0.9)
+        p_out = _vadd(pos, _vscale(direction, rlen))
+        wt = max(1.5, max(bore_in, bore_out) * 1.8)
+        code = self._item_code(desc, bore_in)
+        sp = spool_id or self.default_spool_id
+        self.blocks.append([
+            "REDUCER-CONCENTRIC",
+            self._pt_line("END-POINT", pos, bore_in, conn),
+            self._pt_line("END-POINT", p_out, bore_out, conn),
+            f"    SKEY {skey}",
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            "    FABRICATION-ITEM",
+            f"    SPOOL-IDENTIFIER  {sp}",
+            f"    WEIGHT  {wt:.1f}",
+        ])
+        self.segments.append((pos, p_out))
+        self._record_bom(
+            cls="REDUCER", desc=desc, bore=bore_in, qty=1,
+            material=material, schedule_or_rating=schedule_or_rating,
+        )
+        return p_out
+
+    def add_olet(
+        self,
+        centre: Vec3,
+        branch_dir: Vec3,
+        branch_bore: float,
+        *,
+        olet_len: float = 3.0,
+        conn: str = "PL",
+        skey: str = "OLBW",
+        desc: str = "Weld-o-let, 3000#, A105",
+        schedule_or_rating: str = "3000#",
+        material: str = "A105",
+        shop_or_field: str = "shop",
+        spool_id: str | None = None,
+    ) -> Vec3:
+        p_branch = _vadd(centre, _vscale(branch_dir, olet_len))
+        code = self._item_code(desc, branch_bore)
+        sp = spool_id or self.default_spool_id
+        self.blocks.append([
+            "OLET",
+            self._pt_line("CENTRE-POINT", centre),
+            self._pt_line("BRANCH1-POINT", p_branch, branch_bore, conn),
+            f"    SKEY {skey}",
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            "    FABRICATION-ITEM",
+            f"    SPOOL-IDENTIFIER  {sp}",
+            "    WEIGHT  1.5",
+        ])
+        self.segments.append((centre, p_branch))
+        self._record_bom(
+            cls="OLET", desc=desc, bore=branch_bore, qty=1,
+            material=material, schedule_or_rating=schedule_or_rating,
+        )
+        self.welds_meta.append({
+            "joint_type": "OW",
+            "shop_or_field": shop_or_field,
+            "pcf_label": "SW" if shop_or_field == "shop" else "FW",
+            "nps": _format_nps(branch_bore),
+            "bore_in": branch_bore,
+            "schedule_or_rating": schedule_or_rating,
+            "material": material,
+            "world_xyz": [round(centre[0], 4), round(centre[1], 4), round(centre[2], 4)],
+            "description": desc,
+        })
+        return p_branch
+
+    def add_cap(
+        self,
+        pos: Vec3,
+        direction: Vec3,
+        bore: float,
+        *,
+        conn: str = "PL",
+        skey: str = "KAPL",
+        desc: str,
+        material: str = "",
+        schedule_or_rating: str = "",
+        spool_id: str | None = None,
+    ) -> Vec3:
+        clen = _CAP_LEN_IN.get(bore, 2.5)
+        tip = _vadd(pos, _vscale(direction, clen))
+        wt = max(0.6, bore * 0.9)
+        code = self._item_code(desc, bore)
+        sp = spool_id or self.default_spool_id
+        self.blocks.append([
+            "CAP",
+            self._pt_line("END-POINT", pos, bore, conn),
+            self._pt_line("END-POINT", tip, bore, conn),
+            f"    SKEY {skey}",
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            "    FABRICATION-ITEM",
+            f"    SPOOL-IDENTIFIER  {sp}",
+            f"    WEIGHT  {wt:.1f}",
+        ])
+        self.segments.append((pos, tip))
+        self._record_bom(
+            cls="CAP", desc=desc, bore=bore, qty=1,
+            material=material, schedule_or_rating=schedule_or_rating,
+        )
+        return tip
+
+    def add_valve(
+        self,
+        pos: Vec3,
+        direction: Vec3,
+        bore: float,
+        *,
+        conn: str = "FL",
+        skey: str = "VGFL",
+        desc: str,
+        material: str = "",
+        schedule_or_rating: str = "",
+        spool_id: str | None = None,
+    ) -> Vec3:
+        vlen = _VALVE_LEN_IN.get(bore, 7.0)
+        mid = _vadd(pos, _vscale(direction, vlen * 0.5))
+        p_out = _vadd(pos, _vscale(direction, vlen))
+        wt = max(4.0, bore * 9.5)
+        code = self._item_code(desc, bore)
+        sp = spool_id or self.default_spool_id
+        self.blocks.append([
+            "VALVE",
+            self._pt_line("END-POINT", pos, bore, conn),
+            self._pt_line("END-POINT", p_out, bore, conn),
+            self._pt_line("CENTRE-POINT", mid),
+            f"    SKEY {skey}",
+            f"    ITEM-CODE  {code}",
+            f"    ITEM-DESCRIPTION  {desc}",
+            "    ERECTION-ITEM" if conn == "FL" else "    FABRICATION-ITEM",
+            f"    SPOOL-IDENTIFIER  {sp}",
+            f"    WEIGHT  {wt:.1f}",
+        ])
+        self.segments.append((pos, p_out))
+        self._record_bom(
+            cls="VALVE", desc=desc, bore=bore, qty=1,
+            material=material, schedule_or_rating=schedule_or_rating,
+        )
+        return p_out
+
+    def to_pcf_text(self) -> str:
+        lines = [
+            "ISOGEN-FILES ISOGEN.FLS",
+            "UNITS-BORE INCH",
+            "UNITS-CO-ORDS INCH",
+            "UNITS-BOLT-LENGTH INCH",
+            "UNITS-BOLT-DIA INCH",
+            "UNITS-WEIGHT LBS",
+            "UNITS-WEIGHT-LENGTH FEET",
+            f"PIPELINE-REFERENCE {self.line_number}",
+            f"    PIPING-SPEC  {self.piping_spec}",
+            f"    DATE-DMY  {self.date_dmy}",
+        ]
+        for blk in self.blocks:
+            lines.extend(blk)
+        lines.append("MATERIALS")
+        for code, desc in self._code_to_desc:
+            lines.append(f"ITEM-CODE  {code}")
+            lines.append(f"    DESCRIPTION  {desc}")
+        return "\n".join(lines) + "\n"
+
+    def bom_summary(self) -> list[dict[str, Any]]:
+        return sorted(self._bom_rollup.values(), key=lambda r: r["item_code"])
+
+
+# ---------------------------------------------------------------------------
+# Six procedural piping spool archetypes
+# ---------------------------------------------------------------------------
+
+def _pick_length(rng: random.Random, lo: int = 24, hi: int = 96) -> float:
+    """Pick a realistic pipe run length in inches (clean 2" increments)."""
+    steps = max(1, (hi - lo) // 2)
+    return float(lo + 2 * rng.randint(0, steps))
+
+
+def _build_simple_l_spool(b: _SpoolBuilder, rng: random.Random, spec: dict[str, str], bore: float) -> None:
+    """Archetype 1: Simple L/Z spool — Flange -> pipe -> 1–2 elbows -> pipe -> cap/flange (4–6 BW welds)."""
+    sched = spec["schedule"]
+    mat = spec["pipe_mat"]
+    flg_desc = f"Weld Neck Flange RF {sched} {spec['flange_rating']}"
+    elb_desc = f"Elbow 90 LR {sched} (BW)"
+    cap_desc = f"Cap {sched} (BW)"
+
+    pos: Vec3 = (0.0, 0.0, 100.0)
+    cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLWN", desc=flg_desc,
+        material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"],
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    n_elbows = rng.choice([1, 2])
+    for i in range(n_elbows):
+        run_len = _pick_length(rng, 30, 84)
+        pos, _, _ = b.add_pipe(pos, cur_dir, run_len, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+        next_len = _pick_length(rng, 28, 72)
+        next_dir = b.pick_turn_dir(
+            pos, cur_dir, next_len, rng,
+            elbow_radius=bore * 1.5,
+            prefer_axes=((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)),
+            require_z=(i == 0 and rng.random() < 0.5),
+        )
+        pos = b.add_elbow(
+            pos, cur_dir, next_dir, bore, skey="ELBW", desc=elb_desc,
+            material=spec["fitting_mat"], schedule_or_rating=sched,
+        )
+        cur_dir = next_dir
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    tail_len = _pick_length(rng, 28, 76)
+    pos, _, _ = b.add_pipe(pos, cur_dir, tail_len, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+    end_kind = rng.choice(["shop", "field"])
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field=end_kind, schedule_or_rating=sched, material=mat)
+
+    if rng.random() < 0.55:
+        b.add_flange(
+            pos, cur_dir, bore, face_first=False, skey="FLWN", desc=flg_desc,
+            material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"],
+        )
+    else:
+        b.add_cap(pos, cur_dir, bore, skey="KAPL", desc=cap_desc, material=spec["fitting_mat"], schedule_or_rating=sched)
+
+
+def _build_branch_olet_spool(b: _SpoolBuilder, rng: random.Random, spec: dict[str, str], bore: float) -> None:
+    """Archetype 2: Header with 1–2 elbows + Weld-o-let (OW) branch takeoff + flange/cap (6–10 welds)."""
+    sched = spec["schedule"]
+    mat = spec["pipe_mat"]
+    flg_desc = f"Weld Neck Flange RF {sched} {spec['flange_rating']}"
+    elb_desc = f"Elbow 90 LR {sched} (BW)"
+    cap_desc = f"Cap {sched} (BW)"
+
+    branch_bore = rng.choice([1.0, 1.5, 2.0]) if bore >= 4.0 else 1.0
+    olet_desc = f"Weld-o-let, 3000#, {spec['forged_mat']}"
+
+    pos: Vec3 = (0.0, 0.0, 100.0)
+    cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLWN", desc=flg_desc,
+        material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"],
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    # First elbow on header
+    run1 = _pick_length(rng, 32, 72)
+    pos, _, _ = b.add_pipe(pos, cur_dir, run1, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    hdr_len = _pick_length(rng, 48, 88)
+    next_dir = b.pick_turn_dir(
+        pos, cur_dir, hdr_len, rng, elbow_radius=bore * 1.5,
+        prefer_axes=((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)),
+    )
+    pos = b.add_elbow(
+        pos, cur_dir, next_dir, bore, skey="ELBW", desc=elb_desc,
+        material=spec["fitting_mat"], schedule_or_rating=sched,
+    )
+    cur_dir = next_dir
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    # Header pipe hosting the OLET
+    pos, hdr_start, hdr_end = b.add_pipe(
+        pos, cur_dir, hdr_len, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+    olet_frac = rng.uniform(0.42, 0.58)
+    olet_centre = _vadd(hdr_start, _vscale(_vsub(hdr_end, hdr_start), olet_frac))
+
+    # Optional second header elbow
+    if rng.random() < 0.5:
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+        tail_len = _pick_length(rng, 26, 60)
+        d2 = b.pick_turn_dir(pos, cur_dir, tail_len, rng, elbow_radius=bore * 1.5)
+        pos = b.add_elbow(
+            pos, cur_dir, d2, bore, skey="ELBW", desc=elb_desc,
+            material=spec["fitting_mat"], schedule_or_rating=sched,
+        )
+        cur_dir = d2
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+        pos, _, _ = b.add_pipe(pos, cur_dir, tail_len, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat)
+    b.add_flange(
+        pos, cur_dir, bore, face_first=False, skey="FLWN", desc=flg_desc,
+        material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"],
+    )
+
+    # OLET + branch takeoff leg (host pipe runs along next_dir)
+    b_len = _pick_length(rng, 22, 44)
+    b_dir = b.pick_branch_dir(olet_centre, next_dir, b_len + 8.0, rng)
+
+    b_pos = b.add_olet(
+        olet_centre, b_dir, branch_bore, olet_len=max(2.5, bore * 0.5 + 1.0),
+        skey="OLBW", desc=olet_desc, schedule_or_rating="3000#", material=spec["forged_mat"],
+    )
+    b_pos = b.add_weld(
+        b_pos, b_dir, branch_bore, joint_type="BW", shop_or_field="shop",
+        schedule_or_rating="SCH80", material=mat,
+    )
+    b_pos, _, _ = b.add_pipe(
+        b_pos, b_dir, b_len, branch_bore,
+        desc=f"Pipe-{mat}-SCH80", material=mat, schedule_or_rating="SCH80",
+    )
+    b_pos = b.add_weld(
+        b_pos, b_dir, branch_bore, joint_type="BW", shop_or_field="shop",
+        schedule_or_rating="SCH80", material=mat,
+    )
+    if rng.random() < 0.6:
+        b.add_flange(
+            b_pos, b_dir, branch_bore, face_first=False, skey="FLWN",
+            desc=f"Weld Neck Flange RF SCH80 {spec['flange_rating']}",
+            material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"],
+        )
+    else:
+        b.add_cap(
+            b_pos, b_dir, branch_bore, skey="KAPL", desc="Cap SCH80 (BW)",
+            material=spec["fitting_mat"], schedule_or_rating="SCH80",
+        )
+
+
+def _build_tee_manifold_spool(b: _SpoolBuilder, rng: random.Random, spec: dict[str, str], bore: float) -> None:
+    """Archetype 3: Header with 3-weld TEE + branch leg + concentric reducer (9–14 BW welds)."""
+    sched = spec["schedule"]
+    mat = spec["pipe_mat"]
+    flg_desc = f"Weld Neck Flange RF {sched} {spec['flange_rating']}"
+    elb_desc = f"Elbow 90 LR {sched} (BW)"
+    cap_desc = f"Cap {sched} (BW)"
+
+    red_map = {8.0: 6.0, 6.0: 4.0, 4.0: 3.0, 3.0: 2.0}
+    red_bore = red_map.get(bore, 2.0)
+    branch_bore = rng.choice([bore, red_bore])
+    tee_desc = (
+        f"Equal Tee {sched} (BW)" if branch_bore == bore
+        else f"Reducing Tee {_format_nps(bore)}x{_format_nps(branch_bore)} {sched} (BW)"
+    )
+    red_desc = f"Concentric Reducer {_format_nps(bore)}x{_format_nps(red_bore)} {sched} (BW)"
+
+    pos: Vec3 = (0.0, 0.0, 100.0)
+    cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    # Header inlet flange -> pipe -> elbow -> pipe -> TEE
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLWN", desc=flg_desc,
+        material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"],
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 26, 60), bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    run2_len = _pick_length(rng, 30, 64)
+    d1 = b.pick_turn_dir(pos, cur_dir, run2_len, rng, elbow_radius=bore * 1.5, forbid_z=True)
+    pos = b.add_elbow(pos, cur_dir, d1, bore, skey="ELBW", desc=elb_desc, material=spec["fitting_mat"], schedule_or_rating=sched)
+    cur_dir = d1
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, run2_len, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+    # TEE weld #1 (inlet)
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    b_dir = b.pick_branch_dir(pos, cur_dir, 48.0, rng)
+    pos, branch_start, _ = b.add_tee(
+        pos, cur_dir, b_dir, bore, branch_bore, skey="TEBW", desc=tee_desc,
+        material=spec["fitting_mat"], schedule_or_rating=sched,
+    )
+    # TEE weld #2 (run outlet)
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 24, 52), bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+    # Reducer inlet weld -> concentric reducer -> reducer outlet weld
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+    pos = b.add_reducer(
+        pos, cur_dir, bore, red_bore, skey="RCBW", desc=red_desc,
+        material=spec["fitting_mat"], schedule_or_rating=sched,
+    )
+    pos = b.add_weld(pos, cur_dir, red_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 24, 54), red_bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+    pos = b.add_weld(pos, cur_dir, red_bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat)
+    b.add_flange(
+        pos, cur_dir, red_bore, face_first=False, skey="FLWN", desc=flg_desc,
+        material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"],
+    )
+
+    # Branch leg from TEE (TEE weld #3)
+    b_pos = b.add_weld(
+        branch_start, b_dir, branch_bore, joint_type="BW", shop_or_field="shop",
+        schedule_or_rating=sched, material=mat,
+    )
+    b_pos, _, _ = b.add_pipe(
+        b_pos, b_dir, _pick_length(rng, 24, 48), branch_bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+    if rng.random() < 0.65:
+        b_pos = b.add_weld(b_pos, b_dir, branch_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+        b_len2 = _pick_length(rng, 22, 46)
+        b_dir2 = b.pick_turn_dir(b_pos, b_dir, b_len2, rng, elbow_radius=branch_bore * 1.5)
+        b_pos = b.add_elbow(
+            b_pos, b_dir, b_dir2, branch_bore, skey="ELBW", desc=elb_desc,
+            material=spec["fitting_mat"], schedule_or_rating=sched,
+        )
+        b_dir = b_dir2
+        b_pos = b.add_weld(b_pos, b_dir, branch_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+        b_pos, _, _ = b.add_pipe(b_pos, b_dir, b_len2, branch_bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched)
+
+    b_pos = b.add_weld(b_pos, b_dir, branch_bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat)
+    if rng.random() < 0.5:
+        b.add_flange(
+            b_pos, b_dir, branch_bore, face_first=False, skey="FLWN", desc=flg_desc,
+            material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"],
+        )
+    else:
+        b.add_cap(b_pos, b_dir, branch_bore, skey="KAPL", desc=cap_desc, material=spec["fitting_mat"], schedule_or_rating=sched)
+
+
+def _build_socket_weld_smallbore(b: _SpoolBuilder, rng: random.Random, spec: dict[str, str], bore: float) -> None:
+    """Archetype 4: Small-bore 0.75"–2" 3000# socket-weld (SW) spool with SW elbows, SW tee, SW flanges (8–16 welds)."""
+    rating = spec["fitting_rating"]
+    mat = spec["pipe_mat"]
+    fmat = spec["forged_mat"]
+    flg_desc = f"Socket Weld Flange RF {spec['flange_rating']}"
+    elb_desc = f"Elbow 90 {rating} {fmat} (SW)"
+    tee_desc = f"Equal Tee {rating} {fmat} (SW)"
+    cap_desc = f"Cap {rating} {fmat} (SW)"
+    val_desc = f"Gate Valve {rating} {fmat} (SW)"
+    sw_r = max(1.5, bore * 1.25)
+
+    pos: Vec3 = (0.0, 0.0, 80.0)
+    cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    # SW Flange -> SW weld -> Pipe -> SW Elbow -> Pipe -> SW Tee -> Pipe -> SW Elbow -> Pipe -> SW Flange
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLSW", desc=flg_desc,
+        material=fmat, schedule_or_rating=spec["flange_rating"],
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 20, 48), bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+
+    run2 = _pick_length(rng, 24, 52)
+    d1 = b.pick_turn_dir(pos, cur_dir, run2, rng, elbow_radius=sw_r, prefer_axes=((0.0, 0.0, 1.0),))
+    pos = b.add_elbow(pos, cur_dir, d1, bore, radius=sw_r, skey="ELSW", desc=elb_desc, material=fmat, schedule_or_rating=rating)
+    cur_dir = d1
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, run2, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+
+    b_dir = b.pick_branch_dir(pos, cur_dir, 40.0, rng)
+    pos, branch_start, _ = b.add_tee(
+        pos, cur_dir, b_dir, bore, bore, skey="TESW", desc=tee_desc,
+        material=fmat, schedule_or_rating=rating,
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 20, 44), bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+
+    run3 = _pick_length(rng, 20, 44)
+    d2 = b.pick_turn_dir(pos, cur_dir, run3, rng, elbow_radius=sw_r)
+    pos = b.add_elbow(pos, cur_dir, d2, bore, radius=sw_r, skey="ELSW", desc=elb_desc, material=fmat, schedule_or_rating=rating)
+    cur_dir = d2
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, run3, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="field", schedule_or_rating=rating, material=mat)
+    b.add_flange(
+        pos, cur_dir, bore, face_first=False, skey="FLSW", desc=flg_desc,
+        material=fmat, schedule_or_rating=spec["flange_rating"],
+    )
+
+    # Branch leg from SW Tee (with optional SW valve or SW elbow)
+    b_pos = b.add_weld(branch_start, b_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+    b_pos, _, _ = b.add_pipe(b_pos, b_dir, _pick_length(rng, 18, 36), bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+
+    branch_mode = rng.choice(["valve", "elbow", "direct"])
+    if branch_mode == "valve":
+        b_pos = b.add_weld(b_pos, b_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+        b_pos = b.add_valve(b_pos, b_dir, bore, conn="PL", skey="VGSW", desc=val_desc, material=fmat, schedule_or_rating=rating)
+        b_pos = b.add_weld(b_pos, b_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+        b_pos, _, _ = b.add_pipe(b_pos, b_dir, _pick_length(rng, 18, 30), bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    elif branch_mode == "elbow":
+        b_pos = b.add_weld(b_pos, b_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+        blen2 = _pick_length(rng, 18, 34)
+        bd2 = b.pick_turn_dir(b_pos, b_dir, blen2, rng, elbow_radius=sw_r)
+        b_pos = b.add_elbow(b_pos, b_dir, bd2, bore, radius=sw_r, skey="ELSW", desc=elb_desc, material=fmat, schedule_or_rating=rating)
+        b_dir = bd2
+        b_pos = b.add_weld(b_pos, b_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+        b_pos, _, _ = b.add_pipe(b_pos, b_dir, blen2, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+
+    b_pos = b.add_weld(b_pos, b_dir, bore, joint_type="SW", shop_or_field="field", schedule_or_rating=rating, material=mat)
+    if rng.random() < 0.5:
+        b.add_flange(b_pos, b_dir, bore, face_first=False, skey="FLSW", desc=flg_desc, material=fmat, schedule_or_rating=spec["flange_rating"])
+    else:
+        b.add_cap(b_pos, b_dir, bore, skey="KASW", desc=cap_desc, material=fmat, schedule_or_rating=rating)
+
+
+def _build_dense_process_spool(b: _SpoolBuilder, rng: random.Random, spec: dict[str, str], bore: float) -> None:
+    """Archetype 5: Multi-elevation process spool with 4–6 elbows, tee, reducer, olet, flanges,
+    and a mix of shop (SW), field (FW), and field_fit (FFW) welds (14–24 welds).
+    """
+    sched = spec["schedule"]
+    mat = spec["pipe_mat"]
+    flg_desc = f"Weld Neck Flange RF {sched} {spec['flange_rating']}"
+    elb_desc = f"Elbow 90 LR {sched} (BW)"
+    cap_desc = f"Cap {sched} (BW)"
+
+    red_map = {8.0: 6.0, 6.0: 4.0, 4.0: 3.0}
+    red_bore = red_map.get(bore, 4.0)
+    branch_bore = red_bore
+    olet_bore = 1.5 if bore >= 6.0 else 1.0
+
+    tee_desc = f"Reducing Tee {_format_nps(bore)}x{_format_nps(branch_bore)} {sched} (BW)"
+    red_desc = f"Concentric Reducer {_format_nps(bore)}x{_format_nps(red_bore)} {sched} (BW)"
+    olet_desc = f"Weld-o-let, 3000#, {spec['forged_mat']}"
+
+    sp_a = f"{b.default_spool_id}A"
+    sp_b = f"{b.default_spool_id}B"
+
+    pos: Vec3 = (0.0, 0.0, 100.0)
+    cur_dir: Vec3 = (1.0, 0.0, 0.0) if rng.random() < 0.5 else (0.0, 1.0, 0.0)
+
+    # 1. Start flange -> shop weld -> horizontal pipe
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLWN", desc=flg_desc,
+        material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"], spool_id=sp_a,
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 28, 56), bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_a)
+
+    # 2. Elbow #1 -> riser UP (+Z)
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    riser_len = _pick_length(rng, 36, 66)
+    d1 = (0.0, 0.0, 1.0)
+    pos = b.add_elbow(pos, cur_dir, d1, bore, skey="ELBW", desc=elb_desc, material=spec["fitting_mat"], schedule_or_rating=sched, spool_id=sp_a)
+    cur_dir = d1
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    pos, riser_start, riser_end = b.add_pipe(pos, cur_dir, riser_len, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_a)
+
+    # Place OLET halfway up the riser (gives OW weld + branch stub)
+    olet_centre = _vadd(riser_start, _vscale(_vsub(riser_end, riser_start), 0.52))
+    olet_dir = b.pick_branch_dir(olet_centre, cur_dir, 30.0, rng)
+
+    # 3. Elbow #2 -> horizontal upper run
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    upper_len = _pick_length(rng, 32, 60)
+    d2 = b.pick_turn_dir(pos, cur_dir, upper_len, rng, elbow_radius=bore * 1.5, forbid_z=True)
+    pos = b.add_elbow(pos, cur_dir, d2, bore, skey="ELBW", desc=elb_desc, material=spec["fitting_mat"], schedule_or_rating=sched, spool_id=sp_a)
+    cur_dir = d2
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="field_fit", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    pos, _, _ = b.add_pipe(pos, cur_dir, upper_len, bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_a)
+
+    # 4. TEE (3 welds) on upper elevation
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    t_bdir = b.pick_branch_dir(pos, cur_dir, 52.0, rng)
+    pos, tee_branch_pt, _ = b.add_tee(
+        pos, cur_dir, t_bdir, bore, branch_bore, skey="TEBW", desc=tee_desc,
+        material=spec["fitting_mat"], schedule_or_rating=sched, spool_id=sp_a,
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat, spool_id=sp_b)
+
+    # 5. Pipe -> Concentric Reducer -> reduced run -> Elbow #3 -> drop/offset -> Elbow #4 -> end Flange
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 24, 48), bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_b)
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_b)
+    pos = b.add_reducer(pos, cur_dir, bore, red_bore, skey="RCBW", desc=red_desc, material=spec["fitting_mat"], schedule_or_rating=sched, spool_id=sp_b)
+    pos = b.add_weld(pos, cur_dir, red_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_b)
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 24, 46), red_bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_b)
+    pos = b.add_weld(pos, cur_dir, red_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_b)
+
+    # Elbow #3 (elevation step or horizontal turn)
+    leg3_len = _pick_length(rng, 26, 48)
+    d3 = b.pick_turn_dir(pos, cur_dir, leg3_len, rng, elbow_radius=red_bore * 1.5, prefer_axes=((0.0, 0.0, -1.0), (0.0, 0.0, 1.0)))
+    pos = b.add_elbow(pos, cur_dir, d3, red_bore, skey="ELBW", desc=elb_desc, material=spec["fitting_mat"], schedule_or_rating=sched, spool_id=sp_b)
+    cur_dir = d3
+    pos = b.add_weld(pos, cur_dir, red_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_b)
+    pos, _, _ = b.add_pipe(pos, cur_dir, leg3_len, red_bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_b)
+
+    # Elbow #4
+    pos = b.add_weld(pos, cur_dir, red_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_b)
+    leg4_len = _pick_length(rng, 24, 48)
+    d4 = b.pick_turn_dir(pos, cur_dir, leg4_len, rng, elbow_radius=red_bore * 1.5, forbid_z=True)
+    pos = b.add_elbow(pos, cur_dir, d4, red_bore, skey="ELBW", desc=elb_desc, material=spec["fitting_mat"], schedule_or_rating=sched, spool_id=sp_b)
+    cur_dir = d4
+    pos = b.add_weld(pos, cur_dir, red_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_b)
+    pos, _, _ = b.add_pipe(pos, cur_dir, leg4_len, red_bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_b)
+
+    # End flange (field weld)
+    pos = b.add_weld(pos, cur_dir, red_bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat, spool_id=sp_b)
+    b.add_flange(
+        pos, cur_dir, red_bore, face_first=False, skey="FLWN", desc=flg_desc,
+        material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"], spool_id=sp_b,
+    )
+
+    # 6. Branch leg from TEE (with Elbow #5 -> flange)
+    b_pos = b.add_weld(tee_branch_pt, t_bdir, branch_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    b_pos, _, _ = b.add_pipe(b_pos, t_bdir, _pick_length(rng, 22, 42), branch_bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_a)
+    b_pos = b.add_weld(b_pos, t_bdir, branch_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    b_leg2 = _pick_length(rng, 22, 40)
+    b_d2 = b.pick_turn_dir(b_pos, t_bdir, b_leg2, rng, elbow_radius=branch_bore * 1.5)
+    b_pos = b.add_elbow(b_pos, t_bdir, b_d2, branch_bore, skey="ELBW", desc=elb_desc, material=spec["fitting_mat"], schedule_or_rating=sched, spool_id=sp_a)
+    t_bdir = b_d2
+    b_pos = b.add_weld(b_pos, t_bdir, branch_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    b_pos, _, _ = b.add_pipe(b_pos, t_bdir, b_leg2, branch_bore, desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched, spool_id=sp_a)
+    b_pos = b.add_weld(b_pos, t_bdir, branch_bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat, spool_id=sp_a)
+    b.add_flange(
+        b_pos, t_bdir, branch_bore, face_first=False, skey="FLWN", desc=flg_desc,
+        material=spec["forged_mat"], schedule_or_rating=spec["flange_rating"], spool_id=sp_a,
+    )
+
+    # 7. OLET stub on riser (OW + stub weld + cap)
+    o_pos = b.add_olet(
+        olet_centre, olet_dir, olet_bore, olet_len=max(2.5, bore * 0.5 + 1.0),
+        skey="OLBW", desc=olet_desc, schedule_or_rating="3000#", material=spec["forged_mat"], spool_id=sp_a,
+    )
+    o_pos = b.add_weld(o_pos, olet_dir, olet_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating="SCH80", material=mat, spool_id=sp_a)
+    o_pos, _, _ = b.add_pipe(o_pos, olet_dir, _pick_length(rng, 18, 28), olet_bore, desc=f"Pipe-{mat}-SCH80", material=mat, schedule_or_rating="SCH80", spool_id=sp_a)
+    o_pos = b.add_weld(o_pos, olet_dir, olet_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating="SCH80", material=mat, spool_id=sp_a)
+    b.add_cap(o_pos, olet_dir, olet_bore, skey="KAPL", desc=cap_desc, material=spec["fitting_mat"], schedule_or_rating="SCH80", spool_id=sp_a)
+
+
+def _build_zero_weld_bolted(b: _SpoolBuilder, rng: random.Random, spec: dict[str, str], bore: float) -> None:
+    """Archetype 6: Threaded & bolted non-welded spool (0 welds — tests false-positive resistance)."""
+    rating = spec["fitting_rating"]
+    frat = spec["flange_rating"]
+    mat = spec["pipe_mat"]
+    fmat = spec["forged_mat"]
+    flg_desc = f"Threaded Flange RF {frat} {fmat}"
+    elb_desc = f"Elbow 90 {rating} {fmat} (THD)"
+    tee_desc = f"Equal Tee {rating} {fmat} (THD)"
+    cap_desc = f"Cap {rating} {fmat} (THD)"
+    val_desc = f"Ball Valve RF {frat} (FLG)"
+    r_thd = max(1.5, bore * 1.25)
+
+    pos: Vec3 = (0.0, 0.0, 90.0)
+    cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    # Threaded flange (FL -> SC) -> threaded pipe -> threaded elbow -> threaded pipe -> threaded tee
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLSC", desc=flg_desc, pipe_conn="SC",
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 22, 48), bore, conn="SC", desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+
+    run2 = _pick_length(rng, 24, 52)
+    d1 = b.pick_turn_dir(pos, cur_dir, run2, rng, elbow_radius=r_thd, prefer_axes=((0.0, 0.0, 1.0),))
+    pos = b.add_elbow(pos, cur_dir, d1, bore, radius=r_thd, conn="SC", skey="ELSC", desc=elb_desc, material=fmat, schedule_or_rating=rating)
+    cur_dir = d1
+
+    pos, _, _ = b.add_pipe(pos, cur_dir, run2, bore, conn="SC", desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    b_dir = b.pick_branch_dir(pos, cur_dir, 36.0, rng)
+    pos, branch_pt, _ = b.add_tee(
+        pos, cur_dir, b_dir, bore, bore, conn="SC", skey="TESC", desc=tee_desc,
+        material=fmat, schedule_or_rating=rating,
+    )
+
+    # Main run continues into bolted flanged valve assembly (Flange -> Flanged Valve -> Flange -> Pipe -> Cap)
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 20, 42), bore, conn="SC", desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=False, skey="FLSC", desc=flg_desc, pipe_conn="SC",
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos = b.add_valve(
+        pos, cur_dir, bore, conn="FL", skey="VBFL", desc=val_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLSC", desc=flg_desc, pipe_conn="SC",
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos, _, _ = b.add_pipe(pos, cur_dir, _pick_length(rng, 20, 38), bore, conn="SC", desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    b.add_cap(pos, cur_dir, bore, conn="SC", skey="KASC", desc=cap_desc, material=fmat, schedule_or_rating=rating)
+
+    # Threaded branch leg -> elbow -> pipe -> threaded cap
+    b_pos, _, _ = b.add_pipe(branch_pt, b_dir, _pick_length(rng, 18, 34), bore, conn="SC", desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    b_len2 = _pick_length(rng, 18, 32)
+    b_d2 = b.pick_turn_dir(b_pos, b_dir, b_len2, rng, elbow_radius=r_thd)
+    b_pos = b.add_elbow(b_pos, b_dir, b_d2, bore, radius=r_thd, conn="SC", skey="ELSC", desc=elb_desc, material=fmat, schedule_or_rating=rating)
+    b_pos, _, _ = b.add_pipe(b_pos, b_d2, b_len2, bore, conn="SC", desc=spec["pipe_desc"], material=mat, schedule_or_rating=spec["schedule"])
+    b.add_cap(b_pos, b_d2, bore, conn="SC", skey="KASC", desc=cap_desc, material=fmat, schedule_or_rating=rating)
+
+
+# ---------------------------------------------------------------------------
+# Public API: generate_spool_pcf
+# ---------------------------------------------------------------------------
+
+def generate_spool_pcf(seed: str, archetype: str | None = None) -> dict[str, Any]:
+    """Deterministically generate a 100% synthetic piping spool PCF and expected weld metadata."""
+    validate_spool_seed(seed, public_pack=False)
+    rng = _rng_from_seed(seed, salt="pcf")
+
+    if archetype is None:
+        chosen_arch = rng.choice(ARCHETYPES)
+    else:
+        if archetype not in ARCHETYPES:
+            raise ValueError(f"Unsupported archetype {archetype!r}; expected one of {ARCHETYPES}")
+        chosen_arch = archetype
+
+    project = rng.choice(_SYNTH_PROJECTS)
+    svc_code, svc_name = rng.choice(_SYNTH_SERVICES)
+    line_seq = rng.randint(1001, 8999)
+    spool_seq = rng.randint(1, 39)
+    revision = rng.choice(["0", "A", "B", "1"])
+
+    day = rng.randint(1, 28)
+    month = rng.randint(1, 12)
+    year = rng.choice([2025, 2026])
+    date_dmy = f"{day:02d}/{month:02d}/{year}"
+    date_iso = f"{year}-{month:02d}-{day:02d}"
+
+    if chosen_arch == "socket_weld_smallbore":
+        spec = rng.choice(_SW_SPECS)
+        bore = rng.choice([0.75, 1.0, 1.5, 2.0])
+    elif chosen_arch == "zero_weld_bolted":
+        spec = rng.choice(_THD_SPECS)
+        bore = rng.choice([0.75, 1.0, 1.5, 2.0])
+    elif chosen_arch == "dense_process_spool":
+        spec = rng.choice(_BW_SPECS)
+        bore = rng.choice([4.0, 6.0, 8.0])
+    elif chosen_arch == "tee_manifold_spool":
+        spec = rng.choice(_BW_SPECS)
+        bore = rng.choice([3.0, 4.0, 6.0, 8.0])
+    else:
+        spec = rng.choice(_BW_SPECS)
+        bore = rng.choice([2.0, 3.0, 4.0, 6.0])
+
+    nps_clean = _format_nps(bore).replace('"', "")
+    line_number = f"{nps_clean}-{svc_code}-{line_seq}-{spec['spec']}"
+    drawing_number = f"ISO-{svc_code}-{line_seq}"
+    spool_id = f"SP-{spool_seq:02d}"
+
+    builder = _SpoolBuilder(
+        line_number=line_number,
+        piping_spec=spec["spec"],
+        date_dmy=date_dmy,
+        default_spool_id=spool_id,
+    )
+
+    if chosen_arch == "simple_l_spool":
+        _build_simple_l_spool(builder, rng, spec, bore)
+    elif chosen_arch == "branch_olet_spool":
+        _build_branch_olet_spool(builder, rng, spec, bore)
+    elif chosen_arch == "tee_manifold_spool":
+        _build_tee_manifold_spool(builder, rng, spec, bore)
+    elif chosen_arch == "socket_weld_smallbore":
+        _build_socket_weld_smallbore(builder, rng, spec, bore)
+    elif chosen_arch == "dense_process_spool":
+        _build_dense_process_spool(builder, rng, spec, bore)
+    elif chosen_arch == "zero_weld_bolted":
+        _build_zero_weld_bolted(builder, rng, spec, bore)
+
+    return {
+        "seed": seed,
+        "archetype": chosen_arch,
+        "project": project,
+        "fluid_service": svc_name,
+        "line_number": line_number,
+        "drawing_number": drawing_number,
+        "revision": revision,
+        "piping_spec": spec["spec"],
+        "date_iso": date_iso,
+        "date_dmy": date_dmy,
+        "pcf_text": builder.to_pcf_text(),
+        "expected_welds_meta": builder.welds_meta,
+        "bom_summary": builder.bom_summary(),
+    }
+
+
+# ---------------------------------------------------------------------------
+# pcf2isometric.skill discovery & invocation
+# ---------------------------------------------------------------------------
+
+def default_pcf2iso_skill_path() -> Path | None:
+    """Auto-discover pcf2isometric.skill from env var or sibling qcdatabase.ai repo."""
+    env_val = os.environ.get("PCF2ISOMETRIC_SKILL")
+    if env_val:
+        p = Path(env_val)
+        if p.exists():
+            return p
+    here = Path(__file__).resolve()
+    candidates = [
+        here.parents[2] / "qcdatabase.ai" / "skills_dist" / "pcf2isometric.skill",
+        here.parents[1] / "pcf2isometric.skill",
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
+    return None
+
+
+def _resolve_render_iso_script(pcf2iso_skill: Path | None) -> Path:
+    """Resolve render_iso.py from either a .skill archive or an unpacked directory."""
+    skill_path = Path(pcf2iso_skill) if pcf2iso_skill is not None else default_pcf2iso_skill_path()
+    if skill_path is None or not skill_path.exists():
+        raise FileNotFoundError(
+            "Could not locate pcf2isometric.skill. Pass pcf2iso_skill=... or set PCF2ISOMETRIC_SKILL."
+        )
+
+    if skill_path.is_dir():
+        for rel in ("scripts/render_iso.py", "pcf2isometric/scripts/render_iso.py"):
+            cand = skill_path / rel
+            if cand.is_file():
+                return cand
+        raise FileNotFoundError(f"render_iso.py not found inside directory {skill_path}")
+
+    resolved = skill_path.resolve()
+    key = (str(resolved), resolved.stat().st_mtime_ns)
+    root = _EXTRACTED_SKILL_CACHE.get(key)
+    if root is None or not root.is_dir():
+        td = tempfile.TemporaryDirectory(prefix="spoollab_pcf2iso_")
+        _TEMP_SKILL_DIRS.append(td)
+        root = Path(td.name)
+        with zipfile.ZipFile(resolved, "r") as zf:
+            zf.extractall(root)
+        _EXTRACTED_SKILL_CACHE[key] = root
+
+    for rel in ("pcf2isometric/scripts/render_iso.py", "scripts/render_iso.py"):
+        cand = root / rel
+        if cand.is_file():
+            return cand
+    raise FileNotFoundError(f"render_iso.py not found inside archive {skill_path}")
+
+
+# ---------------------------------------------------------------------------
+# Coordinate matching & .zipmap v1.1 packager
+# ---------------------------------------------------------------------------
+
+def _match_welds_to_meta(
+    csv_rows: list[dict[str, str]],
+    expected_meta: list[dict[str, Any]],
+) -> list[tuple[dict[str, str], dict[str, Any]]]:
+    """Match each rendered _welds.csv row 1-to-1 to synthetic PCF metadata by 3D world_xyz."""
+    if len(csv_rows) != len(expected_meta):
+        raise RuntimeError(
+            f"Weld count mismatch between pcf2isometric ({len(csv_rows)}) "
+            f"and synthetic PCF metadata ({len(expected_meta)})."
+        )
+    used: set[int] = set()
+    pairs: list[tuple[dict[str, str], dict[str, Any]]] = []
+    for row in csv_rows:
+        wx = float(row["world_x"])
+        wy = float(row["world_y"])
+        wz = float(row["world_z"])
+        best_idx = -1
+        best_dist = float("inf")
+        for idx, meta in enumerate(expected_meta):
+            if idx in used:
+                continue
+            mx, my, mz = meta["world_xyz"]
+            d = math.sqrt((wx - mx) ** 2 + (wy - my) ** 2 + (wz - mz) ** 2)
+            if d < best_dist:
+                best_dist = d
+                best_idx = idx
+        if best_idx < 0 or best_dist > 0.25:
+            raise RuntimeError(
+                f"Failed to match rendered weld #{row.get('weld_number')} at "
+                f"({wx}, {wy}, {wz}) to synthetic PCF weld metadata (best dist={best_dist:.4f}\")."
+            )
+        used.add(best_idx)
+        pairs.append((row, expected_meta[best_idx]))
+    return pairs
+
+
+def _weld_schema_v1() -> dict[str, Any]:
+    return {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "WeldPoint SpoolLab weld map item",
+        "type": "object",
+        "zipmap": {"geometry": "flag"},
+        "required": ["id", "x", "y", "x2", "y2"],
+        "properties": {
+            "id": {"type": "string", "minLength": 1},
+            "x": {"type": "number"},
+            "y": {"type": "number"},
+            "x2": {"type": "number"},
+            "y2": {"type": "number"},
+            "weld_type": {"type": "string"},
+            "joint_type": {"type": "string", "enum": ["BW", "SW", "FW", "OW"]},
+            "shop_or_field": {"type": "string", "enum": ["shop", "field", "field_fit"]},
+            "size": {"type": "string"},
+            "nps": {"type": "string"},
+            "schedule": {"type": "string"},
+            "schedule_or_rating": {"type": "string"},
+            "material": {"type": "string"},
+        },
+        "additionalProperties": True,
+    }
+
+
+def _compute_balloon_flag_xy(
+    x_px: float,
+    y_px: float,
+    width_px: int,
+    height_px: int,
+    idx: int,
+) -> tuple[float, float]:
+    """Deterministic in-bounds flag anchor (x2, y2) offset from weld dot (x, y)."""
+    margin = 14.0
+    dx_mag = max(24.0, width_px * 0.018)
+    dy_mag = max(22.0, height_px * 0.022)
+    # Alternate quadrant slightly so adjacent flags separate cleanly
+    dx = dx_mag if (idx % 2 == 0) else -dx_mag
+    dy = -dy_mag if (y_px > height_px * 0.2) else dy_mag
+    x2 = max(margin, min(float(width_px) - margin, x_px + dx))
+    y2 = max(margin, min(float(height_px) - margin, y_px + dy))
+    return (round(x2, 2), round(y2, 2))
+
+
+def _write_truth_zipmap(
+    out_zipmap: Path,
+    *,
+    png_path: Path,
+    width_px: int,
+    height_px: int,
+    spool_meta: dict[str, Any],
+    welds: list[dict[str, Any]],
+    bom_rows: list[dict[str, str]],
+    quality_level: int,
+) -> None:
+    """Write a spec-compliant v1.1 .zipmap archive (image-backed)."""
+    manifest = {
+        "zipmap": "1.1",
+        "title": f"{spool_meta['project']} - {spool_meta['line_number']}",
+        "drawing_number": spool_meta["drawing_number"],
+        "revision": spool_meta["revision"],
+        "created": f"{spool_meta['date_iso']}T00:00:00Z",
+        "source": "img",
+        "image": {
+            "file": "drawing.png",
+            "width": width_px,
+            "height": height_px,
+        },
+        "types": ["weld"],
+        "extracted_data": True,
+    }
+
+    weld_items = []
+    for idx, w in enumerate(welds):
+        x2, y2 = _compute_balloon_flag_xy(w["x_px"], w["y_px"], width_px, height_px, idx)
+        weld_items.append({
+            "id": w["id"],
+            "x": w["x_px"],
+            "y": w["y_px"],
+            "x2": x2,
+            "y2": y2,
+            "weld_type": w["joint_type"],
+            "joint_type": w["joint_type"],
+            "shop_or_field": w["shop_or_field"],
+            "size": w["nps"],
+            "nps": w["nps"],
+            "schedule": w["schedule_or_rating"],
+            "schedule_or_rating": w["schedule_or_rating"],
+            "material": w["material"],
+        })
+
+    weld_data = {
+        "space": "img",
+        "width": width_px,
+        "height": height_px,
+        "schema": "weld",
+        "items": weld_items,
+    }
+
+    counts_by_label: dict[str, int] = {}
+    for w in welds:
+        lbl = w["pcf_label"]
+        counts_by_label[lbl] = counts_by_label.get(lbl, 0) + 1
+    req_str = (
+        "WELDS - " + ", ".join(f"{k}: {v}" for k, v in sorted(counts_by_label.items()))
+        if counts_by_label else "WELDS - NONE (NON-WELDED SPOOL)"
+    )
+
+    extracted_bom = []
+    for row in bom_rows:
+        is_pipe = row.get("class", "").upper() == "PIPE"
+        extracted_bom.append({
+            "item_number": row.get("item", ""),
+            "nps": row.get("nps", ""),
+            "quantity": row.get("length_text", "") if is_pipe else row.get("qty", ""),
+            "description": row.get("description", ""),
+            "class": row.get("class", ""),
+            "unit_of_measurement": "FT" if is_pipe else "EA",
+            "is_linear_qty": is_pipe,
+        })
+
+    extracted_data = {
+        "welded": len(welds) > 0,
+        "seed": spool_meta["seed"],
+        "archetype": spool_meta["archetype"],
+        "quality_level": quality_level,
+        "quality_level_name": LEVEL_NAMES[quality_level],
+        "project": spool_meta["project"],
+        "line_number": spool_meta["line_number"],
+        "sheet_number": "1 of 1",
+        "drawing_number": spool_meta["drawing_number"],
+        "revision_number": spool_meta["revision"],
+        "piping_spec": spool_meta["piping_spec"],
+        "fluid_service": spool_meta["fluid_service"],
+        "weld_count": len(welds),
+        "bill_of_materials": extracted_bom,
+        "drawing_requirements": [req_str],
+    }
+
+    out_zipmap.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out_zipmap, "w") as zf:
+        zf.writestr("manifest.json", json.dumps(manifest, indent=2) + "\n", compress_type=zipfile.ZIP_DEFLATED)
+        zf.writestr("extracted_data.json", json.dumps(extracted_data, indent=2) + "\n", compress_type=zipfile.ZIP_DEFLATED)
+        zf.writestr("schemata/weld.schema.json", json.dumps(_weld_schema_v1(), indent=2) + "\n", compress_type=zipfile.ZIP_DEFLATED)
+        zf.writestr("img/weld.json", json.dumps(weld_data, indent=2) + "\n", compress_type=zipfile.ZIP_DEFLATED)
+        # PNG is already compressed — store uncompressed per zipmap v1.1 spec rule 9.
+        zf.write(png_path, "img/drawing.png", compress_type=zipfile.ZIP_STORED)
+
+
+# ---------------------------------------------------------------------------
+# Public API: render_and_package_spool
+# ---------------------------------------------------------------------------
+
+def render_and_package_spool(
+    seed: str,
+    out_dir: Path | str,
+    *,
+    level: int | str = 0,
+    archetype: str | None = None,
+    pcf2iso_skill: Path | None = None,
+    public_pack: bool = False,
+) -> dict[str, Any]:
+    """Generate a synthetic spool PCF, render via pcf2isometric, degrade at level 0..3,
+    and package canonical <seed>.truth.json + spec-compliant <seed>.truth.zipmap.
+    """
+    validate_spool_seed(seed, public_pack=public_pack)
+    lvl = parse_level(level)
+    out_root = Path(out_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    spool = generate_spool_pcf(seed, archetype=archetype)
+    pcf_path = out_root / f"{seed}.pcf"
+    pcf_path.write_text(spool["pcf_text"], encoding="utf-8")
+
+    render_script = _resolve_render_iso_script(pcf2iso_skill)
+
+    # Render clean vector isometric into a temporary work folder, then copy CSVs/clean PDF cleanly
+    with tempfile.TemporaryDirectory(prefix="spoollab_render_") as tmp:
+        work = Path(tmp)
+        cmd = [
+            sys.executable,
+            str(render_script),
+            str(pcf_path),
+            "--no-continuations",
+            "--paper", "tabloid",
+            "--project", spool["project"],
+            "--drawing-no", spool["drawing_number"],
+            "--revision", spool["revision"],
+            "--out-dir", str(work),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"pcf2isometric render_iso.py failed (rc={proc.returncode}) for seed={seed!r}:\n"
+                f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            )
+
+        warnings = [
+            line.strip()
+            for line in (proc.stdout + "\n" + proc.stderr).splitlines()
+            if "WARNING:" in line
+        ]
+
+        clean_pdf = work / f"{seed}.pdf"
+        src_welds_csv = work / f"{seed}_welds.csv"
+        src_bom_csv = work / f"{seed}_bom.csv"
+        if not clean_pdf.is_file() or not src_welds_csv.is_file() or not src_bom_csv.is_file():
+            raise RuntimeError(
+                f"pcf2isometric did not emit expected outputs in {work} for {seed!r}"
+            )
+
+        welds_csv_out = out_root / f"{seed}_welds.csv"
+        bom_csv_out = out_root / f"{seed}_bom.csv"
+        shutil.copyfile(src_welds_csv, welds_csv_out)
+        shutil.copyfile(src_bom_csv, bom_csv_out)
+
+        # Degrade PDF (Levels 0..3) and capture exact affine transform + PNG render
+        final_pdf = out_root / f"{seed}.pdf"
+        png_tmp_dir = work / "pngs"
+        deg = degrade_pdf(
+            clean_pdf,
+            final_pdf,
+            seed=seed,
+            level=lvl,
+            png_dir=png_tmp_dir,
+        )
+        page_meta = deg.pages[0]
+        assert page_meta.png_path is not None
+        final_png = out_root / f"{seed}.png"
+        shutil.copyfile(page_meta.png_path, final_png)
+        page_meta.png_path = str(final_png)
+
+    # Read rendered _welds.csv (handles 0 rows cleanly for zero_weld_bolted!)
+    with open(welds_csv_out, newline="", encoding="utf-8") as fh:
+        csv_weld_rows = list(csv.DictReader(fh))
+    with open(bom_csv_out, newline="", encoding="utf-8") as fh:
+        csv_bom_rows = list(csv.DictReader(fh))
+
+    matched = _match_welds_to_meta(csv_weld_rows, spool["expected_welds_meta"])
+
+    width_px = page_meta.output_width_px
+    height_px = page_meta.output_height_px
+    norm_scale = 1000.0 / float(width_px)
+
+    welds_truth: list[dict[str, Any]] = []
+    for row, meta in matched:
+        w_num = int(row["weld_number"])
+        x_mm = float(row["x_mm"])
+        y_mm = float(row["y_mm"])
+        page_w_mm = float(row["page_width_mm"])
+        page_h_mm = float(row["page_height_mm"])
+
+        # Exact mm -> PDF points (top-left origin, y-down) -> affine degraded pixels
+        x_pt = x_mm * (page_meta.source_width_pt / page_w_mm)
+        y_pt = y_mm * (page_meta.source_height_pt / page_h_mm)
+        x_px, y_px = transform_point(x_pt, y_pt, page_meta.pdf_pt_to_out_px)
+
+        if not (0.0 <= x_px <= float(width_px) and 0.0 <= y_px <= float(height_px)):
+            raise RuntimeError(
+                f"Transformed weld #{w_num} out of bounds: ({x_px:.2f}, {y_px:.2f}) "
+                f"for {width_px}x{height_px}px at level {lvl}"
+            )
+
+        x_norm = round(x_px * norm_scale, 2)
+        y_norm = round(y_px * norm_scale, 2)
+
+        welds_truth.append({
+            "id": f"W{w_num:02d}",
+            "weld_number": w_num,
+            "x": x_norm,
+            "y": y_norm,
+            "x_px": round(x_px, 2),
+            "y_px": round(y_px, 2),
+            "joint_type": meta["joint_type"],
+            "shop_or_field": meta["shop_or_field"],
+            "pcf_label": meta["pcf_label"],
+            "nps": meta["nps"],
+            "schedule_or_rating": meta["schedule_or_rating"],
+            "material": meta["material"],
+            "world_xyz": [float(row["world_x"]), float(row["world_y"]), float(row["world_z"])],
+            "description": meta["description"],
+            "neighbors": row.get("neighbors", ""),
+        })
+
+    truth_doc = {
+        "schema_version": "spoollab-truth-v0.1",
+        "seed": seed,
+        "archetype": spool["archetype"],
+        "project": spool["project"],
+        "line_number": spool["line_number"],
+        "drawing_number": spool["drawing_number"],
+        "revision": spool["revision"],
+        "piping_spec": spool["piping_spec"],
+        "quality_level": lvl,
+        "quality_level_name": LEVEL_NAMES[lvl],
+        "coord_system": "width_normalized_1000",
+        "norm_width": 1000.0,
+        "norm_height": round(1000.0 * float(height_px) / float(width_px), 2),
+        "width_px": width_px,
+        "height_px": height_px,
+        "weld_count": len(welds_truth),
+        "welds": welds_truth,
+        "bom_summary": spool["bom_summary"],
+        "degradation": deg.to_dict(),
+    }
+
+    truth_json_path = out_root / f"{seed}.truth.json"
+    truth_json_path.write_text(json.dumps(truth_doc, indent=2) + "\n", encoding="utf-8")
+
+    truth_zipmap_path = out_root / f"{seed}.truth.zipmap"
+    _write_truth_zipmap(
+        truth_zipmap_path,
+        png_path=final_png,
+        width_px=width_px,
+        height_px=height_px,
+        spool_meta=spool,
+        welds=welds_truth,
+        bom_rows=csv_bom_rows,
+        quality_level=lvl,
+    )
+
+    return {
+        "seed": seed,
+        "archetype": spool["archetype"],
+        "quality_level": lvl,
+        "quality_level_name": LEVEL_NAMES[lvl],
+        "weld_count": len(welds_truth),
+        "width_px": width_px,
+        "height_px": height_px,
+        "pcf_path": str(pcf_path),
+        "pdf_path": str(final_pdf),
+        "png_path": str(final_png),
+        "welds_csv_path": str(welds_csv_out),
+        "bom_csv_path": str(bom_csv_out),
+        "truth_json_path": str(truth_json_path),
+        "truth_zipmap_path": str(truth_zipmap_path),
+        "warnings": warnings,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Batch helper & CLI
+# ---------------------------------------------------------------------------
+
+def generate_practice_batch(
+    out_dir: Path | str,
+    *,
+    count: int = 6,
+    seed_prefix: str = "practice-spool",
+    levels: tuple[int, ...] = (0, 1, 2, 3),
+    pcf2iso_skill: Path | None = None,
+    public_pack: bool = True,
+) -> dict[str, Any]:
+    """Generate a stratified batch cycling through all 6 archetypes and quality levels."""
+    if count < 1 or count > 500:
+        raise ValueError("count must be between 1 and 500")
+    validate_spool_seed(f"{seed_prefix}-01", public_pack=public_pack)
+
+    out_root = Path(out_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+    items = []
+    for i in range(count):
+        arch = ARCHETYPES[i % len(ARCHETYPES)]
+        lvl = levels[i % len(levels)]
+        seed = f"{seed_prefix}-{i + 1:02d}"
+        res = render_and_package_spool(
+            seed,
+            out_root / seed,
+            level=lvl,
+            archetype=arch,
+            pcf2iso_skill=pcf2iso_skill,
+            public_pack=public_pack,
+        )
+        items.append(res)
+
+    summary = {
+        "seed_prefix": seed_prefix,
+        "count": len(items),
+        "items": items,
+    }
+    (out_root / "batch_manifest.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return summary
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="SpoolLab v0.1 synthetic piping isometric generator")
+    p.add_argument("--seed", default=None, help="Deterministic seed string (e.g. practice-spool-01)")
+    p.add_argument("--archetype", choices=list(ARCHETYPES), default=None, help="Optional explicit spool archetype")
+    p.add_argument("--level", default="0", help="Quality level: 0..3 or digital-clean|raster-clean|scan-light|scan-bad")
+    p.add_argument("--out-dir", type=Path, required=True, help="Output directory")
+    p.add_argument("--pcf2iso-skill", type=Path, default=None, help="Path to pcf2isometric.skill (or unpacked folder)")
+    p.add_argument("--public-pack", action="store_true", help="Enforce public pack seed guard (blocks holdout-* seeds)")
+    p.add_argument("--batch-practice", action="store_true", help="Generate a multi-archetype practice batch")
+    p.add_argument("--count", type=int, default=6, help="Number of spools for --batch-practice (default 6)")
+    p.add_argument("--seed-prefix", default="practice-spool", help="Seed prefix for --batch-practice")
+    p.add_argument("--levels", default="0,1,2,3", help="Comma-separated quality levels for --batch-practice")
+    args = p.parse_args(argv)
+
+    if args.batch_practice:
+        lvls = tuple(parse_level(tok) for tok in args.levels.split(",") if tok.strip())
+        if not lvls:
+            raise SystemExit("--levels must contain at least one quality level")
+        res = generate_practice_batch(
+            args.out_dir,
+            count=args.count,
+            seed_prefix=args.seed_prefix,
+            levels=lvls,
+            pcf2iso_skill=args.pcf2iso_skill,
+            public_pack=True,
+        )
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if not args.seed:
+        raise SystemExit("Provide --seed <seed> or use --batch-practice")
+
+    res = render_and_package_spool(
+        args.seed,
+        args.out_dir,
+        level=args.level,
+        archetype=args.archetype,
+        pcf2iso_skill=args.pcf2iso_skill,
+        public_pack=args.public_pack,
+    )
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
