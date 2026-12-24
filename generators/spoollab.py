@@ -1642,6 +1642,9 @@ def _write_truth_zipmap(
     welds: list[dict[str, Any]],
     bom_rows: list[dict[str, str]],
     quality_level: int,
+    applied_artifacts: list[str] | None = None,
+    show_iso_grid: bool = False,
+    hide_weld_symbols: bool = False,
 ) -> None:
     """Write a spec-compliant v1.1 .zipmap archive (image-backed)."""
     manifest = {
@@ -1715,6 +1718,9 @@ def _write_truth_zipmap(
         "archetype": spool_meta["archetype"],
         "quality_level": quality_level,
         "quality_level_name": LEVEL_NAMES[quality_level],
+        "applied_artifacts": list(applied_artifacts or []),
+        "show_iso_grid": bool(show_iso_grid),
+        "hide_weld_symbols": bool(hide_weld_symbols),
         "project": spool_meta["project"],
         "line_number": spool_meta["line_number"],
         "sheet_number": "1 of 1",
@@ -1749,9 +1755,16 @@ def render_and_package_spool(
     archetype: str | None = None,
     pcf2iso_skill: Path | None = None,
     public_pack: bool = False,
+    add_scan_artifacts: bool = False,
+    decrease_contrast: bool = False,
+    add_noise: bool = False,
+    add_jpeg_artifacts: bool = False,
+    show_iso_grid: bool = False,
+    hide_weld_symbols: bool = False,
 ) -> dict[str, Any]:
-    """Generate a synthetic spool PCF, render via pcf2isometric, degrade at level 0..3,
-    and package canonical <seed>.truth.json + spec-compliant <seed>.truth.zipmap.
+    """Generate a synthetic spool PCF, render via pcf2isometric, degrade at level 0..3
+    (plus optional granular visual artifacts), and package canonical <seed>.truth.json
+    + spec-compliant <seed>.truth.zipmap.
     """
     validate_spool_seed(seed, public_pack=public_pack)
     lvl = parse_level(level)
@@ -1778,6 +1791,10 @@ def render_and_package_spool(
             "--revision", spool["revision"],
             "--out-dir", str(work),
         ]
+        if show_iso_grid:
+            cmd.append("--show-iso-grid")
+        if hide_weld_symbols:
+            cmd.append("--hide-weld-symbols")
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
         if proc.returncode != 0:
             raise RuntimeError(
@@ -1804,7 +1821,7 @@ def render_and_package_spool(
         shutil.copyfile(src_welds_csv, welds_csv_out)
         shutil.copyfile(src_bom_csv, bom_csv_out)
 
-        # Degrade PDF (Levels 0..3) and capture exact affine transform + PNG render
+        # Degrade PDF (Levels 0..3 + optional granular artifacts) and capture exact affine transform + PNG render
         final_pdf = out_root / f"{seed}.pdf"
         png_tmp_dir = work / "pngs"
         deg = degrade_pdf(
@@ -1813,6 +1830,10 @@ def render_and_package_spool(
             seed=seed,
             level=lvl,
             png_dir=png_tmp_dir,
+            add_scan_artifacts=add_scan_artifacts,
+            decrease_contrast=decrease_contrast,
+            add_noise=add_noise,
+            add_jpeg_artifacts=add_jpeg_artifacts,
         )
         page_meta = deg.pages[0]
         assert page_meta.png_path is not None
@@ -1883,6 +1904,9 @@ def render_and_package_spool(
         "piping_spec": spool["piping_spec"],
         "quality_level": lvl,
         "quality_level_name": LEVEL_NAMES[lvl],
+        "show_iso_grid": bool(show_iso_grid),
+        "hide_weld_symbols": bool(hide_weld_symbols),
+        "applied_artifacts": list(page_meta.applied_artifacts),
         "coord_system": "width_normalized_1000",
         "norm_width": 1000.0,
         "norm_height": round(1000.0 * float(height_px) / float(width_px), 2),
@@ -1907,6 +1931,9 @@ def render_and_package_spool(
         welds=welds_truth,
         bom_rows=csv_bom_rows,
         quality_level=lvl,
+        applied_artifacts=page_meta.applied_artifacts,
+        show_iso_grid=show_iso_grid,
+        hide_weld_symbols=hide_weld_symbols,
     )
 
     return {
@@ -1914,6 +1941,9 @@ def render_and_package_spool(
         "archetype": spool["archetype"],
         "quality_level": lvl,
         "quality_level_name": LEVEL_NAMES[lvl],
+        "show_iso_grid": bool(show_iso_grid),
+        "hide_weld_symbols": bool(hide_weld_symbols),
+        "applied_artifacts": list(page_meta.applied_artifacts),
         "weld_count": len(welds_truth),
         "width_px": width_px,
         "height_px": height_px,
@@ -1940,6 +1970,12 @@ def generate_practice_batch(
     levels: tuple[int, ...] = (0, 1, 2, 3),
     pcf2iso_skill: Path | None = None,
     public_pack: bool = True,
+    add_scan_artifacts: bool = False,
+    decrease_contrast: bool = False,
+    add_noise: bool = False,
+    add_jpeg_artifacts: bool = False,
+    show_iso_grid: bool = False,
+    hide_weld_symbols: bool = False,
 ) -> dict[str, Any]:
     """Generate a stratified batch cycling through all 6 archetypes and quality levels."""
     if count < 1 or count > 500:
@@ -1960,6 +1996,12 @@ def generate_practice_batch(
             archetype=arch,
             pcf2iso_skill=pcf2iso_skill,
             public_pack=public_pack,
+            add_scan_artifacts=add_scan_artifacts,
+            decrease_contrast=decrease_contrast,
+            add_noise=add_noise,
+            add_jpeg_artifacts=add_jpeg_artifacts,
+            show_iso_grid=show_iso_grid,
+            hide_weld_symbols=hide_weld_symbols,
         )
         items.append(res)
 
@@ -1972,7 +2014,7 @@ def generate_practice_batch(
     return summary
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="SpoolLab v0.1 synthetic piping isometric generator")
     p.add_argument("--seed", default=None, help="Deterministic seed string (e.g. practice-spool-01)")
     p.add_argument("--archetype", choices=list(ARCHETYPES), default=None, help="Optional explicit spool archetype")
@@ -1980,11 +2022,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out-dir", type=Path, required=True, help="Output directory")
     p.add_argument("--pcf2iso-skill", type=Path, default=None, help="Path to pcf2isometric.skill (or unpacked folder)")
     p.add_argument("--public-pack", action="store_true", help="Enforce public pack seed guard (blocks holdout-* seeds)")
+    p.add_argument("--add-scan-artifacts", action="store_true", help="Add scanner tilt, margin shift, copier streaks, uneven illumination, and 3-hole punch shadows")
+    p.add_argument("--decrease-contrast", action="store_true", help="Lift blacks and compress dynamic range (washed-out photocopy look)")
+    p.add_argument("--add-noise", action="store_true", help="Add paper grain and salt-and-pepper dust/speckle noise")
+    p.add_argument("--add-jpeg-artifacts", action="store_true", help="Re-encode through heavy low-quality 4:2:0 JPEG compression")
+    p.add_argument("--show-iso-grid", action="store_true", help="Forward --show-iso-grid to pcf2isometric render_iso.py")
+    p.add_argument("--hide-weld-symbols", action="store_true", help="Forward --hide-weld-symbols to pcf2isometric render_iso.py")
     p.add_argument("--batch-practice", action="store_true", help="Generate a multi-archetype practice batch")
     p.add_argument("--count", type=int, default=6, help="Number of spools for --batch-practice (default 6)")
     p.add_argument("--seed-prefix", default="practice-spool", help="Seed prefix for --batch-practice")
     p.add_argument("--levels", default="0,1,2,3", help="Comma-separated quality levels for --batch-practice")
-    args = p.parse_args(argv)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
 
     if args.batch_practice:
         lvls = tuple(parse_level(tok) for tok in args.levels.split(",") if tok.strip())
@@ -1997,6 +2049,12 @@ def main(argv: list[str] | None = None) -> int:
             levels=lvls,
             pcf2iso_skill=args.pcf2iso_skill,
             public_pack=True,
+            add_scan_artifacts=args.add_scan_artifacts,
+            decrease_contrast=args.decrease_contrast,
+            add_noise=args.add_noise,
+            add_jpeg_artifacts=args.add_jpeg_artifacts,
+            show_iso_grid=args.show_iso_grid,
+            hide_weld_symbols=args.hide_weld_symbols,
         )
         print(json.dumps(res, indent=2))
         return 0
@@ -2011,6 +2069,12 @@ def main(argv: list[str] | None = None) -> int:
         archetype=args.archetype,
         pcf2iso_skill=args.pcf2iso_skill,
         public_pack=args.public_pack,
+        add_scan_artifacts=args.add_scan_artifacts,
+        decrease_contrast=args.decrease_contrast,
+        add_noise=args.add_noise,
+        add_jpeg_artifacts=args.add_jpeg_artifacts,
+        show_iso_grid=args.show_iso_grid,
+        hide_weld_symbols=args.hide_weld_symbols,
     )
     print(json.dumps(res, indent=2))
     return 0

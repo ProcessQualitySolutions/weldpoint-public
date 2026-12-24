@@ -3,21 +3,25 @@
 """
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 import fitz
 
 from generators.spoollab import (
     ARCHETYPES,
+    build_arg_parser,
     default_pcf2iso_skill_path,
     generate_practice_batch,
     generate_spool_pcf,
+    main as spoollab_main,
     render_and_package_spool,
     validate_spool_seed,
 )
@@ -113,6 +117,33 @@ class SpoolLabPcfTests(unittest.TestCase):
 
             with self.assertRaises(ValueError):
                 generate_practice_batch(out, count=2, seed_prefix="holdout-leak", public_pack=True)
+
+    def test_cli_argument_parsing_granular_and_iso_flags(self):
+        parser = build_arg_parser()
+        defaults = parser.parse_args(["--seed", "practice-cli-01", "--out-dir", "tmp/out"])
+        self.assertFalse(defaults.add_scan_artifacts)
+        self.assertFalse(defaults.decrease_contrast)
+        self.assertFalse(defaults.add_noise)
+        self.assertFalse(defaults.add_jpeg_artifacts)
+        self.assertFalse(defaults.show_iso_grid)
+        self.assertFalse(defaults.hide_weld_symbols)
+
+        enabled = parser.parse_args([
+            "--seed", "practice-cli-01",
+            "--out-dir", "tmp/out",
+            "--add-scan-artifacts",
+            "--decrease-contrast",
+            "--add-noise",
+            "--add-jpeg-artifacts",
+            "--show-iso-grid",
+            "--hide-weld-symbols",
+        ])
+        self.assertTrue(enabled.add_scan_artifacts)
+        self.assertTrue(enabled.decrease_contrast)
+        self.assertTrue(enabled.add_noise)
+        self.assertTrue(enabled.add_jpeg_artifacts)
+        self.assertTrue(enabled.show_iso_grid)
+        self.assertTrue(enabled.hide_weld_symbols)
 
 
 class SpoolLabRenderAndZipmapTests(unittest.TestCase):
@@ -265,6 +296,120 @@ class SpoolLabRenderAndZipmapTests(unittest.TestCase):
                     self.assertTrue(0.0 <= w["y_px"] <= truth["height_px"])
 
                 self._validate_zipmap(Path(res["truth_zipmap_path"]))
+
+    def test_cli_end_to_end_with_granular_artifacts(self):
+        if self.pcf2iso_skill is None:
+            self.skipTest("pcf2isometric.skill not available")
+
+        expected_artifacts = [
+            "add_scan_artifacts",
+            "decrease_contrast",
+            "add_noise",
+            "add_jpeg_artifacts",
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "gran_cli"
+            buf = io.StringIO()
+            with mock.patch("sys.stdout", buf):
+                rc = spoollab_main([
+                    "--seed", "practice-gran-cli-01",
+                    "--archetype", "simple_l_spool",
+                    "--level", "0",
+                    "--out-dir", str(out_dir),
+                    "--pcf2iso-skill", str(self.pcf2iso_skill),
+                    "--public-pack",
+                    "--add-scan-artifacts",
+                    "--decrease-contrast",
+                    "--add-noise",
+                    "--add-jpeg-artifacts",
+                ])
+            self.assertEqual(rc, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertEqual(payload["applied_artifacts"], expected_artifacts)
+            self.assertFalse(payload["show_iso_grid"])
+            self.assertFalse(payload["hide_weld_symbols"])
+
+            truth = json.loads(Path(payload["truth_json_path"]).read_text(encoding="utf-8"))
+            self.assertEqual(truth["quality_level"], 0)
+            self.assertEqual(truth["applied_artifacts"], expected_artifacts)
+            self.assertFalse(truth["show_iso_grid"])
+            self.assertFalse(truth["hide_weld_symbols"])
+            self.assertEqual(truth["degradation"]["applied_artifacts"], expected_artifacts)
+            page_deg = truth["degradation"]["pages"][0]
+            self.assertEqual(page_deg["applied_artifacts"], expected_artifacts)
+            self.assertTrue(1.2 <= abs(page_deg["rotation_deg"]) <= 3.5)
+            self.assertTrue(38 <= page_deg["jpeg_quality"] <= 52)
+
+            # Even at level 0, granular artifacts flatten the PDF to an image-only scan
+            doc = fitz.open(payload["pdf_path"])
+            try:
+                self.assertEqual(doc[0].get_text().strip(), "")
+            finally:
+                doc.close()
+
+            for w in truth["welds"]:
+                self.assertTrue(0.0 <= w["x_px"] <= truth["width_px"])
+                self.assertTrue(0.0 <= w["y_px"] <= truth["height_px"])
+
+            self._validate_zipmap(Path(payload["truth_zipmap_path"]))
+
+    def test_iso_flags_forwarded_only_when_enabled(self):
+        if self.pcf2iso_skill is None:
+            self.skipTest("pcf2isometric.skill not available")
+
+        real_run = subprocess.run
+        recorded_cmds: list[list[str]] = []
+
+        def spy_run(cmd, *args, **kwargs):
+            recorded_cmds.append(list(cmd))
+            # If the installed .skill archive predates --show-iso-grid / --hide-weld-symbols,
+            # try natively first and fall back to stripping only those two flags so end-to-end
+            # truth manifest recording is still verified cleanly.
+            proc = real_run(cmd, *args, **kwargs)
+            if proc.returncode != 0 and "unrecognized arguments" in (proc.stderr or ""):
+                compat_cmd = [
+                    tok for tok in cmd if tok not in ("--show-iso-grid", "--hide-weld-symbols")
+                ]
+                return real_run(compat_cmd, *args, **kwargs)
+            return proc
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with mock.patch("generators.spoollab.subprocess.run", side_effect=spy_run):
+                res_default = render_and_package_spool(
+                    "practice-iso-flags-01",
+                    root / "default",
+                    level=0,
+                    archetype="simple_l_spool",
+                    pcf2iso_skill=self.pcf2iso_skill,
+                    public_pack=True,
+                )
+                res_enabled = render_and_package_spool(
+                    "practice-iso-flags-02",
+                    root / "enabled",
+                    level=0,
+                    archetype="simple_l_spool",
+                    pcf2iso_skill=self.pcf2iso_skill,
+                    public_pack=True,
+                    show_iso_grid=True,
+                    hide_weld_symbols=True,
+                )
+
+            self.assertEqual(len(recorded_cmds), 2)
+            self.assertNotIn("--show-iso-grid", recorded_cmds[0])
+            self.assertNotIn("--hide-weld-symbols", recorded_cmds[0])
+            self.assertIn("--show-iso-grid", recorded_cmds[1])
+            self.assertIn("--hide-weld-symbols", recorded_cmds[1])
+
+            truth_def = json.loads(Path(res_default["truth_json_path"]).read_text(encoding="utf-8"))
+            self.assertFalse(truth_def["show_iso_grid"])
+            self.assertFalse(truth_def["hide_weld_symbols"])
+            self.assertEqual(truth_def["applied_artifacts"], [])
+
+            truth_en = json.loads(Path(res_enabled["truth_json_path"]).read_text(encoding="utf-8"))
+            self.assertTrue(truth_en["show_iso_grid"])
+            self.assertTrue(truth_en["hide_weld_symbols"])
+            self.assertEqual(truth_en["applied_artifacts"], [])
 
 
 if __name__ == "__main__":

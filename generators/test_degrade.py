@@ -1,4 +1,5 @@
 """Unit tests for the shared 4-level render & scan degradation pipeline."""
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,7 +9,13 @@ from fpdf import FPDF
 import numpy as np
 from PIL import Image
 
-from generators.degrade import degrade_pdf, parse_level, transform_point
+from generators.degrade import (
+    ArtifactFlags,
+    degrade_pdf,
+    main as degrade_main,
+    parse_level,
+    transform_point,
+)
 
 
 def _make_marker_pdf(path: Path, markers_pt: list[tuple[float, float]]) -> None:
@@ -104,6 +111,257 @@ class DegradePipelineTests(unittest.TestCase):
                     cy = (iy - r) + float(ys.mean())
                     err = float(np.hypot(cx - px, cy - py))
                     self.assertLess(err, 2.5, f"Level {lvl} marker error too large: {err:.2f}px")
+
+    def _assert_fiducials_accurate(
+        self,
+        meta,
+        markers: list[tuple[float, float]],
+        max_err_px: float = 2.5,
+    ) -> None:
+        gray = np.asarray(Image.open(meta.png_path).convert("L"), dtype=np.float32)
+        for mx, my in markers:
+            px, py = transform_point(mx, my, meta.pdf_pt_to_out_px)
+            ix, iy = int(round(px)), int(round(py))
+            r = 25
+            patch = gray[iy - r : iy + r + 1, ix - r : ix + r + 1]
+            # Use local darkest pixels (works even when contrast is heavily compressed)
+            thresh = float(patch.min()) + max(18.0, (float(patch.max()) - float(patch.min())) * 0.22)
+            ys, xs = np.where(patch <= thresh)
+            self.assertGreater(len(xs), 5)
+            cx = (ix - r) + float(xs.mean())
+            cy = (iy - r) + float(ys.mean())
+            err = float(np.hypot(cx - px, cy - py))
+            self.assertLess(err, max_err_px, f"Marker error too large: {err:.2f}px")
+
+    def test_granular_scan_artifacts_affine_and_determinism(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "fiducials.pdf"
+            _make_marker_pdf(src, markers)
+
+            res_a = degrade_pdf(
+                src,
+                root / "scan_a.pdf",
+                seed="practice-gran-scan",
+                level=0,
+                png_dir=root / "png_a",
+                add_scan_artifacts=True,
+            )
+            res_b = degrade_pdf(
+                src,
+                root / "scan_b.pdf",
+                seed="practice-gran-scan",
+                level=0,
+                png_dir=root / "png_b",
+                add_scan_artifacts=True,
+            )
+            meta = res_a.pages[0]
+            self.assertEqual(res_a.applied_artifacts, ["add_scan_artifacts"])
+            self.assertEqual(meta.applied_artifacts, ["add_scan_artifacts"])
+            self.assertEqual(meta.pdf_pt_to_out_px, res_b.pages[0].pdf_pt_to_out_px)
+            self.assertEqual(Path(meta.png_path).read_bytes(), Path(res_b.pages[0].png_path).read_bytes())
+            self.assertTrue(1.2 <= abs(meta.rotation_deg) <= 3.5)
+            self.assertEqual(meta.dpi, 200)
+
+            # Even at level=0, enabling any artifact rasterizes the output PDF
+            doc = fitz.open(str(root / "scan_a.pdf"))
+            try:
+                self.assertEqual(doc[0].get_text().strip(), "")
+            finally:
+                doc.close()
+
+            self._assert_fiducials_accurate(meta, markers)
+
+            # Also stays exact when combined with Level 2 scan-light
+            res_l2 = degrade_pdf(
+                src,
+                root / "scan_l2.pdf",
+                seed="practice-gran-scan",
+                level=2,
+                png_dir=root / "png_l2",
+                add_scan_artifacts=True,
+            )
+            self._assert_fiducials_accurate(res_l2.pages[0], markers)
+
+    def test_granular_decrease_contrast(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "contrast.pdf"
+            _make_marker_pdf(src, markers)
+
+            clean = degrade_pdf(src, root / "clean.pdf", seed="practice-contrast", level=0, png_dir=root / "clean_png")
+            low_a = degrade_pdf(
+                src,
+                root / "low_a.pdf",
+                seed="practice-contrast",
+                level=0,
+                png_dir=root / "low_a_png",
+                decrease_contrast=True,
+            )
+            low_b = degrade_pdf(
+                src,
+                root / "low_b.pdf",
+                seed="practice-contrast",
+                level=0,
+                png_dir=root / "low_b_png",
+                decrease_contrast=True,
+            )
+
+            self.assertEqual(clean.applied_artifacts, [])
+            self.assertEqual(low_a.applied_artifacts, ["decrease_contrast"])
+            self.assertEqual(low_a.pages[0].applied_artifacts, ["decrease_contrast"])
+            self.assertEqual(
+                Path(low_a.pages[0].png_path).read_bytes(),
+                Path(low_b.pages[0].png_path).read_bytes(),
+            )
+
+            clean_gray = np.asarray(Image.open(clean.pages[0].png_path).convert("L"), dtype=np.float32)
+            low_gray = np.asarray(Image.open(low_a.pages[0].png_path).convert("L"), dtype=np.float32)
+
+            clean_range = float(clean_gray.max() - clean_gray.min())
+            low_range = float(low_gray.max() - low_gray.min())
+            self.assertLess(low_range, clean_range - 60.0)
+            self.assertTrue(54.0 <= float(low_gray.min()) <= 86.0)
+            self.assertLess(float(np.median(low_gray)), 245.0)
+
+    def test_granular_add_noise(self):
+        markers = [(200.0, 300.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "noise.pdf"
+            _make_marker_pdf(src, markers)
+
+            clean = degrade_pdf(src, root / "clean.pdf", seed="practice-noise", level=0, png_dir=root / "clean_png")
+            noisy_a = degrade_pdf(
+                src,
+                root / "noisy_a.pdf",
+                seed="practice-noise",
+                level=0,
+                png_dir=root / "noisy_a_png",
+                add_noise=True,
+            )
+            noisy_b = degrade_pdf(
+                src,
+                root / "noisy_b.pdf",
+                seed="practice-noise",
+                level=0,
+                png_dir=root / "noisy_b_png",
+                add_noise=True,
+            )
+
+            self.assertEqual(noisy_a.applied_artifacts, ["add_noise"])
+            self.assertEqual(
+                Path(noisy_a.pages[0].png_path).read_bytes(),
+                Path(noisy_b.pages[0].png_path).read_bytes(),
+            )
+
+            clean_gray = np.asarray(Image.open(clean.pages[0].png_path).convert("L"), dtype=np.float32)
+            noisy_gray = np.asarray(Image.open(noisy_a.pages[0].png_path).convert("L"), dtype=np.float32)
+
+            # Inspect blank bottom-right region where clean render is uniform white
+            h, w = clean_gray.shape
+            clean_roi = clean_gray[int(h * 0.65) :, int(w * 0.55) :]
+            noisy_roi = noisy_gray[int(h * 0.65) :, int(w * 0.55) :]
+            self.assertLess(float(clean_roi.std()), 0.5)
+            self.assertGreater(float(noisy_roi.std()), 4.5)
+            self.assertGreater(int((noisy_roi < 120.0).sum()), 10)
+
+    def test_granular_add_jpeg_artifacts(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "jpeg.pdf"
+            _make_marker_pdf(src, markers)
+
+            clean = degrade_pdf(src, root / "clean.pdf", seed="practice-jpeg", level=0, png_dir=root / "clean_png")
+            jpg_a = degrade_pdf(
+                src,
+                root / "jpg_a.pdf",
+                seed="practice-jpeg",
+                level=0,
+                png_dir=root / "jpg_a_png",
+                add_jpeg_artifacts=True,
+            )
+            jpg_b = degrade_pdf(
+                src,
+                root / "jpg_b.pdf",
+                seed="practice-jpeg",
+                level=0,
+                png_dir=root / "jpg_b_png",
+                add_jpeg_artifacts=True,
+            )
+
+            meta = jpg_a.pages[0]
+            self.assertEqual(jpg_a.applied_artifacts, ["add_jpeg_artifacts"])
+            self.assertIsNotNone(meta.jpeg_quality)
+            self.assertTrue(38 <= meta.jpeg_quality <= 52)
+            self.assertEqual(
+                Path(meta.png_path).read_bytes(),
+                Path(jpg_b.pages[0].png_path).read_bytes(),
+            )
+
+            clean_arr = np.asarray(Image.open(clean.pages[0].png_path), dtype=np.float32)
+            jpg_arr = np.asarray(Image.open(meta.png_path), dtype=np.float32)
+            diff = np.abs(clean_arr - jpg_arr)
+            self.assertGreater(float(diff.max()), 10.0)
+            self.assertGreater(int((diff > 3.0).sum()), 200)
+
+    def test_granular_all_combined_artifact_flags_and_cli(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        expected_flags = [
+            "add_scan_artifacts",
+            "decrease_contrast",
+            "add_noise",
+            "add_jpeg_artifacts",
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "combo.pdf"
+            _make_marker_pdf(src, markers)
+
+            out_cli = root / "cli_out.pdf"
+            meta_json = root / "cli_meta.json"
+            cli_png = root / "cli_png"
+            degrade_main([
+                str(src),
+                str(out_cli),
+                "--seed", "practice-combo-01",
+                "--level", "0",
+                "--png-dir", str(cli_png),
+                "--meta-out", str(meta_json),
+                "--add-scan-artifacts",
+                "--decrease-contrast",
+                "--add-noise",
+                "--add-jpeg-artifacts",
+            ])
+
+            meta_doc = json.loads(meta_json.read_text(encoding="utf-8"))
+            self.assertEqual(meta_doc["applied_artifacts"], expected_flags)
+            self.assertEqual(meta_doc["pages"][0]["applied_artifacts"], expected_flags)
+            self.assertTrue(1.2 <= abs(meta_doc["pages"][0]["rotation_deg"]) <= 3.5)
+            self.assertTrue(38 <= meta_doc["pages"][0]["jpeg_quality"] <= 52)
+
+            # Equivalent ArtifactFlags API call produces byte-identical PNG
+            api_res = degrade_pdf(
+                src,
+                root / "api_out.pdf",
+                seed="practice-combo-01",
+                level=0,
+                png_dir=root / "api_png",
+                artifacts=ArtifactFlags(
+                    add_scan_artifacts=True,
+                    decrease_contrast=True,
+                    add_noise=True,
+                    add_jpeg_artifacts=True,
+                ),
+            )
+            self.assertEqual(
+                Path(meta_doc["pages"][0]["png_path"]).read_bytes(),
+                Path(api_res.pages[0].png_path).read_bytes(),
+            )
+            self._assert_fiducials_accurate(api_res.pages[0], markers)
 
 
 if __name__ == "__main__":
