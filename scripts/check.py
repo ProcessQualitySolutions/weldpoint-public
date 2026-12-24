@@ -70,7 +70,7 @@ expected_site_nav = ["/", "/benchmarks/", "/generators/"]
 expected_pages = {
     "index.html": ["#demo", "#benchmarks", "#generators", "#model"],
     "benchmarks/index.html": ["#weld-mapping", "#document-extraction", "#standards"],
-    "benchmarks/weldbench-agents/index.html": ["#compare", "#local", "#methods"],
+    "benchmarks/weldbench-maploupe/index.html": ["#compare", "#local", "#methods"],
     "benchmarks/weldbench-agents/runs/example/index.html": ["#summary", "#breakdown", "#methods"],
     "benchmarks/weldbench-oneshot/index.html": ["#spec", "#local", "#methods"],
     "benchmarks/weldbench-grounding/index.html": ["#spec", "#local", "#methods"],
@@ -87,6 +87,7 @@ expected_pages = {
 redirect_pages = {
     "weldbench/index.html",
     "weldbench/agents/index.html",
+    "benchmarks/weldbench-agents/index.html",
     "spoollab/index.html",
     "renderer/index.html",
 }
@@ -110,31 +111,30 @@ for rpage in redirect_pages:
     assert 'http-equiv="refresh"' in text, rpage
     assert navs[DIST / rpage] == {}, rpage
 
-# Verify all 7 benchmark results.json files exist and match catalog
+# Verify all 8 benchmark results.json files exist and match catalog
 for t in CATALOG["tracks"]:
     slug = t["slug"]
     res_path = DIST / "benchmarks" / slug / "results.json"
     assert res_path.is_file(), slug
     res = json.loads(res_path.read_text(encoding="utf-8"))
-    if slug == "weldbench-agents":
-        assert res["status"] == "illustrative" and res["track"] == "agents"
+    if slug == "weldbench-maploupe":
+        assert res["status"] == "reviewed" and res["track"] == "weldbench-maploupe"
     else:
         assert res["status"] == "planned" and res["track"] == slug
 
-# Verify WeldBench-Agents chart parity, DOM sort, and example run link
-bench = (DIST / "benchmarks/weldbench-agents/index.html").read_text(encoding="utf-8")
-data = json.loads((DIST / "benchmarks/weldbench-agents/results.json").read_text(encoding="utf-8"))
+# Verify WeldBench-MapLoupe chart parity and DOM sort
+bench = (DIST / "benchmarks/weldbench-maploupe/index.html").read_text(encoding="utf-8")
+data = json.loads((DIST / "benchmarks/weldbench-maploupe/results.json").read_text(encoding="utf-8"))
 old = json.loads((DIST / "weldbench/results.json").read_text(encoding="utf-8"))
-assert data["track"] == "agents" and old["charts"] == data["charts"]
+assert data["track"] == "weldbench-maploupe" and old["charts"] == data["charts"]
 rows = json.loads(re.search(r"const rows=(.*?);", bench).group(1))
 for m, (name, score, cost, color, med_s) in zip(data["charts"], rows, strict=True):
-    assert name == m["name"] and score == m["full_record_f1"] * 100
-    assert cost == m["billed_usd"] / m["attempted_drawings"] * 1000
+    assert name == m["name"] and abs(score - m["primary_score"] * 100) < 1e-6
+    assert abs(cost - m["billed_usd"] / m["attempted_items"] * 1000) < 1e-4
     assert med_s == m.get("median_seconds")
     assert f"${cost:.2f}" in bench
-assert "Mock data only" in bench and "WeldBench-Agents" in bench and data["status"] == "illustrative"
-assert "/benchmarks/weldbench-agents/runs/example/" in bench
-for txt in ("WeldPoint mapping skill", "OpenCode", "OpenRouter", "including retries"):
+assert "Mock data only" not in bench and "WeldBench-MapLoupe" in bench and data["status"] == "reviewed"
+for txt in ("MapLoupe v1.0", "OpenCode", "OpenRouter", "Mistral 5 Flash"):
     assert txt in bench
 
 script = re.search(r"<script>(.*?)</script>", bench, re.S).group(1)
@@ -148,13 +148,12 @@ with tempfile.TemporaryDirectory() as d:
         "const document={querySelector(q){return q==='#sort'?select:list;}};"
     )
     post = (
-        "if((list.innerHTML.match(/<tr /g)||[]).length!==5"
-        "||list.innerHTML.indexOf('Hosted A')>list.innerHTML.indexOf('Hosted E')"
-        "||!list.innerHTML.includes('/benchmarks/weldbench-agents/runs/example/'))process.exit(1);"
+        "if((list.innerHTML.match(/<tr /g)||[]).length!==6"
+        "||list.innerHTML.indexOf('Mistral 5 Flash')>list.innerHTML.indexOf('Gemini 3.5 Flash Lite'))process.exit(1);"
         "select.value='c';update();"
-        "if(list.innerHTML.indexOf('Hosted E')>list.innerHTML.indexOf('Hosted A'))process.exit(2);"
+        "if(list.innerHTML.indexOf('DeepSeek V4.1 Flash')>list.innerHTML.indexOf('Gemini 3.5 Flash Lite'))process.exit(2);"
         "select.value='t';update();"
-        "if(list.innerHTML.indexOf('Hosted E')>list.innerHTML.indexOf('Hosted A')||!list.innerHTML.includes('52s'))process.exit(3);"
+        "if(list.innerHTML.indexOf('Gemini 3.5 Flash Lite')>list.innerHTML.indexOf('Qwen4 35B A3B')||!list.innerHTML.includes('51s'))process.exit(3);"
     )
     js.write_text(pre + script + post, encoding="utf-8")
     subprocess.run(["node", str(js)], check=True)

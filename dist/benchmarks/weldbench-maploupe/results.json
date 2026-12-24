@@ -1,0 +1,91 @@
+{
+  "schema_version": 2,
+  "status": "reviewed",
+  "benchmark_version": "1.0.0",
+  "suite": "weldbench",
+  "track": "weldbench-maploupe",
+  "unit": "drawings",
+  "label": "Reviewed aggregate benchmark results",
+  "metric": "full_record_f1",
+  "currency": "USD",
+  "charts": [
+    {
+      "name": "Mistral 5 Flash",
+      "primary_score": 0.814691,
+      "billed_usd": 0.839241,
+      "attempted_items": 60,
+      "color": "#c62828",
+      "billed_usd_per_1000": 13.98735,
+      "runtime_type": "hosted",
+      "median_seconds": 160.205,
+      "p90_seconds": 240.04,
+      "total_elapsed_seconds": 9704.45,
+      "run_id": "wb-v1-mistral-5-flash"
+    },
+    {
+      "name": "DeepSeek V4.1 Flash",
+      "primary_score": 0.607407,
+      "billed_usd": 0.64041,
+      "attempted_items": 60,
+      "color": "#00897b",
+      "billed_usd_per_1000": 10.6735,
+      "runtime_type": "hosted",
+      "median_seconds": 154.02,
+      "p90_seconds": 240.04,
+      "total_elapsed_seconds": 9232.15,
+      "run_id": "wb-v1-deepseek-v4-1-flash"
+    },
+    {
+      "name": "Claude Haiku 5.5",
+      "primary_score": 0.584691,
+      "billed_usd": 1.134881,
+      "attempted_items": 60,
+      "color": "#7654db",
+      "billed_usd_per_1000": 18.914683,
+      "runtime_type": "hosted",
+      "median_seconds": 67.24,
+      "p90_seconds": 94.35,
+      "total_elapsed_seconds": 4228.31,
+      "run_id": "wb-v1-claude-haiku-5-5"
+    },
+    {
+      "name": "GPT-6 Luna",
+      "primary_score": 0.581907,
+      "billed_usd": 0.906606,
+      "attempted_items": 60,
+      "color": "#0f9d58",
+      "billed_usd_per_1000": 15.1101,
+      "runtime_type": "hosted",
+      "median_seconds": 115.335,
+      "p90_seconds": 192.38,
+      "total_elapsed_seconds": 7390.97,
+      "run_id": "wb-v1-gpt-6-luna"
+    },
+    {
+      "name": "Qwen4 35B A3B",
+      "primary_score": 0.518304,
+      "billed_usd": 0.670801,
+      "attempted_items": 60,
+      "color": "#e67c00",
+      "billed_usd_per_1000": 11.180017,
+      "runtime_type": "hosted",
+      "median_seconds": 186.33,
+      "p90_seconds": 240.04,
+      "total_elapsed_seconds": 10466.41,
+      "run_id": "wb-v1-qwen4-35b-a3b"
+    },
+    {
+      "name": "Gemini 3.5 Flash Lite",
+      "primary_score": 0.359533,
+      "billed_usd": 2.602774,
+      "attempted_items": 60,
+      "color": "#255cd0",
+      "billed_usd_per_1000": 43.379567,
+      "runtime_type": "hosted",
+      "median_seconds": 51.24,
+      "p90_seconds": 80.71,
+      "total_elapsed_seconds": 3327.93,
+      "run_id": "wb-v1-gemini-3-5-flash-lite"
+    }
+  ]
+}

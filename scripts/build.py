@@ -84,12 +84,21 @@ def build_scatter_svg(rows, unit, metric_label, is_illustrative):
         f'<polyline points="{" ".join(f"{px(c):.1f},{py(f):.1f}" for _, f, c, _, _ in front)}" '
         'fill="none" stroke="#536174" stroke-width="1.35" stroke-dasharray="4 5"/>'
     )
-    for i, (name, f, c, color, med_s) in enumerate(rows):
+    # Place scatter point labels with simple vertical collision avoidance.
+    placed_labels = []
+    for i, (name, f, c, color, med_s) in enumerate(sorted(rows, key=lambda r: -r[1])):
         n = escape(name)
         x, y = px(c), py(f)
-        anchor = "end" if c > 0.78 * cmax else "start"
+        anchor = "end" if c > 0.72 * cmax else "start"
         tx = x + (-12 if anchor == "end" else 12)
-        ty = y + (-12 if i in (0, 1, 2) else 20)
+        ty = y + 4
+        # Nudge vertically if too close to a previously placed label on the same side
+        for _ in range(6):
+            conflict = any(abs(ty - py_prev) < 15 and abs(tx - px_prev) < 140 for px_prev, py_prev in placed_labels)
+            if not conflict:
+                break
+            ty += 16 if ty <= T + H - 24 else -16
+        placed_labels.append((tx, ty))
         speed_txt = f", {med_s:.0f}s median" if med_s is not None else ""
         s.append(
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="13" fill="{color}" fill-opacity=".12"/>'
@@ -163,12 +172,17 @@ def render_data_track(track, data):
             f' · <a href="{escape(example_href)}">Inspect {escape(example_name)} run breakdown →</a>'
         )
 
-    second = data["charts"][1]
-    second_attempts = second.get("attempted_drawings", second.get("attempted_items"))
+    lead_idx = 0 if not is_illustrative else 1
+    lead = data["charts"][lead_idx]
+    lead_attempts = lead.get("attempted_drawings", lead.get("attempted_items"))
+    lead_row = rows[lead_idx]
+    runline_prefix = "Top run" if not is_illustrative else "Example"
     runline_text = (
-        f'{escape(second["name"])} costs ${second["billed_usd"]:.2f} for {second_attempts:,} {escape(unit)}, '
-        f'or ${rows[1][2]:.2f} per 1,000.'
+        f'{escape(lead["name"])} costs ${lead["billed_usd"]:.2f} for {lead_attempts:,} {escape(unit)}, '
+        f'or ${lead_row[2]:.2f} per 1,000.'
     )
+    pareto_label = "Pareto frontier in this mockup" if is_illustrative else "Pareto frontier (best quality-cost trade-offs)"
+    table_aria = "Illustrative hosted models" if is_illustrative else "Benchmarked hosted models"
     js_rows = json.dumps(rows).replace("<", r"\u003c")
     js_example_name = json.dumps(example_name) if example_name else "null"
     js_example_href = json.dumps(example_href) if example_href else "null"
@@ -210,8 +224,8 @@ document.querySelector('#sort').addEventListener('change',update);update();
 <p class="meta-line">{meta_line}</p>
 </section>
 <div class="panels" id="compare">
-<section class="card"><div class="smallcaps">01 / Trade-off</div><h2>Quality vs. cost</h2><p>{escape(metric_label)} on the vertical axis. Higher and farther left is better.</p><div class="key"><span class="dash"></span>Pareto frontier in this mockup</div><div class="plot">{svg}</div></section>
-<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Comparison</div><h2>Scores, spend, and speed</h2></div><select id="sort" class="sort" aria-label="Sort hosted models"><option value="f">Sort: quality</option><option value="c">Sort: cost</option><option value="t">Sort: speed</option></select></div><p>{escape(metric_label)}, hosted spend per 1,000 {escape(unit)}, and median seconds per item.</p><table aria-label="Illustrative hosted models"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th><th>Time ↓</th></tr></thead><tbody id="list"></tbody></table><p class="under"><strong>Scored attributes:</strong> location, joint type, nominal size, and schedule or rating where known.</p><p class="runline"><b>Example:</b> {runline_text}{example_run_note}</p></section>
+<section class="card"><div class="smallcaps">01 / Trade-off</div><h2>Quality vs. cost</h2><p>{escape(metric_label)} on the vertical axis. Higher and farther left is better.</p><div class="key"><span class="dash"></span>{pareto_label}</div><div class="plot">{svg}</div></section>
+<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Comparison</div><h2>Scores, spend, and speed</h2></div><select id="sort" class="sort" aria-label="Sort hosted models"><option value="f">Sort: quality</option><option value="c">Sort: cost</option><option value="t">Sort: speed</option></select></div><p>{escape(metric_label)}, hosted spend per 1,000 {escape(unit)}, and median seconds per item.</p><table aria-label="{table_aria}"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th><th>Time ↓</th></tr></thead><tbody id="list"></tbody></table><p class="under"><strong>Scored attributes:</strong> location, joint type, nominal size, and schedule or rating where known.</p><p class="runline"><b>{runline_prefix}:</b> {runline_text}{example_run_note}</p></section>
 </div>
 <section class="local" id="local"><div><div class="smallcaps">Local inference</div><h2>{escape(track['local_title'])}</h2><p>{escape(track['local_body'])}</p></div><span class="status-tag">Not yet benchmarked</span></section>
 <footer id="methods"><div><h3>Configuration</h3><p>{track['method_config']}</p></div><div><h3>Cost accounting</h3><p>{track['method_cost']}</p><p style="margin-top:8px">Synthetic source: <a href="{escape(track['generator_href'])}">{escape(track['generator_label'])}</a></p></div></footer>
@@ -299,12 +313,15 @@ def main():
             html = render_data_track(track, data)
             (out_dir / "index.html").write_text(html, encoding="utf-8")
             (out_dir / "results.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-            if track["slug"] == "weldbench-agents":
+            if track["slug"] == "weldbench-maploupe":
                 # Keep legacy JSON feeds synced for backward compatibility.
                 legacy_agents = ROOT / "dist/weldbench/agents"
                 legacy_agents.mkdir(parents=True, exist_ok=True)
                 (legacy_agents / "results.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
                 (ROOT / "dist/weldbench/results.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                legacy_bench_agents = ROOT / "dist/benchmarks/weldbench-agents"
+                legacy_bench_agents.mkdir(parents=True, exist_ok=True)
+                (legacy_bench_agents / "results.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         else:
             html = render_planned_track(track)
             (out_dir / "index.html").write_text(html, encoding="utf-8")
@@ -330,8 +347,10 @@ def main():
     redirects = [
         (ROOT / "dist/weldbench/index.html", "WeldBench moved to Benchmarks", "/benchmarks/",
          '<script src="/assets/legacy-weldbench-links.js"></script>'),
-        (ROOT / "dist/weldbench/agents/index.html", "WeldBench-Agents moved", "/benchmarks/weldbench-agents/",
-         '<script>location.replace("/benchmarks/weldbench-agents/" + location.hash);</script>'),
+        (ROOT / "dist/weldbench/agents/index.html", "WeldBench-MapLoupe moved", "/benchmarks/weldbench-maploupe/",
+         '<script>location.replace("/benchmarks/weldbench-maploupe/" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/weldbench-agents/index.html", "WeldBench-Agents renamed to WeldBench-MapLoupe", "/benchmarks/weldbench-maploupe/",
+         '<script>location.replace("/benchmarks/weldbench-maploupe/" + location.hash);</script>'),
         (ROOT / "dist/spoollab/index.html", "SpoolLab moved to Generators", "/generators/spoollab/",
          '<script>location.replace("/generators/spoollab/" + location.hash);</script>'),
         (ROOT / "dist/renderer/index.html", "pcf2iso Renderer moved to Generators", "/generators/pcf2iso/",

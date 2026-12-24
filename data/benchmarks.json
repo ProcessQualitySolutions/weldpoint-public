@@ -1,29 +1,27 @@
 {
   "tracks": [
     {
-      "slug": "weldbench-agents",
-      "title": "WeldBench-Agents",
-      "short_title": "WeldBench-Agents",
+      "slug": "weldbench-maploupe",
+      "title": "WeldBench-MapLoupe",
+      "short_title": "WeldBench-MapLoupe",
       "suite": "weldbench",
       "suite_label": "Piping Isometrics",
       "track_number": "Track 01",
-      "status": "illustrative",
+      "status": "reviewed",
       "unit": "drawings",
       "primary_metric_label": "Full-record F1",
-      "summary": "Multi-step agent workflow using the pinned WeldPoint mapping skill in OpenCode on raster isometrics and supplied BOMs.",
-      "chips": ["Raster isometric + BOM", "OpenCode agent", "Hosted & local"],
-      "data_file": "data/illustrative-results.json",
-      "example_run_name": "Hosted E",
-      "example_run_href": "/benchmarks/weldbench-agents/runs/example/",
-      "inputs": "Raster piping isometric, supplied BOM, pinned mapping skill, and case-local crop/zoom tools. Source PCFs and pcf2iso are prohibited.",
+      "summary": "Multi-step agent workflow using frozen MapLoupe v1.0 in OpenCode across 60 sealed holdout-v1.0 synthetic isometrics (614 welds, clean to hard jobsite scans).",
+      "chips": ["holdout-v1.0 · 60 sheets", "MapLoupe v1.0 skill", "OpenCode + OpenRouter"],
+      "data_file": "data/weldbench-maploupe-results.json",
+      "inputs": "Isolated per-drawing workspace containing only the raster piping isometric and the frozen MapLoupe v1.0 skill (crop/zoom + ZipMap export). Source PCFs, ground truth, and pcf2iso are prohibited and trace-audited.",
       "scored_fields": [
-        "Weld location (one-to-one within sheet-scale tolerance)",
-        "Joint type (BW, SW, FW, branch/olet)",
+        "Weld location (one-to-one within 1.5% sheet-scale tolerance)",
+        "Joint type (BW, SW, FW, OW)",
         "Nominal pipe size (NPS)",
-        "Schedule or pressure rating where reference is known"
+        "Schedule or pressure rating (with ASME B36.10 STD/40 and XS/80 equivalence)"
       ],
-      "method_config": "Runs use the pinned WeldPoint mapping skill in <a href=\"https://opencode.ai/\">OpenCode</a>, with hosted models routed through <a href=\"https://openrouter.ai/\">OpenRouter</a> and local runs using the same contract.",
-      "method_cost": "Settled billed spend, including retries, divided by attempted drawings times 1,000. Failures stay in the denominator; local Wh/drawing is reported separately.",
+      "method_config": "Runs use frozen <a href=\"https://github.com/ProcessQualitySolutions/maploupe\">MapLoupe v1.0</a> in <a href=\"https://opencode.ai/\">OpenCode</a> (240s per-drawing cap, 100% trace-audited), with hosted models routed through <a href=\"https://openrouter.ai/\">OpenRouter</a>.",
+      "method_cost": "Net billed OpenRouter spend (including cache discounts, retries, and timeouts) divided by all 60 attempted drawings times 1,000. Timed-out or failed drawings remain in the denominator.",
       "local_title": "Local hardware",
       "local_body": "Local models run in OpenCode on the same contract, reporting Wh/drawing, median seconds/drawing, hardware, and electricity rate separately.",
       "generator_href": "/generators/spoollab/",
@@ -41,12 +39,12 @@
       "primary_metric_label": "Full-record F1",
       "summary": "Single-turn VLM baseline: one API call with raster isometric, supplied BOM, and strict JSON schema — no tool loop or retries.",
       "chips": ["Raster isometric + BOM", "Single API call", "No tool loop"],
-      "inputs": "Same sealed synthetic raster isometrics and BOMs as WeldBench-Agents, sent in one stateless prompt with enforced JSON output.",
+      "inputs": "Same sealed synthetic raster isometrics and BOMs as WeldBench-MapLoupe, sent in one stateless prompt with enforced JSON output.",
       "scored_fields": [
         "Full-record F1 (location, joint type, NPS, schedule/rating)",
         "JSON validity, schema validity, and truncation rate",
         "Median and p90 latency per drawing",
-        "Accuracy and cost delta versus WeldBench-Agents"
+        "Accuracy and cost delta versus WeldBench-MapLoupe"
       ],
       "method_config": "One stateless request per drawing with pinned prompt and schema. No retries, code execution, or self-critique loops.",
       "method_cost": "Settled billed spend divided by attempted drawings times 1,000. Malformed or timed-out outputs stay in the denominator.",
