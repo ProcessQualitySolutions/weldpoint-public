@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Single-turn VLM baseline: one API call with raster isometric, supplied BOM, and strict JSON schema — no tool loop or retries.">
+<meta name="description" content="Single-pass vision test: send one isometric drawing to an AI model and get back all welds in one shot, with no crop tools or retries.">
 <link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg">
 <title>WeldBench-OneShot | WeldPoint Benchmarks</title>
 <style>:root{color-scheme:light;--ink:#172135;--muted:#516075;--line:#e2e6ef;--paper:#fff;--canvas:#f6f7fa;--blue:#255cd0;--wine:#8d2053}
@@ -9,13 +9,13 @@
 .hero{padding:28px 0 26px}.eyebrow,.smallcaps{font-weight:700;font-size:.72rem;letter-spacing:.12em;color:var(--wine);text-transform:uppercase}.eyebrow a{text-decoration:none}.eyebrow a:hover{text-decoration:underline}
 .hero h1{font-feature-settings:"kern";font:700 clamp(2.1rem,4.1vw,3.4rem)/1.05 Georgia,serif;letter-spacing:-.045em;margin:10px 0 12px}.hero p{margin:0;color:var(--muted);font-size:1rem;max-width:68ch}.hero p strong{color:var(--ink);font-weight:700}
 .meta-line{margin-top:12px!important;font-size:.78rem!important;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)!important}
-.panels{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panels{display:flex;flex-direction:column;gap:20px}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px 24px;min-width:0}.card h2,.local h2{font:700 1.4rem/1.18 Georgia,serif;letter-spacing:-.03em;margin:6px 0 8px}.card p{margin:0;color:var(--muted);font-size:.92rem}
 .card ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem}.card li{margin:6px 0}.card a.inline-link{display:inline-block;margin-top:14px;color:var(--blue);font-weight:700;font-size:.88rem;text-decoration:none}.card a.inline-link:hover{text-decoration:underline;text-underline-offset:3px}
 .key{display:flex;gap:8px;align-items:center;margin:10px 0 0;color:var(--muted);font-size:12px}.dash{width:22px;border-top:2px dotted #536174}
 .plot{margin-top:10px;display:block}.plot svg{width:100%;height:auto;display:block;overflow:visible;color:#4e5c71}.plot text{font:12px Arial;fill:#536174}.plot text.point{font-weight:700;fill:#22334d;stroke:white;stroke-linejoin:round;stroke-width:3px;paint-order:stroke fill}.plot text.axis{font-size:10px;font-weight:700;letter-spacing:1px}
 .headflex{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sort{margin-top:4px;border:1px solid #d4dbe8;border-radius:6px;padding:5px 8px;color:#384960;font:600 11px Arial;background:white}
-table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:28%}th:nth-child(2){width:34%}th:nth-child(3){width:38%;padding-left:12px}td{font-size:12.5px;padding:12px 0;border-bottom:1px solid #edf0f5}td:last-child{padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:6px;align-items:center;justify-content:flex-end}.measure b{font-size:12px;min-width:44px;text-align:right}.track{display:block;min-width:20px;flex:1;height:6px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
+table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:28%}th:nth-child(2){width:30%}th:nth-child(3){width:30%;padding-left:16px}th:nth-child(4){width:12%;text-align:right;padding-left:12px}td{font-size:13px;padding:12px 0;border-bottom:1px solid #edf0f5}td:nth-child(3){padding-left:16px}td:last-child{text-align:right;padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:8px;align-items:center;justify-content:flex-end}.measure b{font-size:12.5px;min-width:52px;text-align:right}.track{display:block;min-width:20px;flex:1;height:7px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
 .under{margin-top:14px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
 .runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:12px!important;font-size:.82rem!important}.runline a{color:var(--blue);font-weight:700;text-decoration:none}.runline a:hover{text-decoration:underline}
 .local{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin-top:18px;padding:20px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}.local h2{font-size:1.25rem;margin:4px 0 6px}.local p{margin:0;color:var(--muted);font-size:.9rem;max-width:68ch}.status-tag{font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
@@ -26,35 +26,34 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid 
 <link rel="stylesheet" href="/assets/navigation.css"></head>
 <body>
 <header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/" aria-current="location">Benchmarks</a><a href="/generators/">Generators</a></nav></div></header>
-<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#spec">Track specification</a></li><li><a href="#local">Local inference</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#spec">Overview</a></li><li><a href="#local">Local inference</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
 <main class="wrap" id="top">
-<nav class="track-switcher" aria-label="Benchmark tracks"><a href="/benchmarks/weldbench-maploupe/">WeldBench-MapLoupe</a><a href="/benchmarks/weldbench-oneshot/" aria-current="page">WeldBench-OneShot</a><a href="/benchmarks/weldbench-grounding/">WeldBench-Grounding</a><a href="/benchmarks/mtr-extract/">MTR-Extract</a><a href="/benchmarks/wps-extract/">WPS-Extract</a><a href="/benchmarks/rt-extract/">RT-Extract</a><a href="/benchmarks/pwht-extract/">PWHT-Extract</a><a href="/benchmarks/cal-extract/">Cal-Extract</a></nav>
 <section class="hero">
-<div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / Piping Isometrics / Track 02</div>
+<div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / Piping Isometrics</div>
 <h1>WeldBench-OneShot</h1>
-<p>Single-turn VLM baseline: one API call with raster isometric, supplied BOM, and strict JSON schema — no tool loop or retries.</p>
-<p class="meta-line">Planned · Raster isometric + BOM · Single API call · No tool loop</p>
+<p>Single-pass vision test: send one isometric drawing to an AI model and get back all welds in one shot, with no crop tools or retries.</p>
+<p class="meta-line">Planned · Single API call · No crop tools · Planned</p>
 </section>
 <section class="banner-planned" id="spec">
 <div class="smallcaps">Status · Planned</div>
-<h2>Awaiting first reviewed run</h2>
-<p>Reports <strong>Full-record F1</strong>, settled USD / 1,000 drawings, latency, and local Wh per item on sealed <code>weldpoint-hidden</code> holdouts after blind review.</p>
+<h2>Coming soon</h2>
+<p>Will report <strong>Full-record F1</strong>, real API cost per 1,000 drawings, speed, and local power use on private synthetic test files.</p>
 </section>
 <div class="spec-grid">
 <section class="card">
 <div class="smallcaps">01 / Inputs</div>
 <h2>Model inputs</h2>
-<p>Same sealed synthetic raster isometrics and BOMs as WeldBench-MapLoupe, sent in one stateless prompt with enforced JSON output.</p>
+<p>The same synthetic piping isometrics used in WeldBench-MapLoupe, sent in one prompt with a fixed JSON output format.</p>
 <a class="inline-link" href="/generators/spoollab/">SpoolLab →</a>
 </section>
 <section class="card">
 <div class="smallcaps">02 / Scoring</div>
 <h2>Scored fields</h2>
-<ul><li>Full-record F1 (location, joint type, NPS, schedule/rating)</li><li>JSON validity, schema validity, and truncation rate</li><li>Median and p90 latency per drawing</li><li>Accuracy and cost delta versus WeldBench-MapLoupe</li></ul>
+<ul><li>Full weld accuracy (location, weld type, pipe size, and schedule or rating)</li><li>Valid output rate and cut-off rate</li><li>Speed per drawing</li><li>Accuracy and cost compared against multi-step agents</li></ul>
 </section>
 </div>
-<section class="local" id="local"><div><div class="smallcaps">Local &amp; specialist models</div><h2>Local single-pass VLMs</h2><p>Measures whether small local VLMs can rival agent loops in one forward pass, reporting seconds/drawing and Wh/drawing.</p></div><span class="status-tag">Not yet benchmarked</span></section>
-<footer id="methods"><div><h3>Configuration</h3><p>One stateless request per drawing with pinned prompt and schema. No retries, code execution, or self-critique loops.</p></div><div><h3>Cost accounting</h3><p>Settled billed spend divided by attempted drawings times 1,000. Malformed or timed-out outputs stay in the denominator.</p></div></footer>
+<section class="local" id="local"><div><div class="smallcaps">Local &amp; specialist models</div><h2>Local single-pass models</h2><p>Tests whether small local vision models can match multi-step agents in a single fast pass, reporting speed and power use.</p></div><span class="status-tag">Not yet benchmarked</span></section>
+<footer id="methods"><div><h3>Configuration</h3><p>One request per drawing with a fixed prompt and output format. No retries, scripts, or follow-up passes.</p></div><div><h3>Cost accounting</h3><p>Real billed API spend per 1,000 drawings. Timed-out or malformed responses stay in the average.</p></div></footer>
 </main>
 <script defer src="/assets/section-index.js"></script>
 </body></html>

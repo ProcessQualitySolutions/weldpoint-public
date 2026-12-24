@@ -16,13 +16,13 @@ TRACK_CSS = """
 .hero{padding:28px 0 26px}.eyebrow,.smallcaps{font-weight:700;font-size:.72rem;letter-spacing:.12em;color:var(--wine);text-transform:uppercase}.eyebrow a{text-decoration:none}.eyebrow a:hover{text-decoration:underline}
 .hero h1{font-feature-settings:"kern";font:700 clamp(2.1rem,4.1vw,3.4rem)/1.05 Georgia,serif;letter-spacing:-.045em;margin:10px 0 12px}.hero p{margin:0;color:var(--muted);font-size:1rem;max-width:68ch}.hero p strong{color:var(--ink);font-weight:700}
 .meta-line{margin-top:12px!important;font-size:.78rem!important;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)!important}
-.panels{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panels{display:flex;flex-direction:column;gap:20px}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px 24px;min-width:0}.card h2,.local h2{font:700 1.4rem/1.18 Georgia,serif;letter-spacing:-.03em;margin:6px 0 8px}.card p{margin:0;color:var(--muted);font-size:.92rem}
 .card ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem}.card li{margin:6px 0}.card a.inline-link{display:inline-block;margin-top:14px;color:var(--blue);font-weight:700;font-size:.88rem;text-decoration:none}.card a.inline-link:hover{text-decoration:underline;text-underline-offset:3px}
 .key{display:flex;gap:8px;align-items:center;margin:10px 0 0;color:var(--muted);font-size:12px}.dash{width:22px;border-top:2px dotted #536174}
 .plot{margin-top:10px;display:block}.plot svg{width:100%;height:auto;display:block;overflow:visible;color:#4e5c71}.plot text{font:12px Arial;fill:#536174}.plot text.point{font-weight:700;fill:#22334d;stroke:white;stroke-linejoin:round;stroke-width:3px;paint-order:stroke fill}.plot text.axis{font-size:10px;font-weight:700;letter-spacing:1px}
 .headflex{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sort{margin-top:4px;border:1px solid #d4dbe8;border-radius:6px;padding:5px 8px;color:#384960;font:600 11px Arial;background:white}
-table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:28%}th:nth-child(2){width:34%}th:nth-child(3){width:38%;padding-left:12px}td{font-size:12.5px;padding:12px 0;border-bottom:1px solid #edf0f5}td:last-child{padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:6px;align-items:center;justify-content:flex-end}.measure b{font-size:12px;min-width:44px;text-align:right}.track{display:block;min-width:20px;flex:1;height:6px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
+table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:28%}th:nth-child(2){width:30%}th:nth-child(3){width:30%;padding-left:16px}th:nth-child(4){width:12%;text-align:right;padding-left:12px}td{font-size:13px;padding:12px 0;border-bottom:1px solid #edf0f5}td:nth-child(3){padding-left:16px}td:last-child{text-align:right;padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:8px;align-items:center;justify-content:flex-end}.measure b{font-size:12.5px;min-width:52px;text-align:right}.track{display:block;min-width:20px;flex:1;height:7px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
 .under{margin-top:14px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
 .runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:12px!important;font-size:.82rem!important}.runline a{color:var(--blue);font-weight:700;text-decoration:none}.runline a:hover{text-decoration:underline}
 .local{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin-top:18px;padding:20px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}.local h2{font-size:1.25rem;margin:4px 0 6px}.local p{margin:0;color:var(--muted);font-size:.9rem;max-width:68ch}.status-tag{font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
@@ -52,17 +52,8 @@ def site_header(active="benchmarks"):
     )
 
 
-def track_switcher(current_slug):
-    items = []
-    for t in TRACKS:
-        href = f"/benchmarks/{t['slug']}/"
-        attr = ' aria-current="page"' if t["slug"] == current_slug else ""
-        items.append(f'<a href="{href}"{attr}>{escape(t["short_title"])}</a>')
-    return f'<nav class="track-switcher" aria-label="Benchmark tracks">{"".join(items)}</nav>'
-
-
 def build_scatter_svg(rows, unit, metric_label, is_illustrative):
-    L, T, W, H = 51, 21, 585, 250
+    L, T, W, H = 56, 22, 870, 276
     cmax = max(20, 20 * math.ceil(max(r[2] for r in rows) / 20))
     fmin = max(0, min(95, 5 * math.floor(min(r[1] for r in rows) / 5)))
     px = lambda c: L + W * c / cmax
@@ -71,10 +62,14 @@ def build_scatter_svg(rows, unit, metric_label, is_illustrative):
     ytick = 5 if 100 - fmin <= 40 else 10
     for f in range(fmin, 101, ytick):
         y = py(f)
-        s.append(f'<path d="M{L} {y}h{W}" stroke="#e2e5eb" stroke-dasharray="2 4"/><text x="39" y="{y+4}" text-anchor="end">{f}%</text>')
-    for c in range(0, cmax + 1, max(1, cmax // 5)):
+        s.append(f'<path d="M{L} {y}h{W}" stroke="#e2e5eb" stroke-dasharray="2 4"/><text x="44" y="{y+4}" text-anchor="end">{f}%</text>')
+    step_c = max(1, int(round(cmax / 6 / 10) * 10) or max(1, cmax // 5))
+    c_ticks = list(range(0, cmax + 1, step_c))
+    if c_ticks[-1] != cmax:
+        c_ticks.append(cmax)
+    for c in c_ticks:
         x = px(c)
-        s.append(f'<path d="M{x} {T}v{H}" stroke="#eceef2"/><text x="{x}" y="{T+H+23}" text-anchor="middle">${c}</text>')
+        s.append(f'<path d="M{x} {T}v{H}" stroke="#eceef2"/><text x="{x}" y="{T+H+22}" text-anchor="middle">${c}</text>')
     s.append(f'<path d="M{L} {T}v{H}h{W}" fill="none" stroke="#bdc4cf"/>')
     front = []
     for row in sorted(rows, key=lambda r: (r[2], -r[1])):
@@ -82,38 +77,37 @@ def build_scatter_svg(rows, unit, metric_label, is_illustrative):
             front.append(row)
     s.append(
         f'<polyline points="{" ".join(f"{px(c):.1f},{py(f):.1f}" for _, f, c, _, _ in front)}" '
-        'fill="none" stroke="#536174" stroke-width="1.35" stroke-dasharray="4 5"/>'
+        'fill="none" stroke="#536174" stroke-width="1.4" stroke-dasharray="4 5"/>'
     )
     # Place scatter point labels with simple vertical collision avoidance.
     placed_labels = []
-    for i, (name, f, c, color, med_s) in enumerate(sorted(rows, key=lambda r: -r[1])):
+    for _i, (name, f, c, color, med_s) in enumerate(sorted(rows, key=lambda r: -r[1])):
         n = escape(name)
         x, y = px(c), py(f)
-        anchor = "end" if c > 0.72 * cmax else "start"
+        anchor = "end" if c > 0.78 * cmax else "start"
         tx = x + (-12 if anchor == "end" else 12)
         ty = y + 4
-        # Nudge vertically if too close to a previously placed label on the same side
-        for _ in range(6):
-            conflict = any(abs(ty - py_prev) < 15 and abs(tx - px_prev) < 140 for px_prev, py_prev in placed_labels)
+        for _ in range(8):
+            conflict = any(abs(ty - py_prev) < 16 and abs(tx - px_prev) < 145 for px_prev, py_prev in placed_labels)
             if not conflict:
                 break
-            ty += 16 if ty <= T + H - 24 else -16
+            ty += 16 if ty <= T + H - 22 else -16
         placed_labels.append((tx, ty))
         speed_txt = f", {med_s:.0f}s median" if med_s is not None else ""
         s.append(
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="13" fill="{color}" fill-opacity=".12"/>'
-            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="{color}" stroke="white" stroke-width="2">'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6.5" fill="{color}" stroke="white" stroke-width="2">'
             f'<title>{n}: {f:.1f}% {escape(metric_label)}, ${c:.2f} per 1,000 attempted {escape(unit)}{speed_txt}</title></circle>'
             f'<text class="point" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{n}</text>'
         )
-    s.append(f'<text x="343" y="322" text-anchor="middle" class="axis">HOSTED API SPEND · USD / 1,000 {escape(unit.upper())}</text>')
+    s.append(f'<text x="{L + W / 2:.0f}" y="{T + H + 46}" text-anchor="middle" class="axis">CLOUD API SPEND · USD / 1,000 {escape(unit.upper())}</text>')
     prefix = "Illustrative " if is_illustrative else ""
     desc_prefix = "Five fictional models. " if is_illustrative else ""
     svg = (
-        f'<svg viewBox="0 0 665 334" role="img" aria-labelledby="plot-title plot-desc">'
-        f'<title id="plot-title">{prefix}{escape(metric_label)} versus hosted spend</title>'
+        f'<svg viewBox="0 0 960 356" role="img" aria-labelledby="plot-title plot-desc">'
+        f'<title id="plot-title">{prefix}{escape(metric_label)} versus API spend</title>'
         f'<desc id="plot-desc">{desc_prefix}Higher {escape(metric_label)} and lower spending is better. '
-        f'The dotted line connects the best trade-offs. Exact values follow in the comparison table.</desc>'
+        f'The dotted line connects the best trade-offs. Exact values follow in the comparison table below.</desc>'
         f'{"".join(s)}</svg>'
     )
     return svg, cmax
@@ -216,16 +210,15 @@ document.querySelector('#sort').addEventListener('change',update);update();
 {site_header("benchmarks")}
 <nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#compare">Quality and cost</a></li><li><a href="#local">Local inference</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
 <main class="wrap" id="top">
-{track_switcher(track["slug"])}
 <section class="hero">
-<div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / {escape(track['suite_label'])} / {escape(track['track_number'])}</div>
+<div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / {escape(track['suite_label'])}</div>
 <h1>{escape(track['title'])}</h1>
 <p>{escape(track['summary'])}{status_note}</p>
 <p class="meta-line">{meta_line}</p>
 </section>
 <div class="panels" id="compare">
-<section class="card"><div class="smallcaps">01 / Trade-off</div><h2>Quality vs. cost</h2><p>{escape(metric_label)} on the vertical axis. Higher and farther left is better.</p><div class="key"><span class="dash"></span>{pareto_label}</div><div class="plot">{svg}</div></section>
-<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Comparison</div><h2>Scores, spend, and speed</h2></div><select id="sort" class="sort" aria-label="Sort hosted models"><option value="f">Sort: quality</option><option value="c">Sort: cost</option><option value="t">Sort: speed</option></select></div><p>{escape(metric_label)}, hosted spend per 1,000 {escape(unit)}, and median seconds per item.</p><table aria-label="{table_aria}"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th><th>Time ↓</th></tr></thead><tbody id="list"></tbody></table><p class="under"><strong>Scored attributes:</strong> location, joint type, nominal size, and schedule or rating where known.</p><p class="runline"><b>{runline_prefix}:</b> {runline_text}{example_run_note}</p></section>
+<section class="card"><div class="smallcaps">01 / Chart</div><h2>Quality vs. cost</h2><p>{escape(metric_label)} on the vertical axis. Higher and farther left is better.</p><div class="key"><span class="dash"></span>{pareto_label}</div><div class="plot">{svg}</div></section>
+<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Results table</div><h2>Scores, cost, and speed</h2></div><select id="sort" class="sort" aria-label="Sort models"><option value="f">Sort: quality</option><option value="c">Sort: cost</option><option value="t">Sort: speed</option></select></div><p>{escape(metric_label)}, cloud API spend per 1,000 {escape(unit)}, and typical seconds per drawing.</p><table aria-label="{table_aria}"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th><th>Time ↓</th></tr></thead><tbody id="list"></tbody></table><p class="under"><strong>Scored fields:</strong> weld location, weld type, pipe size, and schedule or rating.</p><p class="runline"><b>{runline_prefix}:</b> {runline_text}{example_run_note}</p></section>
 </div>
 <section class="local" id="local"><div><div class="smallcaps">Local inference</div><h2>{escape(track['local_title'])}</h2><p>{escape(track['local_body'])}</p></div><span class="status-tag">Not yet benchmarked</span></section>
 <footer id="methods"><div><h3>Configuration</h3><p>{track['method_config']}</p></div><div><h3>Cost accounting</h3><p>{track['method_cost']}</p><p style="margin-top:8px">Synthetic source: <a href="{escape(track['generator_href'])}">{escape(track['generator_label'])}</a></p></div></footer>
@@ -249,19 +242,18 @@ def render_planned_track(track):
 <link rel="stylesheet" href="/assets/navigation.css"></head>
 <body>
 {site_header("benchmarks")}
-<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#spec">Track specification</a></li><li><a href="#local">Local inference</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#spec">Overview</a></li><li><a href="#local">Local inference</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
 <main class="wrap" id="top">
-{track_switcher(track["slug"])}
 <section class="hero">
-<div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / {escape(track['suite_label'])} / {escape(track['track_number'])}</div>
+<div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / {escape(track['suite_label'])}</div>
 <h1>{escape(track['title'])}</h1>
 <p>{escape(track['summary'])}</p>
 <p class="meta-line">{meta_line}</p>
 </section>
 <section class="banner-planned" id="spec">
 <div class="smallcaps">Status · Planned</div>
-<h2>Awaiting first reviewed run</h2>
-<p>Reports <strong>{escape(track['primary_metric_label'])}</strong>, settled USD / 1,000 {escape(track['unit'])}, latency, and local Wh per item on sealed <code>weldpoint-hidden</code> holdouts after blind review.</p>
+<h2>Coming soon</h2>
+<p>Will report <strong>{escape(track['primary_metric_label'])}</strong>, real API cost per 1,000 {escape(track['unit'])}, speed, and local power use on private synthetic test files.</p>
 </section>
 <div class="spec-grid">
 <section class="card">
@@ -351,6 +343,16 @@ def main():
          '<script>location.replace("/benchmarks/weldbench-maploupe/" + location.hash);</script>'),
         (ROOT / "dist/benchmarks/weldbench-agents/index.html", "WeldBench-Agents renamed to WeldBench-MapLoupe", "/benchmarks/weldbench-maploupe/",
          '<script>location.replace("/benchmarks/weldbench-maploupe/" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/mtr-extract/index.html", "MTR-Extract renamed to QVDBench-MTR", "/benchmarks/qvdbench-mtr/",
+         '<script>location.replace("/benchmarks/qvdbench-mtr/" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/wps-extract/index.html", "WPS-Extract renamed to QVDBench-WPS", "/benchmarks/qvdbench-wps/",
+         '<script>location.replace("/benchmarks/qvdbench-wps/" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/rt-extract/index.html", "RT-Extract renamed to QVDBench-RT", "/benchmarks/qvdbench-rt/",
+         '<script>location.replace("/benchmarks/qvdbench-rt/" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/pwht-extract/index.html", "PWHT-Extract renamed to QVDBench-PWHT", "/benchmarks/qvdbench-pwht/",
+         '<script>location.replace("/benchmarks/qvdbench-pwht/" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/cal-extract/index.html", "Cal-Extract renamed to QVDBench-Cal", "/benchmarks/qvdbench-cal/",
+         '<script>location.replace("/benchmarks/qvdbench-cal/" + location.hash);</script>'),
         (ROOT / "dist/spoollab/index.html", "SpoolLab moved to Generators", "/generators/spoollab/",
          '<script>location.replace("/generators/spoollab/" + location.hash);</script>'),
         (ROOT / "dist/renderer/index.html", "pcf2iso Renderer moved to Generators", "/generators/pcf2iso/",

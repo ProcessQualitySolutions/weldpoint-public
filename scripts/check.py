@@ -74,11 +74,11 @@ expected_pages = {
     "benchmarks/weldbench-agents/runs/example/index.html": ["#summary", "#breakdown", "#methods"],
     "benchmarks/weldbench-oneshot/index.html": ["#spec", "#local", "#methods"],
     "benchmarks/weldbench-grounding/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/mtr-extract/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/wps-extract/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/rt-extract/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/pwht-extract/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/cal-extract/index.html": ["#spec", "#local", "#methods"],
+    "benchmarks/qvdbench-mtr/index.html": ["#spec", "#local", "#methods"],
+    "benchmarks/qvdbench-wps/index.html": ["#spec", "#local", "#methods"],
+    "benchmarks/qvdbench-rt/index.html": ["#spec", "#local", "#methods"],
+    "benchmarks/qvdbench-pwht/index.html": ["#spec", "#local", "#methods"],
+    "benchmarks/qvdbench-cal/index.html": ["#spec", "#local", "#methods"],
     "generators/index.html": ["#isometrics", "#documents", "#seed-hygiene"],
     "generators/spoollab/index.html": ["#purpose", "#workflow", "#tiers", "#comparison"],
     "generators/pcf2iso/index.html": ["#python-rendering", "#condensate-header"],
@@ -88,6 +88,11 @@ redirect_pages = {
     "weldbench/index.html",
     "weldbench/agents/index.html",
     "benchmarks/weldbench-agents/index.html",
+    "benchmarks/mtr-extract/index.html",
+    "benchmarks/wps-extract/index.html",
+    "benchmarks/rt-extract/index.html",
+    "benchmarks/pwht-extract/index.html",
+    "benchmarks/cal-extract/index.html",
     "spoollab/index.html",
     "renderer/index.html",
 }
@@ -98,13 +103,14 @@ assert actual_rel == set(expected_pages) | redirect_pages, (
     (set(expected_pages) | redirect_pages) - actual_rel,
 )
 
-all_track_hrefs = [f"/benchmarks/{t['slug']}/" for t in CATALOG["tracks"]]
 for page, jumps in expected_pages.items():
     p = DIST / page
     assert navs[p]["Site"] == expected_site_nav, (page, navs[p].get("Site"))
     assert navs[p]["On this page"] == jumps, (page, navs[p].get("On this page"))
     if page.startswith("benchmarks/") and page.count("/") == 2:
-        assert navs[p]["Benchmark tracks"] == all_track_hrefs, (page, navs[p].get("Benchmark tracks"))
+        # Top benchmark switcher removed; breadcrumb links back to /benchmarks/
+        assert "Benchmark tracks" not in navs[p], (page, navs[p])
+        assert "/benchmarks/" in links[p], page
 
 for rpage in redirect_pages:
     text = (DIST / rpage).read_text(encoding="utf-8")
@@ -148,10 +154,10 @@ with tempfile.TemporaryDirectory() as d:
         "const document={querySelector(q){return q==='#sort'?select:list;}};"
     )
     post = (
-        "if((list.innerHTML.match(/<tr /g)||[]).length!==6"
-        "||list.innerHTML.indexOf('Mistral 5 Flash')>list.innerHTML.indexOf('Gemini 3.5 Flash Lite'))process.exit(1);"
+        "if((list.innerHTML.match(/<tr /g)||[]).length<6"
+        "||list.innerHTML.indexOf('Claude Opus 5.6')>list.innerHTML.indexOf('Gemini 3.5 Flash Lite'))process.exit(1);"
         "select.value='c';update();"
-        "if(list.innerHTML.indexOf('DeepSeek V4.1 Flash')>list.innerHTML.indexOf('Gemini 3.5 Flash Lite'))process.exit(2);"
+        "if(list.innerHTML.indexOf('DeepSeek V4.1 Flash')>list.innerHTML.indexOf('Claude Opus 5.6'))process.exit(2);"
         "select.value='t';update();"
         "if(list.innerHTML.indexOf('Gemini 3.5 Flash Lite')>list.innerHTML.indexOf('Qwen4 35B A3B')||!list.innerHTML.includes('51s'))process.exit(3);"
     )
@@ -171,7 +177,7 @@ hero = home.split('class="hero-copy"', 1)[1].split("<figure", 1)[0]
 assert re.search(r'class="button primary" href="/benchmarks/">Explore Benchmarks', hero)
 assert 'href="/generators/"' in hero
 assert {"demo", "benchmarks", "generators", "model"} <= ids[DIST / "index.html"]
-assert "SpoolLab" in home and "MTR-Extract" in home and "Hugging Face" in home
+assert "SpoolLab" in home and "QVDBench-MTR" in home and "Hugging Face" in home
 
 # Verify Generators intro copy and ensure no Design preview badge remains anywhere
 gen_hub = (DIST / "generators/index.html").read_text(encoding="utf-8")

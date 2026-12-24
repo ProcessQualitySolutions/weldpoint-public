@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Reading Post-Weld Heat Treatment (PWHT) reports: soak temperature, hold duration, ramp rates, equipment calibration, and treated weld numbers.">
+<link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg">
+<title>QVDBench-PWHT | WeldPoint Benchmarks</title>
+<style>:root{color-scheme:light;--ink:#172135;--muted:#516075;--line:#e2e6ef;--paper:#fff;--canvas:#f6f7fa;--blue:#255cd0;--wine:#8d2053}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.58 Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}header{background:#fff;border-bottom:1px solid var(--line)}
+.nav,.wrap{max-width:1240px;margin:0 auto;padding:0 40px}.nav{display:flex;align-items:center;gap:20px;justify-content:space-between}.nav a{text-decoration:none}.nav a:hover,footer a:hover{text-decoration:underline;text-underline-offset:3px}
+.hero{padding:28px 0 26px}.eyebrow,.smallcaps{font-weight:700;font-size:.72rem;letter-spacing:.12em;color:var(--wine);text-transform:uppercase}.eyebrow a{text-decoration:none}.eyebrow a:hover{text-decoration:underline}
+.hero h1{font-feature-settings:"kern";font:700 clamp(2.1rem,4.1vw,3.4rem)/1.05 Georgia,serif;letter-spacing:-.045em;margin:10px 0 12px}.hero p{margin:0;color:var(--muted);font-size:1rem;max-width:68ch}.hero p strong{color:var(--ink);font-weight:700}
+.meta-line{margin-top:12px!important;font-size:.78rem!important;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)!important}
+.panels{display:flex;flex-direction:column;gap:20px}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px 24px;min-width:0}.card h2,.local h2{font:700 1.4rem/1.18 Georgia,serif;letter-spacing:-.03em;margin:6px 0 8px}.card p{margin:0;color:var(--muted);font-size:.92rem}
+.card ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem}.card li{margin:6px 0}.card a.inline-link{display:inline-block;margin-top:14px;color:var(--blue);font-weight:700;font-size:.88rem;text-decoration:none}.card a.inline-link:hover{text-decoration:underline;text-underline-offset:3px}
+.key{display:flex;gap:8px;align-items:center;margin:10px 0 0;color:var(--muted);font-size:12px}.dash{width:22px;border-top:2px dotted #536174}
+.plot{margin-top:10px;display:block}.plot svg{width:100%;height:auto;display:block;overflow:visible;color:#4e5c71}.plot text{font:12px Arial;fill:#536174}.plot text.point{font-weight:700;fill:#22334d;stroke:white;stroke-linejoin:round;stroke-width:3px;paint-order:stroke fill}.plot text.axis{font-size:10px;font-weight:700;letter-spacing:1px}
+.headflex{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sort{margin-top:4px;border:1px solid #d4dbe8;border-radius:6px;padding:5px 8px;color:#384960;font:600 11px Arial;background:white}
+table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:28%}th:nth-child(2){width:30%}th:nth-child(3){width:30%;padding-left:16px}th:nth-child(4){width:12%;text-align:right;padding-left:12px}td{font-size:13px;padding:12px 0;border-bottom:1px solid #edf0f5}td:nth-child(3){padding-left:16px}td:last-child{text-align:right;padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:8px;align-items:center;justify-content:flex-end}.measure b{font-size:12.5px;min-width:52px;text-align:right}.track{display:block;min-width:20px;flex:1;height:7px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
+.under{margin-top:14px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
+.runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:12px!important;font-size:.82rem!important}.runline a{color:var(--blue);font-weight:700;text-decoration:none}.runline a:hover{text-decoration:underline}
+.local{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin-top:18px;padding:20px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}.local h2{font-size:1.25rem;margin:4px 0 6px}.local p{margin:0;color:var(--muted);font-size:.9rem;max-width:68ch}.status-tag{font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.banner-planned{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:20px 24px;margin-bottom:18px}.banner-planned h2{font:700 1.3rem/1.2 Georgia,serif;letter-spacing:-.025em;margin:6px 0 6px}.banner-planned p{margin:0;color:var(--muted);font-size:.92rem;max-width:72ch}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid var(--line);margin-top:26px;padding:20px 0 32px;color:var(--muted);font-size:.84rem}footer h3{margin:0 0 6px;color:var(--ink);font-size:.86rem}footer p{margin:0}footer a{font-weight:700;color:var(--blue);text-decoration:none}
+@media (max-width:850px){.panels,.spec-grid{grid-template-columns:1fr}.nav,.wrap{padding:0 22px}}
+@media (max-width:560px){.nav,.wrap{padding:0 16px}.hero{padding:20px 0 18px}.hero p{font-size:.94rem}.card{padding:18px 16px}.local{grid-template-columns:1fr;gap:8px;padding:16px}footer{grid-template-columns:1fr;gap:16px}.plot text{font-size:15px}.plot text.axis{font-size:12px}}</style>
+<link rel="stylesheet" href="/assets/navigation.css"></head>
+<body>
+<header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/" aria-current="location">Benchmarks</a><a href="/generators/">Generators</a></nav></div></header>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#spec">Overview</a></li><li><a href="#local">Local inference</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
+<main class="wrap" id="top">
+<section class="hero">
+<div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / Quality Verification Documents</div>
+<h1>QVDBench-PWHT</h1>
+<p>Reading Post-Weld Heat Treatment (PWHT) reports: soak temperature, hold duration, ramp rates, equipment calibration, and treated weld numbers.</p>
+<p class="meta-line">Planned · Synthetic PWHT + charts · Heat-treat logs · Planned</p>
+</section>
+<section class="banner-planned" id="spec">
+<div class="smallcaps">Status · Planned</div>
+<h2>Coming soon</h2>
+<p>Will report <strong>Extraction F1</strong>, real API cost per 1,000 documents, speed, and local power use on private synthetic test files.</p>
+</section>
+<div class="spec-grid">
+<section class="card">
+<div class="smallcaps">01 / Inputs</div>
+<h2>Model inputs</h2>
+<p>Synthetic PWHT reports paired with generated temperature strip charts, equipment calibration tables, and weld lists.</p>
+<a class="inline-link" href="/generators/documents/#pwht">PWHT generator →</a>
+</section>
+<section class="card">
+<div class="smallcaps">02 / Scoring</div>
+<h2>Scored fields</h2>
+<ul><li>Report details, governing code, acceptance criteria, and covered weld numbers</li><li>Target soak temperature, hold duration, heating/cooling rates, and temperature curve</li><li>Equipment IDs, calibration status, technician, and inspector names</li></ul>
+</section>
+</div>
+<section class="local" id="local"><div><div class="smallcaps">Local &amp; specialist models</div><h2>Local PWHT models</h2><p>Tests small local vision models on combined heat-treat logs and temperature charts.</p></div><span class="status-tag">Not yet benchmarked</span></section>
+<footer id="methods"><div><h3>Configuration</h3><p>Multi-page document and chart reading into a standard PWHT JSON format on private synthetic test packets.</p></div><div><h3>Cost accounting</h3><p>Real billed API spend per 1,000 documents, including strip-chart images and failed reads.</p></div></footer>
+</main>
+<script defer src="/assets/section-index.js"></script>
+</body></html>

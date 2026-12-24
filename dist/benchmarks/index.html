@@ -1,35 +1,44 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Reproducible scorecards comparing AI accuracy, speed, cost, and local energy on piping weld mapping and QC document extraction.">
+<meta name="description" content="Side-by-side accuracy, cost, and speed results for AI models reading piping isometrics and quality verification documents.">
 <title>Benchmarks | WeldPoint</title><link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head>
-<body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/" aria-current="page">Benchmarks</a><a href="/generators/">Generators</a></nav></div></header><nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#weld-mapping">Weld mapping (3)</a></li><li><a href="#document-extraction">QC document extraction (5)</a></li><li><a href="#standards">Methodology</a></li></ul></div></nav>
+<body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/" aria-current="page">Benchmarks</a><a href="/generators/">Generators</a></nav></div></header><nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#weld-mapping">WeldBench</a></li><li><a href="#document-extraction">QVDBench</a></li><li><a href="#standards">How we test</a></li></ul></div></nav>
 <main class="wrap">
-<section class="renderer-intro"><p class="kicker">Eight tracks · Synthetic holdouts</p><h1>Benchmarks</h1><p>Reproducible scorecards for hosted APIs, agent workflows, and local specialist models — reporting accuracy, USD per 1,000 items, latency, and Wh per item.</p></section>
+<section class="renderer-intro"><p class="kicker">Benchmarks</p><h1>Benchmarks</h1><p>Independent accuracy, cost, and speed scores for AI models used on piping drawings and quality verification documents.</p></section>
+
 <section class="system" id="weld-mapping" aria-labelledby="weld-mapping-title">
-<p class="kicker">Suite 01 · Piping Isometrics</p>
+<p class="kicker">Piping Isometrics</p>
 <h2 id="weld-mapping-title">WeldBench</h2>
-<div class="cards track-cards">
-<article><p class="meta">Track 01 · Live (v1.0)</p><h3>WeldBench-MapLoupe</h3><p>Multi-step agent workflow using MapLoupe v1.0 in OpenCode across 60 sealed synthetic isometrics.</p><a href="/benchmarks/weldbench-maploupe/">View results →</a></article>
-<article><p class="meta">Track 02 · Planned</p><h3>WeldBench-OneShot</h3><p>Single API call with raster isometric, BOM, and JSON schema — no tool loops or retries.</p><a href="/benchmarks/weldbench-oneshot/">View spec →</a></article>
-<article><p class="meta">Track 03 · Planned</p><h3>WeldBench-Grounding</h3><p>Direct visual localization for point-grounding and compact local specialist models.</p><a href="/benchmarks/weldbench-grounding/">View spec →</a></article>
-</div></section>
+<p>Measures how accurately AI finds and labels welds on piping isometric drawings, from clean CAD PDFs to rough, tilted jobsite scans.</p>
+<ul class="link-list">
+<li><a href="/benchmarks/weldbench-maploupe/">WeldBench-MapLoupe</a> <span class="tag">Live v1.0</span> — <span class="desc">Multi-step AI agents inspecting drawings with crop-and-zoom tools (MapLoupe).</span></li>
+<li><a href="/benchmarks/weldbench-oneshot/">WeldBench-OneShot</a> <span class="tag muted">Planned</span> — <span class="desc">Single-pass reading: one API call per drawing with no crop tools or retries.</span></li>
+<li><a href="/benchmarks/weldbench-grounding/">WeldBench-Grounding</a> <span class="tag muted">Planned</span> — <span class="desc">Pinpointing weld locations directly for fast, small specialist models.</span></li>
+</ul>
+</section>
+
 <section class="system" id="document-extraction" aria-labelledby="doc-extract-title">
-<p class="kicker">Suite 02 · QC Documents</p>
-<h2 id="doc-extract-title">Document extraction</h2>
-<div class="cards track-cards two-col">
-<article><p class="meta">Track 04 · Planned</p><h3>MTR-Extract</h3><p>Mill Test Reports: heat numbers, material specs, chemistry tables, and mechanical properties.</p><a href="/benchmarks/mtr-extract/">View spec →</a></article>
-<article><p class="meta">Track 05 · Planned</p><h3>WPS-Extract</h3><p>Welding Procedure Specifications: ASME IX P/F/A-numbers, processes, filler classes, and qualified ranges.</p><a href="/benchmarks/wps-extract/">View spec →</a></article>
-<article><p class="meta">Track 06 · Planned</p><h3>RT-Extract</h3><p>Radiographic Testing Reports: technique metadata, weld-by-weld dispositions, and defect codes.</p><a href="/benchmarks/rt-extract/">View spec →</a></article>
-<article><p class="meta">Track 07 · Planned</p><h3>PWHT-Extract</h3><p>Post-Weld Heat Treatment packets: ramp/soak/cool parameters, thermocouple channels, and thermal charts.</p><a href="/benchmarks/pwht-extract/">View spec →</a></article>
-<article><p class="meta">Track 08 · Planned</p><h3>Cal-Extract</h3><p>Equipment Calibration Certificates: dates, term, asset tracking, make/model, serial, and range.</p><a href="/benchmarks/cal-extract/">View spec →</a></article>
-</div></section>
+<p class="kicker">Quality Verification Documents</p>
+<h2 id="doc-extract-title">QVDBench</h2>
+<p>Measures how accurately AI pulls structured data out of common construction quality records, informing <a href="https://qcdatabase.ai/" class="inline">qcdatabase.ai</a>.</p>
+<ul class="link-list">
+<li><a href="/benchmarks/qvdbench-mtr/">QVDBench-MTR</a> <span class="tag muted">Planned</span> — <span class="desc">Mill Test Reports: manufacturers, heat numbers, grades, and test results.</span></li>
+<li><a href="/benchmarks/qvdbench-wps/">QVDBench-WPS</a> <span class="tag muted">Planned</span> — <span class="desc">Welding Procedure Specifications: codes, base/filler metals, P/F numbers, and thermal limits.</span></li>
+<li><a href="/benchmarks/qvdbench-rt/">QVDBench-RT</a> <span class="tag muted">Planned</span> — <span class="desc">Radiographic Testing reports: NDE technique details and weld-by-weld pass/fail results.</span></li>
+<li><a href="/benchmarks/qvdbench-pwht/">QVDBench-PWHT</a> <span class="tag muted">Planned</span> — <span class="desc">Post-Weld Heat Treatment packets: soak temperatures, hold times, strip charts, and treated welds.</span></li>
+<li><a href="/benchmarks/qvdbench-cal/">QVDBench-Cal</a> <span class="tag muted">Planned</span> — <span class="desc">Equipment Calibration Certificates: cert numbers, dates, serial numbers, and calibrated ranges.</span></li>
+</ul>
+</section>
+
 <section class="system" id="standards" aria-labelledby="standards-title">
 <p class="kicker">Methodology</p>
-<h2 id="standards-title">Scoring standards</h2>
-<div class="cards">
-<article><h3>Sealed holdouts</h3><p>Private <code>holdout-*</code> seeds stay in <code>weldpoint-hidden</code>, disjoint from public practice and training sets. No client files are used.</p></article>
-<article><h3>Reconciled spend</h3><p>Hosted tracks report settled USD per 1,000 attempted items, including retries and failures, with median and p90 latency.</p></article>
-<article><h3>Local energy</h3><p>Local models report hardware, peak VRAM, seconds/item, and wall energy (Wh/item) separately from API pricing.</p></article>
-</div></section>
+<h2 id="standards-title">How we test</h2>
+<div class="prose">
+<p><strong>Synthetic test files only.</strong> Every drawing and quality record is generated from scratch with built-in answer keys. No real client files are ever used, and our test sets stay private and separate from public practice files so models cannot memorize the answers.</p>
+<p><strong>Real API cost and speed.</strong> Cloud model scores include every retry, timeout, and failed run, reported as real billed cost per 1,000 drawings or documents alongside typical time per item.</p>
+<p><strong>Local power use.</strong> When we test small open models on our own hardware, we report GPU hardware, speed, and electricity used per drawing separately from cloud API pricing.</p>
+</div>
+</section>
+
 <footer><b>WeldPoint</b><p>Synthetic test files with JSON ground truth.</p><a href="/generators/">Explore Generators →</a></footer>
 </main><script defer src="/assets/section-index.js"></script></body></html>

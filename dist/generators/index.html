@@ -2,33 +2,42 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Tools for creating synthetic project drawings and quality records with JSON ground truth.">
 <title>Generators | WeldPoint</title><link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head>
-<body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/">Benchmarks</a><a href="/generators/" aria-current="page">Generators</a></nav></div></header><nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#isometrics">Piping isometrics</a></li><li><a href="#documents">QC documents</a></li><li><a href="#seed-hygiene">Seed partitioning</a></li></ul></div></nav>
+<body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/">Benchmarks</a><a href="/generators/" aria-current="page">Generators</a></nav></div></header><nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#isometrics">Piping isometrics</a></li><li><a href="#documents">Quality records</a></li><li><a href="#seed-hygiene">How test files stay separate</a></li></ul></div></nav>
 <main class="wrap">
 <section class="renderer-intro"><p class="kicker">Synthetic data</p><h1>Generators</h1><p>Tools for creating synthetic project drawings and quality records.</p></section>
+
 <section class="system" id="isometrics" aria-labelledby="iso-title">
 <p class="kicker">Piping Isometrics</p>
-<h2 id="iso-title">Isometric generators</h2>
-<div class="cards track-cards two-col">
-<article><p class="meta">In development</p><h3>SpoolLab</h3><p>Seed-derived PCF spools, isometric sheets across four scan levels, BOMs, and affine-tracked weld truth.</p><a href="/generators/spoollab/">Explore SpoolLab →</a></article>
-<article><p class="meta">Open source · MIT</p><h3>pcf2iso</h3><p>Deterministic Python renderer for single-line isometric PDFs, BOMs, cut lists, and weld coordinates.</p><a href="/generators/pcf2iso/">See showcase →</a></article>
-</div></section>
+<h2 id="iso-title">Isometric tools</h2>
+<p>Create realistic piping spools, single-line isometric PDFs, bills of materials, cut lists, and exact weld locations without using proprietary project drawings.</p>
+<ul class="link-list">
+<li><a href="/generators/spoollab/">SpoolLab</a> <span class="tag">v0.1</span> — <span class="desc">Generates synthetic PCF piping spools, renders isometrics from clean PDFs to rough jobsite scans, and exports exact weld answer keys.</span></li>
+<li><a href="/generators/pcf2iso/">pcf2iso</a> <span class="tag">Open source</span> — <span class="desc">Python renderer that turns any PCF file into a single-line isometric PDF with BOM, cut list, and weld coordinates.</span></li>
+</ul>
+</section>
+
 <section class="system" id="documents" aria-labelledby="doc-gen-title">
-<p class="kicker">Quality Records</p>
+<p class="kicker">Quality Verification Documents</p>
 <h2 id="doc-gen-title">Document generators</h2>
-<div class="cards track-cards two-col">
-<article><p class="meta">v0.1</p><h3>MTR Generator</h3><p>Mill Test Reports across 4 mill layouts with ASTM/ASME chemistry, mechanical data, and L0–L3 scans.</p><a href="/generators/documents/#mtr">MTR details →</a></article>
-<article><p class="meta">v0.1</p><h3>WPS Generator</h3><p>ASME IX and AWS D1.1 procedures across 2 layouts with groove sketches and L0–L3 scans.</p><a href="/generators/documents/#wps">WPS details →</a></article>
-<article><p class="meta">v0.1</p><h3>RT-Report Generator</h3><p>Radiographic examination logs across 3 lab templates with defect codes and L0–L3 scans.</p><a href="/generators/documents/#rt">RT details →</a></article>
-<article><p class="meta">v0.1</p><h3>PWHT Generator</h3><p>Heat treatment packets across 2 layouts with thermal strip charts, certs, and L0–L3 scans.</p><a href="/generators/documents/#pwht">PWHT details →</a></article>
-<article><p class="meta">v0.1</p><h3>Calibration Generator</h3><p>Calibration certificates across 4 lab layouts with Master Standard distractors and 9-field JSON truth.</p><a href="/generators/documents/#calibration">Calibration details →</a></article>
-</div></section>
+<p>Build realistic synthetic quality records paired with clean JSON answer keys, from crisp digital PDFs to crooked, faded jobsite scans.</p>
+<ul class="link-list">
+<li><a href="/generators/documents/#mtr">MTR Generator</a> — <span class="desc">Mill Test Reports across 4 mill layouts with chemistry, mechanical tests, and heat numbers.</span></li>
+<li><a href="/generators/documents/#wps">WPS Generator</a> — <span class="desc">ASME IX and AWS D1.1 welding procedures with groove sketches and pass details.</span></li>
+<li><a href="/generators/documents/#rt">RT-Report Generator</a> — <span class="desc">Radiographic inspection logs across 3 NDE lab layouts with weld pass/fail tables.</span></li>
+<li><a href="/generators/documents/#pwht">PWHT Generator</a> — <span class="desc">Post-Weld Heat Treatment packets with generated temperature strip charts and equipment certs.</span></li>
+<li><a href="/generators/documents/#calibration">Calibration Generator</a> — <span class="desc">Torque wrench, gauge, and meter calibration certificates across 4 lab layouts.</span></li>
+</ul>
+</section>
+
 <section class="system" id="seed-hygiene" aria-labelledby="hygiene-title">
-<p class="kicker">Data governance</p>
-<h2 id="hygiene-title">Seed partitioning</h2>
-<div class="cards">
-<article><h3><code>practice-*</code></h3><p>Public sample packs with JSON truth for local testing and prompt development.</p></article>
-<article><h3><code>train-*</code></h3><p>High-diversity synthetic sets for fine-tuning specialist models. Never scored as holdouts.</p></article>
-<article><h3><code>holdout-*</code></h3><p>Frozen private seeds in <code>weldpoint-hidden</code> for blind leaderboard evaluation.</p></article>
-</div></section>
-<footer><b>WeldPoint</b><p>Safe synthetic inputs for model evaluation.</p><a href="/benchmarks/">Explore Benchmarks →</a></footer>
+<p class="kicker">Fair testing</p>
+<h2 id="hygiene-title">How test files stay separate</h2>
+<div class="prose">
+<p><strong>Practice files (<code>practice-*</code>).</strong> Public sample drawings and records anyone can generate and inspect while building prompts or tools.</p>
+<p><strong>Training files (<code>train-*</code>).</strong> Large synthetic sets for training small open models. Never reused for benchmark scoring.</p>
+<p><strong>Private test files (<code>holdout-*</code>).</strong> Locked away for blind benchmark runs so every model is judged on drawings and documents it has never seen before.</p>
+</div>
+</section>
+
+<footer><b>WeldPoint</b><p>Safe synthetic inputs for testing AI workflows.</p><a href="/benchmarks/">Explore Benchmarks →</a></footer>
 </main><script defer src="/assets/section-index.js"></script></body></html>

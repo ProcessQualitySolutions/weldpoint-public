@@ -19,6 +19,12 @@ TRACK_META_V2 = {
     "weldbench-maploupe": {"suite": "weldbench", "unit": "drawings", "metric": "full_record_f1"},
     "weldbench-oneshot": {"suite": "weldbench", "unit": "drawings", "metric": "full_record_f1"},
     "weldbench-grounding": {"suite": "weldbench", "unit": "drawings", "metric": "placement_f1"},
+    "qvdbench-mtr": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
+    "qvdbench-wps": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
+    "qvdbench-rt": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
+    "qvdbench-pwht": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
+    "qvdbench-cal": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
+    # Legacy aliases kept for compatibility
     "mtr-extract": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
     "wps-extract": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
     "rt-extract": {"suite": "documents", "unit": "documents", "metric": "extraction_f1"},
