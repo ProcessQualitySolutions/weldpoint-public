@@ -22,7 +22,7 @@ TRACK_CSS = """
 .key{display:flex;gap:8px;align-items:center;margin:10px 0 0;color:var(--muted);font-size:12px}.dash{width:22px;border-top:2px dotted #536174}
 .plot{margin-top:10px;display:block}.plot svg{width:100%;height:auto;display:block;overflow:visible;color:#4e5c71}.plot text{font:12px Arial;fill:#536174}.plot text.point{font-weight:700;fill:#22334d;stroke:white;stroke-linejoin:round;stroke-width:3px;paint-order:stroke fill}.plot text.axis{font-size:10px;font-weight:700;letter-spacing:1px}
 .headflex{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sort{margin-top:4px;border:1px solid #d4dbe8;border-radius:6px;padding:5px 8px;color:#384960;font:600 11px Arial;background:white}
-table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:28%}th:nth-child(2){width:30%}th:nth-child(3){width:30%;padding-left:16px}th:nth-child(4){width:12%;text-align:right;padding-left:12px}td{font-size:13px;padding:12px 0;border-bottom:1px solid #edf0f5}td:nth-child(3){padding-left:16px}td:last-child{text-align:right;padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:8px;align-items:center;justify-content:flex-end}.measure b{font-size:12.5px;min-width:52px;text-align:right}.track{display:block;min-width:20px;flex:1;height:7px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
+table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:14px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--line)}th:nth-child(1){width:26%}th:nth-child(2){width:29%}th:nth-child(3){width:29%;padding-left:16px}th:nth-child(4){width:16%;text-align:right;padding-left:12px}td{font-size:13px;padding:12px 0;border-bottom:1px solid #edf0f5}td:nth-child(3){padding-left:16px}td:last-child{text-align:right;padding-left:12px}.name{white-space:nowrap;font-weight:700}.name a{color:var(--blue);text-decoration:none}.name a:hover{text-decoration:underline}.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:50%;background:var(--c)}.measure{display:flex;gap:8px;align-items:center;justify-content:flex-end}.measure b{font-size:12.5px;min-width:52px;text-align:right}.time-cell{display:inline-flex;align-items:center;justify-content:flex-end;gap:7px}.time-cell b{min-width:34px;text-align:right;font-size:12.5px}.clock-svg{width:28px;height:28px;display:block;flex:none;overflow:visible}.track{display:block;min-width:20px;flex:1;height:7px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
 .under{margin-top:14px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
 .runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:12px!important;font-size:.82rem!important}.runline a{color:var(--blue);font-weight:700;text-decoration:none}.runline a:hover{text-decoration:underline}
 .local{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin-top:18px;padding:20px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}.local h2{font-size:1.25rem;margin:4px 0 6px}.local p{margin:0;color:var(--muted);font-size:.9rem;max-width:68ch}.status-tag{font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
@@ -185,6 +185,41 @@ const rows={js_rows};
 const exampleName={js_example_name};
 const exampleHref={js_example_href};
 function fmtSec(t){{return t===null||t===undefined?'—':(t<10?t.toFixed(1)+'s':Math.round(t)+'s');}}
+function timeColor(t){{
+if(t<=60)return '#15803d';
+if(t>=300)return '#dc2626';
+const u=(t-60)/240;
+let r,g,b;
+if(u<0.5){{const k=u*2;r=Math.round(21+(217-21)*k);g=Math.round(128+(119-128)*k);b=Math.round(61+(6-61)*k);}}
+else{{const k=(u-0.5)*2;r=Math.round(217+(220-217)*k);g=Math.round(119+(38-119)*k);b=Math.round(6+(38-6)*k);}}
+return `rgb(${{r}},${{g}},${{b}})`;
+}}
+function stopwatchSvg(t){{
+if(t===null||t===undefined)return '';
+const col=timeColor(t);
+const cx=15,cy=16.5,rDial=11.5;
+const turns=Math.min(5,Math.max(0.05,t/60));
+const totalAng=turns*Math.PI*2;
+const steps=Math.max(12,Math.ceil(turns*32));
+const r0=2.6,rMax=10.0;
+const spanR=Math.min(rMax-r0,Math.max(2.2,turns*1.52));
+let d='',lx=cx,ly=cy-r0,px=lx,py=ly;
+for(let i=0;i<=steps;i++){{
+const f=i/steps;
+const ang=-Math.PI/2+f*totalAng;
+const rad=r0+f*spanR;
+const x=cx+rad*Math.cos(ang),y=cy+rad*Math.sin(ang);
+if(i===steps-1){{px=x;py=y;}}
+if(i===steps){{lx=x;ly=y;}}
+d+=(i===0?'M':'L')+x.toFixed(2)+' '+y.toFixed(2);
+}}
+const dir=Math.atan2(ly-py,lx-px);
+const al=3.1,aw=0.58;
+const a1x=lx-al*Math.cos(dir-aw),a1y=ly-al*Math.sin(dir-aw);
+const a2x=lx-al*Math.cos(dir+aw),a2y=ly-al*Math.sin(dir+aw);
+const laps=turns.toFixed(1);
+return `<svg class="clock-svg" viewBox="0 0 30 30" aria-hidden="true"><title>${{Math.round(t)}}s (${{laps}} × 60s)</title><rect x="12.8" y="1.5" width="4.4" height="2" rx=".8" fill="#9aa6b8"/><line x1="15" y1="3.4" x2="15" y2="5" stroke="#9aa6b8" stroke-width="1.3"/><circle cx="${{cx}}" cy="${{cy}}" r="${{rDial}}" fill="#fff" stroke="#cfd7e3" stroke-width="1.2"/><path d="M15 6.4v1.4M15 25.2v1.4M4.9 16.5h1.4M23.7 16.5h1.4" stroke="#cfd7e3" stroke-width="1"/><path d="${{d}}" fill="none" stroke="${{col}}" stroke-width="1.35" stroke-linecap="round"/><path d="M${{a1x.toFixed(2)}} ${{a1y.toFixed(2)}}L${{lx.toFixed(2)}} ${{ly.toFixed(2)}}L${{a2x.toFixed(2)}} ${{a2y.toFixed(2)}}" fill="none" stroke="${{col}}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}}
 function update(){{
 const mode=document.querySelector('#sort').value;
 document.querySelector('#list').innerHTML=[...rows].sort((a,b)=>{{
@@ -193,7 +228,8 @@ if(mode==='t')return (a[4]??1e9)-(b[4]??1e9);
 return b[1]-a[1];
 }}).map(([n,f,c,k,t])=>{{
 const label=(exampleName&&exampleHref&&n===exampleName)?`<a href="${{exampleHref}}">${{n}}</a>`:n;
-return `<tr style="--c:${{k}}"><td class="name"><span class="dot"></span>${{label}}</td><td><div class="measure"><span class="track" aria-hidden="true"><i style="width:${{f}}%"></i></span><b>${{f.toFixed(1)}}%</b></div></td><td><div class="measure"><span class="track cost" aria-hidden="true"><i style="width:${{c/{cmax}*100}}%"></i></span><b>$${{c.toFixed(2)}}</b></div></td><td><b>${{fmtSec(t)}}</b></td></tr>`;
+const tCol=t===null||t===undefined?'':' style="color:'+timeColor(t)+'"';
+return `<tr style="--c:${{k}}"><td class="name"><span class="dot"></span>${{label}}</td><td><div class="measure"><span class="track" aria-hidden="true"><i style="width:${{f}}%"></i></span><b>${{f.toFixed(1)}}%</b></div></td><td><div class="measure"><span class="track cost" aria-hidden="true"><i style="width:${{c/{cmax}*100}}%"></i></span><b>$${{c.toFixed(2)}}</b></div></td><td><div class="time-cell">${{stopwatchSvg(t)}}<b${{tCol}}>${{fmtSec(t)}}</b></div></td></tr>`;
 }}).join('');
 }}
 document.querySelector('#sort').addEventListener('change',update);update();
