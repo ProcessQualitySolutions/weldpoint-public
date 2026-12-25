@@ -118,7 +118,7 @@
       }
       if(open>0){
         const l=tx-bw/2, r=tx+bw/2, top=ty-bh/2, bottom=ty+bh/2, rad=bh/2;
-        const flare=!motion.matches?Math.max(0,1-clamp((elapsed-LEAD)/420)):0;
+        const flare=(!motion.matches&&t<end())?Math.max(0,1-clamp((elapsed-LEAD)/210)):0;
         ctx.globalAlpha=open;
         if(flare>0){
           ctx.shadowColor='rgba(37,99,235,'+(.68*flare).toFixed(2)+')';
