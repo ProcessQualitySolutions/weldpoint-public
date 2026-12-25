@@ -6,8 +6,8 @@
   const picture = figure.querySelector('.drawing-sheet');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d');
-  let model, width = 0, height = 0, progress = 0, frame = 0, started = false, observer, start = 0, docTimer = 0;
-  const INTRO = 1000, STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 2000;
+  let model, width = 0, height = 0, progress = 0, frame = 0, started = false, doneFired = false, observer, start = 0, docTimer = 0;
+  const INTRO = 1000, STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 2000, GLIMMER_PERIOD = 3800;
   const clamp = (v,a=0,b=1) => Math.min(b,Math.max(a,v));
   const smooth = v => { v=clamp(v); return v*v*(3-2*v); };
 
@@ -146,13 +146,21 @@
       if(open>0){
         const l=tx-bw/2, r=tx+bw/2, top=ty-bh/2, bottom=ty+bh/2, rad=bh/2;
         const flare=(!motion.matches&&t<end())?Math.max(0,1-clamp((elapsed-LEAD)/210)):0;
+        const settled=!motion.matches&&t>=end();
+        const phase=settled?((t-end()+i*160)%GLIMMER_PERIOD)/GLIMMER_PERIOD:0;
+        const sweepActive=settled&&phase<.34;
+        const sweepU=sweepActive?phase/.34:0;
+        const breath=settled?(.5+.5*Math.sin((t-end())/GLIMMER_PERIOD*Math.PI*2-i*.45)):0;
         ctx.globalAlpha=open;
         if(flare>0){
           ctx.shadowColor='rgba(37,99,235,'+(.68*flare).toFixed(2)+')';
           ctx.shadowBlur=14*flare;
+        } else if(settled){
+          ctx.shadowColor='rgba(37,99,235,'+(.14+.16*breath).toFixed(2)+')';
+          ctx.shadowBlur=3+4*breath;
         }
-        ctx.fillStyle='#fff';
-        ctx.strokeStyle=flare>.25?'#2563eb':'#9b2d60';
+        ctx.fillStyle='#dbeafe';
+        ctx.strokeStyle=flare>.25?'#1d4ed8':'#3b82f6';
         ctx.lineWidth=1.15;
         ctx.beginPath();
         ctx.moveTo(l+rad,top);
@@ -162,6 +170,21 @@
         ctx.arc(l+rad,ty,rad,Math.PI/2,-Math.PI/2);
         ctx.closePath();ctx.fill();
         ctx.shadowBlur=0;ctx.shadowColor='transparent';
+        if(sweepActive&&typeof ctx.createLinearGradient==='function'&&typeof ctx.clip==='function'){
+          ctx.save();
+          ctx.clip();
+          const sx=l-bw*.55+(bw*2.1)*sweepU;
+          const sw=bw*.55;
+          const g=ctx.createLinearGradient(sx-sw*.5,top,sx+sw*.5,bottom);
+          if(g&&typeof g.addColorStop==='function'){
+            g.addColorStop(0,'rgba(255,255,255,0)');
+            g.addColorStop(.5,'rgba(255,255,255,.78)');
+            g.addColorStop(1,'rgba(255,255,255,0)');
+            ctx.fillStyle=g;
+            ctx.fillRect(l,top,bw,bh);
+          }
+          ctx.restore();
+        }
         ctx.stroke();
         ctx.font='700 '+Math.round(9.5*scaled)+'px ui-monospace, Consolas, monospace';
         ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#211c27';ctx.fillText(mark.id,l+8.5*scaled,ty+.5);
@@ -195,6 +218,7 @@
   function begin(){
     if(!model)return;
     started=true;
+    doneFired=false;
     if(observer)observer.disconnect();
     cancelAnimationFrame(frame);
     if(docTimer && typeof clearTimeout==='function'){clearTimeout(docTimer);docTimer=0;}
@@ -203,10 +227,14 @@
     setMode('playing');
     start=performance.now();
     const tick = now => {
-      const t=Math.min(end(),Math.max(0,now-start));
+      const t=Math.max(0,now-start);
       render(t);
-      if(t<end())frame=requestAnimationFrame(tick);
-      else {setMode('done');scheduleDocs();}
+      if(t>=end()&&!doneFired){
+        doneFired=true;
+        setMode('done');
+        scheduleDocs();
+      }
+      frame=requestAnimationFrame(tick);
     };
     render(0);frame=requestAnimationFrame(tick);
   }

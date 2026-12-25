@@ -19,7 +19,7 @@ function simulate({reduced,width,height}){
    arcs.push({x,y,r,a0,a1});
    if(Math.abs(a1-a0-Math.PI*2)<.01) dots.push([x,y]);
   },
-  fill(){if(this.fillStyle==='#fff') tags.push({path:[...path],arcs:[...arcs],alpha:this.globalAlpha,colors:[]});},
+  fill(){if(this.fillStyle==='#dbeafe') tags.push({path:[...path],arcs:[...arcs],alpha:this.globalAlpha,colors:[]});},
   fillText(v){tags.at(-1).colors.push([v,this.fillStyle]);}
  },{get:(target,key)=>target[key]!==undefined?target[key]:(()=>{})});
  const img={getBoundingClientRect:()=>({width,height}),addEventListener(){}};
@@ -56,11 +56,12 @@ function simulate({reduced,width,height}){
   tick(500);assert.equal(tags.length,0);  // 1s right-to-left loading scan intro
   tick(1280);assert.equal(tags.length,1);checkTag(tags[0],true);  // W01 rapid fade-in
   tick(1420);assert.equal(tags.length,2);checkTag(tags[1],true);  // W02 rapid fade-in
-  tick(2500);assert.equal(figure.dataset.animation,'done');assert.equal(frame,null);
+  tick(2500);assert.equal(figure.dataset.animation,'done');assert(frame !== null);
   assert.equal(figure.dataset.docs,'queued');
   assert.equal(timers.length,1);assert.equal(timers[0].ms,2000);
   timers[0].fn();
   assert.equal(figure.dataset.docs,'active');
+  tick(3200);assert.equal(timers.length,1);  // Persistent glimmer keeps ticking without re-queuing docs
  }
  assert.equal(tags.length,6);tags.forEach(t=>checkTag(t,false));
  for(const w of data.welds){
@@ -70,4 +71,4 @@ function simulate({reduced,width,height}){
 }
 simulate({reduced:false,width:588,height:356});
 simulate({reduced:true,width:364,height:220.38});
-console.log('Verified six pill-shaped weld tags (50% height border radius), rapid fade-in (~1.15s), +2s 3-document AI extraction wave, and reduced-motion mode.');
+console.log('Verified six blue pill-shaped weld tags (50% height border radius), 1s intro scan, +2s 3-document AI extraction wave, persistent glimmer, and reduced-motion mode.');
