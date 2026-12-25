@@ -152,7 +152,8 @@ const state={
   modalSearch: '',
 };
 
-function rowKey(r){return r.name+'||'+r.filter_key;}
+function rowGroupKey(r){return r.name+'||'+r.runtime+'||'+r.thinking;}
+function rowKey(r){return rowGroupKey(r)+'||'+r.filter_key;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function fmtSec(t){return t===null||t===undefined?'—':(t<10?t.toFixed(1)+'s':Math.round(t)+'s');}
 function fmtTime1k(medS){
@@ -383,39 +384,44 @@ function renderModalMatrix(){
   const foot=document.querySelector('#modal-count');
   const pool=visiblePool();
   const q=state.modalSearch.trim().toLowerCase();
-  const models=[...new Set(pool.map(r=>r.name))].sort((a,b)=>a.localeCompare(b));
-  const filteredModels=q?models.filter(m=>m.toLowerCase().includes(q)):models;
-  const byModelTrack=new Map(pool.map(r=>[rowKey(r),r]));
+  const groupMap=new Map();
+  for(const r of pool){
+    const gk=rowGroupKey(r);
+    if(!groupMap.has(gk))groupMap.set(gk,{gk,name:r.name,runtime:r.runtime,thinking:r.thinking,color:r.color,archived:r.archived});
+  }
+  const groups=[...groupMap.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.runtime.localeCompare(b.runtime)||a.thinking.localeCompare(b.thinking));
+  const filteredGroups=q?groups.filter(g=>(g.name+' '+g.runtime+' '+g.thinking).toLowerCase().includes(q)):groups;
+  const byGroupTrack=new Map(pool.map(r=>[rowKey(r),r]));
 
   const curSet=new Set(pool.filter(isRowSelected).map(rowKey));
   const cols=DATA.tracks;
 
   let headHtml='<tr><th>Model</th>';
   for(const t of cols){
-    const colRuns=filteredModels.map(m=>byModelTrack.get(m+'||'+t.key)).filter(Boolean);
+    const colRuns=filteredGroups.map(g=>byGroupTrack.get(g.gk+'||'+t.key)).filter(Boolean);
     const allCol=colRuns.length>0&&colRuns.every(r=>curSet.has(rowKey(r)));
     headHtml+=`<th><label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" class="mx-col" data-col="${esc(t.key)}" ${allCol?'checked':''} ${colRuns.length?'':'disabled'}> ${esc(t.label)}</label></th>`;
   }
   headHtml+='</tr>';
 
   let rowsHtml='';
-  for(const m of filteredModels){
-    const mRuns=cols.map(t=>byModelTrack.get(m+'||'+t.key)).filter(Boolean);
-    const sample=mRuns[0];
+  for(const g of filteredGroups){
+    const mRuns=cols.map(t=>byGroupTrack.get(g.gk+'||'+t.key)).filter(Boolean);
     const allRow=mRuns.length>0&&mRuns.every(r=>curSet.has(rowKey(r)));
-    rowsHtml+=`<tr><td><label class="m-row-label"><input type="checkbox" class="mx-row" data-model="${esc(m)}" ${allRow?'checked':''}><span class="dot" style="--c:${sample.color}"></span><b>${esc(m)}</b> <span class="thinking">${esc(sample.thinking)}</span>${sample.archived?' <span class="arch-badge">archived</span>':''}</label></td>`;
+    const rtBadge=g.runtime==='local'?' <span class="thinking">/local</span>':'';
+    rowsHtml+=`<tr><td><label class="m-row-label"><input type="checkbox" class="mx-row" data-group="${esc(g.gk)}" ${allRow?'checked':''}><span class="dot" style="--c:${g.color}"></span><b>${esc(g.name)}</b> <span class="thinking">${esc(g.thinking)}</span>${rtBadge}${g.archived?' <span class="arch-badge">archived</span>':''}</label></td>`;
     for(const t of cols){
-      const r=byModelTrack.get(m+'||'+t.key);
+      const r=byGroupTrack.get(g.gk+'||'+t.key);
       if(!r){
         rowsHtml+='<td style="color:#b6c0cf">—</td>';
       }else{
         const chk=curSet.has(rowKey(r))?'checked':'';
-        rowsHtml+=`<td><input type="checkbox" class="mx-cell" data-key="${esc(rowKey(r))}" ${chk} title="${esc(m)} · ${esc(t.label)} (${r.score.toFixed(1)}%)"></td>`;
+        rowsHtml+=`<td><input type="checkbox" class="mx-cell" data-key="${esc(rowKey(r))}" ${chk} title="${esc(g.name)} · ${esc(t.label)}/${esc(g.runtime)} (${r.score.toFixed(1)}%)"></td>`;
       }
     }
     rowsHtml+='</tr>';
   }
-  if(!filteredModels.length){
+  if(!filteredGroups.length){
     rowsHtml=`<tr><td colspan="${cols.length+1}" style="text-align:center;color:#64748b;padding:18px">No matching models.</td></tr>`;
   }
   body.innerHTML=`<table class="matrix"><thead>${headHtml}</thead><tbody>${rowsHtml}</tbody></table>`;
@@ -601,15 +607,15 @@ document.querySelector('#modal-matrix-body').addEventListener('change',e=>{
     if(t.checked)state.selectedKeys.add(k);
     else state.selectedKeys.delete(k);
   }else if(t.classList.contains('mx-row')){
-    const m=t.dataset.model;
-    for(const r of pool.filter(x=>x.name===m)){
+    const gk=t.dataset.group;
+    for(const r of pool.filter(x=>rowGroupKey(x)===gk)){
       if(t.checked)state.selectedKeys.add(rowKey(r));
       else state.selectedKeys.delete(rowKey(r));
     }
   }else if(t.classList.contains('mx-col')){
     const c=t.dataset.col;
     const q=state.modalSearch.trim().toLowerCase();
-    for(const r of pool.filter(x=>x.filter_key===c&&(!q||x.name.toLowerCase().includes(q)))){
+    for(const r of pool.filter(x=>x.filter_key===c&&(!q||(x.name+' '+x.runtime+' '+x.thinking).toLowerCase().includes(q)))){
       if(t.checked)state.selectedKeys.add(rowKey(r));
       else state.selectedKeys.delete(rowKey(r));
     }
