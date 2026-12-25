@@ -172,7 +172,8 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(["node", "--check", str(js)], check=True)
     wb_test = mock_dom + wb_script + """
 if(!els['#plot'].innerHTML.includes('<svg')) process.exit(10);
-if((els['#list'].innerHTML.match(/<tr /g)||[]).length < 10) process.exit(11);
+if((els['#list'].innerHTML.match(/<tr class="data-row"/g)||[]).length < 10) process.exit(11);
+if(!els['#list'].innerHTML.includes('colspan="3"')) process.exit(111);
 if(els['#list'].innerHTML.indexOf('Claude Opus 5.6') > els['#list'].innerHTML.indexOf('Gemini 3.5 Flash Lite')) process.exit(12);
 // Sort by cost
 els['#sort'].value='c'; els['#sort'].listeners.change({target:els['#sort']});
@@ -184,7 +185,7 @@ if(els['#list'].innerHTML.indexOf('Gemini 3.5 Flash Lite') > els['#list'].innerH
 els['#model-filter'].value='Claude Opus 5.6';
 els['#model-filter'].listeners.change({target:els['#model-filter']});
 if(state.filter !== 'all') process.exit(15);
-if((els['#list'].innerHTML.match(/<tr /g)||[]).length !== 1) process.exit(16);
+if((els['#list'].innerHTML.match(/<tr class="data-row"/g)||[]).length !== 1) process.exit(16);
 if(!els['#list'].innerHTML.includes('Claude Opus 5.6')) process.exit(17);
 // Switch to planned benchmark -> shows empty state cleanly
 pills.find(p=>p.dataset.filter==='grounding').listeners.click();
