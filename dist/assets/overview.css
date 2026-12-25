@@ -49,29 +49,29 @@ code { font-size: .9em; color: var(--ink); }
 .weld-stage::after { content: ""; position: absolute; inset: 8px; pointer-events: none; z-index: 4; background: linear-gradient(#e2c9d7, #e2c9d7) left top/8px 1px, linear-gradient(#e2c9d7, #e2c9d7) left top/1px 8px, linear-gradient(#e2c9d7, #e2c9d7) right bottom/8px 1px, linear-gradient(#e2c9d7, #e2c9d7) right bottom/1px 8px; background-repeat: no-repeat; }
 
 .term-feed { position: absolute; top: 15px; left: 17px; z-index: 3; pointer-events: none; font: 600 clamp(8.5px, 1.02vw, 11.5px)/1.52 ui-monospace, Consolas, Menlo, monospace; color: #334155; letter-spacing: -.01em; display: flex; flex-direction: column; align-items: flex-start; }
-.term-line { white-space: nowrap; opacity: 0; clip-path: inset(-4px 100% -4px -4px); }
+.term-line { white-space: nowrap; opacity: 0; clip-path: inset(-6px 100% -6px -6px); }
 .t-gt { color: #64748b; margin-right: 2px; font-weight: 700; }
-.term-brand { position: relative; display: inline-block; overflow: hidden; vertical-align: baseline; color: #1d4ed8; font-weight: 700; background: #dbeafe; border: 1px solid rgba(59, 130, 246, .55); border-radius: 3px; padding: 0 4.5px; line-height: 1.38; }
-.term-brand::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(108deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .20) 32%, rgba(255, 255, 255, .92) 50%, rgba(191, 219, 254, .32) 68%, rgba(255, 255, 255, 0) 100%); transform: translateX(-140%) skewX(-20deg); will-change: transform, opacity; }
+.term-brand { display: inline; pointer-events: auto; color: #2563eb; font-weight: 700; text-decoration: none; }
+.term-brand:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 [data-animation="playing"] .term-line.t-weld,
 [data-animation="done"] .term-line.t-weld { animation: termType .55s steps(24, end) 80ms 1 forwards; }
 [data-docs="active"] .term-line.t-qvd { animation: termType .50s steps(21, end) 60ms 1 forwards; }
 [data-docs="active"] .term-line.t-tail { animation: termType .28s steps(18, end) var(--td, 1950ms) 1 forwards; }
-[data-docs="active"] .term-brand { animation: brandBreath 3.8s ease-in-out 2850ms infinite; }
-[data-docs="active"] .term-brand::after { animation: aiFieldGlimmer 3.8s ease-in-out 2850ms infinite; }
+[data-docs="active"] .term-brand { animation: brandTextGlimmer 3.8s ease-in-out 2850ms infinite; }
 
 [data-animation="static"] .term-line,
 [data-docs="static"] .term-line { opacity: 1; clip-path: none; }
 
 @keyframes termType {
-  0% { opacity: 1; clip-path: inset(-4px 100% -4px -4px); }
-  100% { opacity: 1; clip-path: inset(-4px -10px -4px -4px); }
+  0% { opacity: 1; clip-path: inset(-6px 100% -6px -6px); }
+  100% { opacity: 1; clip-path: inset(-6px -14px -6px -6px); }
 }
-@keyframes brandBreath {
-  0%, 100% { background: #dbeafe; box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
-  22% { background: #bfdbfe; box-shadow: 0 0 9px 1px rgba(59, 130, 246, .48); }
-  42% { background: #dbeafe; box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+@keyframes brandTextGlimmer {
+  0%, 100% { color: #2563eb; text-shadow: 0 0 0 rgba(59, 130, 246, 0); }
+  18% { color: #3b82f6; text-shadow: 0 0 6px rgba(59, 130, 246, .65), 0 0 14px rgba(37, 99, 235, .42); }
+  26% { color: #60a5fa; text-shadow: 0 0 8px rgba(147, 197, 253, .9), 0 0 18px rgba(37, 99, 235, .55); }
+  44% { color: #2563eb; text-shadow: 0 0 0 rgba(59, 130, 246, 0); }
 }
 
 .doc-scrim { position: absolute; inset: auto 0 0 0; height: 54%; pointer-events: none; z-index: 1; opacity: 0; background: linear-gradient(to top, rgba(246, 247, 250, .94) 0%, rgba(246, 247, 250, .58) 54%, rgba(246, 247, 250, 0) 100%); transition: opacity .65s ease; }
