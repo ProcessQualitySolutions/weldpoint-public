@@ -53,9 +53,10 @@ function simulate({reduced,width,height}){
  }else{
   assert.equal(frame,null);callback([{isIntersecting:false}]);assert.equal(frame,null);
   callback([{isIntersecting:true}]);assert.equal(figure.dataset.animation,'playing');assert.equal(figure.dataset.docs,'hidden');
-  tick(280);assert.equal(tags.length,1);checkTag(tags[0],true);  // W01 rapid fade-in
-  tick(420);assert.equal(tags.length,2);checkTag(tags[1],true);  // W02 rapid fade-in
-  tick(1500);assert.equal(figure.dataset.animation,'done');assert.equal(frame,null);
+  tick(500);assert.equal(tags.length,0);  // 1s right-to-left loading scan intro
+  tick(1280);assert.equal(tags.length,1);checkTag(tags[0],true);  // W01 rapid fade-in
+  tick(1420);assert.equal(tags.length,2);checkTag(tags[1],true);  // W02 rapid fade-in
+  tick(2500);assert.equal(figure.dataset.animation,'done');assert.equal(frame,null);
   assert.equal(figure.dataset.docs,'queued');
   assert.equal(timers.length,1);assert.equal(timers[0].ms,2000);
   timers[0].fn();

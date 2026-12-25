@@ -7,7 +7,7 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d');
   let model, width = 0, height = 0, progress = 0, frame = 0, started = false, observer, start = 0, docTimer = 0;
-  const STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 2000;
+  const INTRO = 1000, STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 2000;
   const clamp = (v,a=0,b=1) => Math.min(b,Math.max(a,v));
   const smooth = v => { v=clamp(v); return v*v*(3-2*v); };
 
@@ -50,14 +50,41 @@
   }
   function drawScanWave(t) {
     if(motion.matches||t<=0||t>=end())return;
-    const waveDur=end()-60;
-    const u=clamp(t/waveDur);
-    if(u<=0||u>=1)return;
     const beamW=width*.24;
-    const leadX=-beamW*.2+(width+beamW*1.1)*u;
-    const fade=Math.sin(u*Math.PI);
+    if(t<INTRO){
+      // Gentle 1s loading scan sliding slowly in from the right while fading in
+      const u=smooth(t/INTRO);
+      const leadX=width+16-(width+16)*u;
+      const alpha=smooth(clamp(t/(INTRO*.65)))*.62;
+      ctx.save();
+      ctx.globalAlpha=alpha;
+      if(typeof ctx.createLinearGradient==='function'){
+        const grad=ctx.createLinearGradient(leadX-10,0,leadX+beamW,0);
+        if(grad&&typeof grad.addColorStop==='function'){
+          grad.addColorStop(0,'rgba(37,92,208,0)');
+          grad.addColorStop(.06,'rgba(37,92,208,.36)');
+          grad.addColorStop(.24,'rgba(163,37,93,.15)');
+          grad.addColorStop(.60,'rgba(37,92,208,.07)');
+          grad.addColorStop(1,'rgba(37,92,208,0)');
+          ctx.fillStyle=grad;
+          ctx.fillRect(leadX-12,0,beamW+14,height);
+        }
+      }
+      ctx.strokeStyle='rgba(37,99,235,.55)';
+      ctx.lineWidth=1.8;
+      ctx.shadowColor='rgba(37,99,235,.45)';
+      ctx.shadowBlur=10;
+      ctx.beginPath();ctx.moveTo(leadX,0);ctx.lineTo(leadX,height);ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const waveDur=end()-INTRO-60;
+    const u=clamp((t-INTRO)/waveDur);
+    if(u<=0||u>=1)return;
+    const leadX=-beamW*.15+(width+beamW*1.05)*u;
+    const fade=u>.78?clamp((1-u)/.22):1;
     ctx.save();
-    ctx.globalAlpha=.9*clamp(fade*1.8);
+    ctx.globalAlpha=.88*fade;
     if(typeof ctx.createLinearGradient==='function'){
       const grad=ctx.createLinearGradient(leadX-beamW,0,leadX+12,0);
       if(grad&&typeof grad.addColorStop==='function'){
@@ -83,7 +110,7 @@
     if(!model||width<1)return;
     drawScanWave(t);
     model.welds.forEach((mark,i)=>{
-      const elapsed=t-(DELAY+i*STAGGER);
+      const elapsed=t-(INTRO+DELAY+i*STAGGER);
       if(elapsed<0)return;
       const leader=smooth(elapsed/LEAD), open=smooth((elapsed-LEAD)/OPEN);
       const {x,y,tx,ty,bw,bh,edge,bend,scaled}=geometry(mark);
@@ -144,7 +171,7 @@
       ctx.restore();
     });
   }
-  const end = () => DELAY+(model.welds.length-1)*STAGGER+LEAD+OPEN+80;
+  const end = () => INTRO+DELAY+(model.welds.length-1)*STAGGER+LEAD+OPEN+80;
   function setMode(mode) {figure.dataset.animation=mode;}
   function setDocs(mode) {if(figure.dataset)figure.dataset.docs=mode;}
   function scheduleDocs() {
