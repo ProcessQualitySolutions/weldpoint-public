@@ -12,9 +12,9 @@
 <p>Scores how accurately AI finds and labels welds on synthetic piping isometric drawings, from clean CAD PDFs to rough, tilted jobsite scans. Compare all methods on one page or isolate a single model across benchmarks.</p>
 <ul class="link-list">
 <li><a href="/benchmarks/weldbench/">Open WeldBench (all methods &amp; filters)</a> <span class="tag">Live v1.0</span></li>
-<li><a href="/benchmarks/weldbench/?benchmark=mapflashcard">WeldBench · MapFlashCard</a> <span class="tag">12 models live</span> <span class="desc">— Visual exemplar cards with side-by-side self-verification (default view).</span></li>
+<li><a href="/benchmarks/weldbench/?benchmark=mapflashcard">WeldBench · MapFlashCard</a> <span class="tag">13 models live</span> <span class="desc">— Visual exemplar cards with side-by-side self-verification (default view).</span></li>
 <li><a href="/benchmarks/weldbench/?benchmark=maploupe">WeldBench · MapLoupe</a> <span class="tag">13 models live</span> <span class="desc">— Multi-step agents inspecting drawings with zoomed loupe crops.</span></li>
-<li><a href="/benchmarks/weldbench/?benchmark=oneshot">WeldBench · OneShot</a> <span class="tag">12 models live</span> <span class="desc">— Single-pass reading with one API call and zero tools.</span></li>
+<li><a href="/benchmarks/weldbench/?benchmark=oneshot">WeldBench · OneShot</a> <span class="tag">14 models live</span> <span class="desc">— Single-pass reading with one API call and zero tools.</span></li>
 <li><a href="/benchmarks/weldbench/?benchmark=grounding">WeldBench · Grounding</a> <span class="tag muted">Planned</span> <span class="desc">— Pinpointing weld spots directly for fast, small specialist models.</span></li>
 </ul>
 </section>
@@ -38,6 +38,7 @@
 <h2 id="standards-title">How we test</h2>
 <div class="prose">
 <p><strong>Synthetic test files only.</strong> Every drawing and quality record is generated from scratch with built-in answer keys. No real client files are ever used, and our test sets stay private and separate from public practice files so models cannot memorize the answers.</p>
+<p><strong>Real-world scan conditions.</strong> We used AI to help build the degradation flags in our generators so synthetic drawings and documents match messy jobsite reality—including bad scans, low-contrast copies, page tilt, scanner artifacts, and heavy compression.</p>
 <p><strong>Real API cost and speed.</strong> Cloud model scores include every retry, timeout, and failed run, reported as real billed cost per 1,000 drawings or documents alongside typical time per item.</p>
 <p><strong>Local open models.</strong> Local models run on the same synthetic test sets and appear right alongside cloud models tagged <code>/local</code>, reporting accuracy and speed with API cost excluded (—).</p>
 </div>
