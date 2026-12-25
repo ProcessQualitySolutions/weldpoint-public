@@ -164,6 +164,19 @@
       "run_id": "wb-v1-qwen4-max"
     },
     {
+      "name": "Qwen4 35B A3B",
+      "primary_score": 0.429825,
+      "billed_usd": null,
+      "attempted_items": 60,
+      "color": "#e67c00",
+      "runtime_type": "local",
+      "thinking": "default",
+      "median_seconds": 237.96,
+      "p90_seconds": 240.09,
+      "total_elapsed_seconds": 11726.34,
+      "run_id": "wb-v1-local-qwen4-35b-a3b-local"
+    },
+    {
       "name": "Gemini 3.5 Flash Lite",
       "primary_score": 0.398444,
       "billed_usd": 2.602773,

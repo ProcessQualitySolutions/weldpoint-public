@@ -411,6 +411,22 @@
       "filter_label": "MapLoupe"
     },
     {
+      "run_id": "wb-v1-local-qwen4-35b-a3b-local",
+      "name": "Qwen4 35B A3B",
+      "thinking": "default",
+      "runtime": "local",
+      "archived": false,
+      "score": 42.9825,
+      "cost_1k": null,
+      "billed_usd": null,
+      "attempts": 60,
+      "color": "#e67c00",
+      "median_s": 237.96,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
       "run_id": "wb-v1-gemini-3-5-flash-lite",
       "name": "Gemini 3.5 Flash Lite",
       "thinking": "off",
