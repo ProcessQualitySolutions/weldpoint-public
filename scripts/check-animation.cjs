@@ -9,6 +9,8 @@ assert.equal((figureHtml.match(/class="doc-sheet /g)||[]).length,3);
 assert.equal((figureHtml.match(/class="doc-img"/g)||[]).length,3);
 assert.equal((figureHtml.match(/class="doc-wave"/g)||[]).length,3);
 assert((figureHtml.match(/class="doc-hl"/g)||[]).length >= 20);
+assert.equal((figureHtml.match(/class="term-line /g)||[]).length,7);
+assert(figureHtml.includes('class="term-brand">qcdatabase.ai</span>'));
 function simulate({reduced,width,height}){
  const tags=[], dots=[], timers=[]; let frame=null, callback=null, clock=0, path=[], arcs=[];
  const ctx=new Proxy({
