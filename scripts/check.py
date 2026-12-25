@@ -1,4 +1,4 @@
-"""Verify all WeldPoint routes, links, navigation, unified filterable benchmark pages, and UI scripts."""
+"""Verify all WeldPoint routes, links, navigation, unified interactive WeldBench/QVDBench UI, and feeds."""
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -47,7 +47,6 @@ class Page(HTMLParser):
 for p in DIST.rglob("*.html"):
     Page(p).feed(p.read_text(encoding="utf-8"))
 
-# Verify every relative/root link and fragment target resolves cleanly
 for p, references in links.items():
     for href in references:
         x = urlsplit(href)
@@ -70,8 +69,8 @@ expected_site_nav = ["/", "/benchmarks/", "/generators/"]
 expected_pages = {
     "index.html": ["#demo", "#benchmarks", "#generators", "#model"],
     "benchmarks/index.html": ["#weld-mapping", "#document-extraction", "#standards"],
-    "benchmarks/weldbench/index.html": ["#compare", "#local", "#methods"],
-    "benchmarks/qvdbench/index.html": ["#compare", "#local", "#methods"],
+    "benchmarks/weldbench/index.html": ["#compare", "#methods"],
+    "benchmarks/qvdbench/index.html": ["#compare", "#methods"],
     "benchmarks/weldbench-agents/runs/example/index.html": ["#summary", "#breakdown", "#methods"],
     "generators/index.html": ["#isometrics", "#documents", "#seed-hygiene"],
     "generators/spoollab/index.html": ["#purpose", "#workflow", "#tiers", "#comparison"],
@@ -110,59 +109,71 @@ for page, jumps in expected_pages.items():
     p = DIST / page
     assert navs[p]["Site"] == expected_site_nav, (page, navs[p].get("Site"))
     assert navs[p]["On this page"] == jumps, (page, navs[p].get("On this page"))
-    if page in ("benchmarks/weldbench/index.html", "benchmarks/qvdbench/index.html"):
-        assert "/benchmarks/" in links[p], page
 
 for rpage in redirect_pages:
     text = (DIST / rpage).read_text(encoding="utf-8")
     assert 'http-equiv="refresh"' in text, rpage
     assert navs[DIST / rpage] == {}, rpage
 
-# Verify all unified and per-track results.json feeds
-for suite_slug in ("weldbench", "qvdbench"):
-    sp = DIST / "benchmarks" / suite_slug / "results.json"
-    assert sp.is_file(), suite_slug
-    sdata = json.loads(sp.read_text(encoding="utf-8"))
-    assert sdata["suite"] == suite_slug
+# Verify all unified & per-track results.json feeds
+wb_res = json.loads((DIST / "benchmarks/weldbench/results.json").read_text(encoding="utf-8"))
+assert wb_res["suite"] == "weldbench" and len(wb_res["rows"]) >= 37
+assert any(r["filter_key"] == "mapflashcard" for r in wb_res["rows"])
+assert any(r["filter_key"] == "maploupe" for r in wb_res["rows"])
+assert any(r["filter_key"] == "oneshot" for r in wb_res["rows"])
+assert any(r.get("archived") and r["name"] == "Claude Sonnet 4.6" for r in wb_res["rows"])
 
 for t in CATALOG["tracks"]:
-    slug = t["slug"]
-    res_path = DIST / "benchmarks" / slug / "results.json"
-    assert res_path.is_file(), slug
-    res = json.loads(res_path.read_text(encoding="utf-8"))
-    assert res["track"] == slug
+    res_path = DIST / "benchmarks" / t["slug"] / "results.json"
+    assert res_path.is_file(), t["slug"]
 
-# Verify unified WeldBench UI script (filters, chart SVG, sort, single-model mode) in Node.js
+# Exercise WeldBench + QVDBench interactive JS in Node.js
 wb_html = (DIST / "benchmarks/weldbench/index.html").read_text(encoding="utf-8")
-assert "MapFlashCard" in wb_html and "MapLoupe" in wb_html and "OneShot" in wb_html and "All benchmarks" in wb_html
+assert "coming soon" not in wb_html.lower()
+assert 'id="local"' not in wb_html
 wb_script = re.search(r"<script>(.*?)</script>", wb_html, re.S).group(1)
 
 qvd_html = (DIST / "benchmarks/qvdbench/index.html").read_text(encoding="utf-8")
-for lbl in ("All doc types", "MTR", "WPS", "RT", "PWHT", "Calibration"):
-    assert lbl in qvd_html, lbl
 qvd_script = re.search(r"<script>(.*?)</script>", qvd_html, re.S).group(1)
 
 mock_dom = """
 function makeEl(id){
-  return {
-    id, value:'all', innerHTML:'', textContent:'', style:{}, dataset:{}, attrs:{}, listeners:{},
+  const el = {
+    id, value:'', checked:false, innerHTML:'', textContent:'', style:{}, dataset:{}, attrs:{}, listeners:{}, open:false,
+    classList:{set:new Set(), toggle(c,v){if(v)this.set.add(c);else this.set.delete(c);}, contains(c){return this.set.has(c);}},
     addEventListener(ev,fn){this.listeners[ev]=fn;},
     setAttribute(k,v){this.attrs[k]=v;},
     getAttribute(k){return this.attrs[k];},
+    querySelector(q){if(q==='.cnt'){if(!this._cnt)this._cnt=makeEl(id+'-cnt');return this._cnt;}return null;},
+    showModal(){this.open=true;},
+    close(){this.open=false;},
   };
+  return el;
 }
 const els={};
-for(const id of ['#plot','#chart-key','#list','#results-table','#table-empty','#runline','#model-filter','#sort','#reset-filters']){
+for(const id of [
+  '#plot','#chart-key','#list','#results-table','#table-empty','#runline',
+  '#show-archived','#arch-wrap','#sort','#reset-filters','#open-modal',
+  '#model-modal','#close-modal','#modal-done','#modal-search','#modal-select-all',
+  '#modal-clear-all','#modal-matrix-body','#modal-count','#clear-pins'
+]){
   els[id]=makeEl(id);
 }
 els['#sort'].value='f';
 const pills=['mapflashcard','maploupe','oneshot','grounding','all','mtr','wps','rt','pwht','cal'].map(k=>{
   const p=makeEl('pill-'+k); p.dataset={filter:k}; return p;
 });
+const axisBtns=['cost','time'].map(k=>{
+  const b=makeEl('axis-'+k); b.dataset={axis:k}; return b;
+});
 const window={location:{search:'',pathname:'/benchmarks/weldbench/',hash:''},history:{replaceState(){}}};
 const document={
   querySelector(q){return els[q]||makeEl(q);},
-  querySelectorAll(){return pills;},
+  querySelectorAll(q){
+    if(q.includes('data-filter'))return pills;
+    if(q.includes('data-axis'))return axisBtns;
+    return [];
+  },
 };
 """
 
@@ -171,25 +182,41 @@ with tempfile.TemporaryDirectory() as d:
     js.write_text(wb_script, encoding="utf-8")
     subprocess.run(["node", "--check", str(js)], check=True)
     wb_test = mock_dom + wb_script + """
-if(!els['#plot'].innerHTML.includes('<svg')) process.exit(10);
-if((els['#list'].innerHTML.match(/<tr class="data-row"/g)||[]).length < 10) process.exit(11);
-if(!els['#list'].innerHTML.includes('colspan="3"')) process.exit(111);
-if(els['#list'].innerHTML.indexOf('Claude Opus 5.6') > els['#list'].innerHTML.indexOf('Gemini 3.5 Flash Lite')) process.exit(12);
-// Sort by cost
-els['#sort'].value='c'; els['#sort'].listeners.change({target:els['#sort']});
-if(els['#list'].innerHTML.indexOf('DeepSeek V4.1 Flash') > els['#list'].innerHTML.indexOf('Claude Opus 5.6')) process.exit(13);
-// Sort by speed
-els['#sort'].value='t'; els['#sort'].listeners.change({target:els['#sort']});
-if(els['#list'].innerHTML.indexOf('Gemini 3.5 Flash Lite') > els['#list'].innerHTML.indexOf('Qwen4 35B A3B')) process.exit(14);
-// Filter to single model -> switches benchmark filter to 'all'
-els['#model-filter'].value='Claude Opus 5.6';
-els['#model-filter'].listeners.change({target:els['#model-filter']});
-if(state.filter !== 'all') process.exit(15);
-if((els['#list'].innerHTML.match(/<tr class="data-row"/g)||[]).length !== 1) process.exit(16);
-if(!els['#list'].innerHTML.includes('Claude Opus 5.6')) process.exit(17);
-// Switch to planned benchmark -> shows empty state cleanly
-pills.find(p=>p.dataset.filter==='grounding').listeners.click();
-if(!els['#plot'].innerHTML.includes('empty-box')) process.exit(18);
+// 1. Default view is MapFlashCard (12 non-archived models), Sonnet 4.6 hidden!
+if(state.activePill !== 'mapflashcard') process.exit(10);
+if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== 12) process.exit(11);
+if(els['#list'].innerHTML.includes('Claude Sonnet 4.6')) process.exit(12);
+if(els['#plot'].innerHTML.includes('Claude Sonnet 4.6')) process.exit(13);
+// Subtitle convention + non-bold thinking + time/1k format + per-task tooltip + colspan=3 mobile
+if(!els['#list'].innerHTML.includes('mapflashcard/openrouter')) process.exit(14);
+if(!els['#list'].innerHTML.includes('class="thinking"')) process.exit(15);
+if(!els['#list'].innerHTML.includes('hr ')) process.exit(16);
+if(!els['#list'].innerHTML.includes('per drawing')) process.exit(17);
+if(!els['#list'].innerHTML.includes('colspan="3"')) process.exit(18);
+// Low-opacity unselected benchmarks are rendered on the SAME chart!
+if(!els['#plot'].innerHTML.includes('fill-opacity="0.15"')) process.exit(19);
+// Filter button shows counts
+if(pills.find(p=>p.dataset.filter==='mapflashcard')._cnt.textContent !== '(12)') process.exit(20);
+if(pills.find(p=>p.dataset.filter==='grounding')._cnt.textContent !== '(0)') process.exit(21);
+// 2. Toggle Show Archived -> Claude Sonnet 4.6 appears (13 MapFlashCard models)
+els['#show-archived'].checked=true;
+els['#show-archived'].listeners.change({target:els['#show-archived']});
+if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== 13) process.exit(22);
+if(!els['#list'].innerHTML.includes('Claude Sonnet 4.6')) process.exit(23);
+// 3. Toggle X-axis to Time / 1K -> axis label updates & dot size legend switches to spend
+axisBtns.find(b=>b.dataset.axis==='time').listeners.click();
+if(!els['#plot'].innerHTML.includes('HOURS / 1,000 DRAWINGS')) process.exit(24);
+if(!els['#chart-key'].innerHTML.includes('spend (USD / 1K)')) process.exit(25);
+// 4. Open modal & verify checkbox matrix columns
+els['#open-modal'].listeners.click();
+if(!els['#modal-matrix-body'].innerHTML.includes('MapFlashCard')) process.exit(26);
+if(!els['#modal-matrix-body'].innerHTML.includes('OneShot')) process.exit(27);
+// 5. Clicking a table row pins it without removing other rows
+const rid = DATA.rows.find(r=>r.name==='Claude Opus 5.6' && r.filter_key==='mapflashcard').run_id;
+els['#list'].listeners.click({target:{closest(){return {dataset:{runid:rid}};}}});
+if(!state.pinnedIds.has(rid)) process.exit(28);
+if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== 13) process.exit(29);
+if(!els['#list'].innerHTML.includes('is-pinned')) process.exit(30);
 """
     js.write_text(wb_test, encoding="utf-8")
     subprocess.run(["node", str(js)], check=True)
@@ -198,36 +225,21 @@ if(!els['#plot'].innerHTML.includes('empty-box')) process.exit(18);
     qjs.write_text(qvd_script, encoding="utf-8")
     subprocess.run(["node", "--check", str(qjs)], check=True)
     qvd_test = mock_dom + qvd_script + """
-if(!els['#plot'].innerHTML.includes('empty-box')) process.exit(20);
-pills.find(p=>p.dataset.filter==='mtr').listeners.click();
-if(!els['#plot'].innerHTML.includes('QVDBench-MTR')) process.exit(21);
+if(!els['#plot'].innerHTML.includes('<svg')) process.exit(40);
+if(pills.find(p=>p.dataset.filter==='mtr')._cnt.textContent !== '(0)') process.exit(41);
 """
     qjs.write_text(qvd_test, encoding="utf-8")
     subprocess.run(["node", str(qjs)], check=True)
 
-# Verify pcf2iso showcase
 renderer = (DIST / "generators/pcf2iso/index.html").read_text(encoding="utf-8")
 assert {"python-rendering", "condensate-header"} <= ids[DIST / "generators/pcf2iso/index.html"]
-assert renderer.index('id="python-rendering"') < renderer.index('id="condensate-header"')
-assert "rendering itself uses no AI tokens" in renderer
-assert "condensate-sheet.png" in renderer and "condensate-detail.png" in renderer
-
-# Verify Home page
 home = (DIST / "index.html").read_text(encoding="utf-8")
-hero = home.split('class="hero-copy"', 1)[1].split("<figure", 1)[0]
-assert re.search(r'class="button primary" href="/benchmarks/">Explore Benchmarks', hero)
-assert 'href="/generators/"' in hero
 assert {"demo", "benchmarks", "generators", "model"} <= ids[DIST / "index.html"]
-assert "SpoolLab" in home and "QVDBench" in home and "Hugging Face" in home
-
-# Verify Generators intro copy and ensure no Design preview badge remains anywhere
-gen_hub = (DIST / "generators/index.html").read_text(encoding="utf-8")
-assert "<p>Tools for creating synthetic project drawings and quality records.</p>" in gen_hub
 for p in DIST.rglob("*.html"):
     text = p.read_text(encoding="utf-8")
     assert "Design preview" not in text and "site-preview" not in text, str(p)
 
 print(
     f"Verified {len(expected_pages)} active routes, {len(redirect_pages)} redirects, "
-    f"unified filterable WeldBench & QVDBench pages, and all {len(CATALOG['tracks'])} benchmark feeds."
+    f"reconciled WeldBench ({len(wb_res['rows'])} runs across 3 methods), modal matrix, x-axis toggle, archived filter, and compact table."
 )

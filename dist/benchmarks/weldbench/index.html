@@ -6,57 +6,86 @@
 <style>:root{color-scheme:light;--ink:#172135;--muted:#516075;--line:#e2e6ef;--paper:#fff;--canvas:#f6f7fa;--blue:#255cd0;--wine:#8d2053}
 *{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.58 Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}header{background:#fff;border-bottom:1px solid var(--line)}
 .nav,.wrap{max-width:1240px;margin:0 auto;padding:0 40px}.nav{display:flex;align-items:center;gap:20px;justify-content:space-between}.nav a{text-decoration:none}.nav a:hover,footer a:hover{text-decoration:underline;text-underline-offset:3px}
-.hero{padding:28px 0 22px}.eyebrow,.smallcaps{font-weight:700;font-size:.72rem;letter-spacing:.12em;color:var(--wine);text-transform:uppercase}.eyebrow a{text-decoration:none}.eyebrow a:hover{text-decoration:underline}
-.hero h1{font-feature-settings:"kern";font:700 clamp(2.1rem,4.1vw,3.4rem)/1.05 Georgia,serif;letter-spacing:-.045em;margin:10px 0 12px}.hero p{margin:0;color:var(--muted);font-size:1rem;max-width:70ch}.hero p strong{color:var(--ink);font-weight:700}
-.filter-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:18px}
+.hero{padding:26px 0 18px}.eyebrow,.smallcaps{font-weight:700;font-size:.72rem;letter-spacing:.12em;color:var(--wine);text-transform:uppercase}.eyebrow a{text-decoration:none}.eyebrow a:hover{text-decoration:underline}
+.hero h1{font-feature-settings:"kern";font:700 clamp(2.1rem,4.1vw,3.3rem)/1.05 Georgia,serif;letter-spacing:-.045em;margin:10px 0 10px}.hero p{margin:0;color:var(--muted);font-size:1rem;max-width:72ch}
+.filter-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:18px}
 .pill-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pill-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:4px}
-.pill{appearance:none;border:1px solid #d4dbe8;background:#fff;color:#33445c;border-radius:999px;padding:6px 13px;font:600 12.5px/1.1 Arial,Helvetica,sans-serif;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.pill{appearance:none;border:1px solid #d4dbe8;background:#fff;color:#33445c;border-radius:999px;padding:5px 12px;font:600 12px/1.1 Arial,Helvetica,sans-serif;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
 .pill:hover{border-color:#9eb2d4;color:var(--ink)}
 .pill[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-.pill.empty{color:#7c8aa0;border-style:dashed}
-.pill.empty[aria-pressed="true"]{background:#475569;border-color:#475569;border-style:solid;color:#fff}
+.pill .cnt{opacity:.72;font-weight:500;margin-left:3px}
+.pill.empty{color:#7c8aa0}
 .controls-right{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.select-wrap{display:inline-flex;align-items:center;gap:6px}
+.modal-trigger{appearance:none;border:1px solid #c5d1e5;background:#f7f9fd;color:var(--ink);border-radius:6px;padding:6px 11px;font:600 12px Arial,Helvetica,sans-serif;cursor:pointer}
+.modal-trigger:hover{border-color:var(--blue);color:var(--blue);background:#fff}
+.arch-toggle{display:inline-flex;align-items:center;gap:5px;font:600 11.5px Arial,Helvetica,sans-serif;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:5px;user-select:none}
+.arch-toggle input{margin:0;accent-color:var(--ink);cursor:pointer}
+.select-wrap{display:inline-flex;align-items:center;gap:5px}
 .select-wrap label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.sort{border:1px solid #d4dbe8;border-radius:6px;padding:6px 10px;color:#27364c;font:600 12px Arial,Helvetica,sans-serif;background:#fff;cursor:pointer}
+.sort{border:1px solid #d4dbe8;border-radius:6px;padding:5px 9px;color:#27364c;font:600 12px Arial,Helvetica,sans-serif;background:#fff;cursor:pointer}
 .reset-btn{appearance:none;border:none;background:none;color:var(--blue);font:600 12px Arial,Helvetica,sans-serif;cursor:pointer;padding:4px 6px;display:none}
 .reset-btn:hover{text-decoration:underline;text-underline-offset:3px}
+.axis-toggle{display:inline-flex;border:1px solid #d4dbe8;border-radius:6px;overflow:hidden;background:#f7f9fc}
+.axis-btn{appearance:none;border:none;background:transparent;color:#475870;padding:5px 11px;font:600 11.5px Arial,Helvetica,sans-serif;cursor:pointer}
+.axis-btn[aria-pressed="true"]{background:var(--ink);color:#fff}
 .panels{display:flex;flex-direction:column;gap:20px}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px 24px;min-width:0}.card h2,.local h2{font:700 1.4rem/1.18 Georgia,serif;letter-spacing:-.03em;margin:6px 0 8px}.card p{margin:0;color:var(--muted);font-size:.92rem}
-.card ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem}.card li{margin:6px 0}.card a.inline-link{display:inline-block;margin-top:12px;color:var(--blue);font-weight:700;font-size:.88rem;text-decoration:none}.card a.inline-link:hover{text-decoration:underline;text-underline-offset:3px}
-.key{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0 0;color:var(--muted);font-size:12px}.key-item{display:inline-flex;align-items:center;gap:6px}.dash{width:22px;border-top:2px dotted #536174;display:inline-block}
-.plot{margin-top:10px;display:block}.plot svg{width:100%;height:auto;display:block;overflow:visible;color:#4e5c71}.plot text{font:12px Arial;fill:#536174}.plot text.point{font-weight:700;fill:#22334d;stroke:white;stroke-linejoin:round;stroke-width:3px;paint-order:stroke fill}.plot text.axis{font-size:10px;font-weight:700;letter-spacing:1px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:20px 24px;min-width:0}.card h2{font:700 1.35rem/1.18 Georgia,serif;letter-spacing:-.03em;margin:5px 0 6px}.card p{margin:0;color:var(--muted);font-size:.9rem}
+.key{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0 0;color:var(--muted);font-size:11.5px}.key-item{display:inline-flex;align-items:center;gap:6px}.dash{width:22px;border-top:2px dotted #536174;display:inline-block}
+.plot{margin-top:8px;display:block}.plot svg{width:100%;height:auto;display:block;overflow:visible;color:#4e5c71}.plot text{font:11.5px Arial;fill:#536174}.plot text.point{fill:#1f304a;stroke:white;stroke-linejoin:round;stroke-width:3px;paint-order:stroke fill}.plot tspan.pt-name{font-weight:700;font-size:11.5px;fill:#172135}.plot tspan.pt-think{font-weight:400;font-size:10.5px;fill:#66758c}.plot tspan.pt-sub{font-weight:400;font-size:10px;fill:#64748b}.plot text.axis{font-size:10px;font-weight:700;letter-spacing:1px}
 .headflex{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:12px;font-variant-numeric:tabular-nums;font-size:.8em}
 th{text-align:left;color:var(--muted);font-size:.85em;letter-spacing:.06em;text-transform:uppercase;padding:6px 0;border-bottom:1px solid var(--line)}
-th:nth-child(1){width:24%}th:nth-child(2){width:14%}th:nth-child(3){width:24%;padding-right:16px}th:nth-child(4){width:24%;padding-left:8px;padding-right:12px}th:nth-child(5){width:14%;text-align:right;padding-left:8px}
+th:nth-child(1){width:30%}th:nth-child(2){width:24%;padding-right:16px}th:nth-child(3){width:24%;padding-left:8px;padding-right:16px}th:nth-child(4){width:22%;padding-left:8px}
 td{padding:7px 0;border-bottom:1px solid #edf0f5;vertical-align:middle}
-td:nth-child(3){padding-right:16px}td:nth-child(4){padding-left:8px;padding-right:12px}td:last-child{text-align:right;padding-left:8px}
-.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.model-btn{appearance:none;border:none;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
-.model-btn:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
-.dot{display:inline-block;margin-right:6px;width:7px;height:7px;border-radius:50%;background:var(--c);vertical-align:middle}
-.method-pill{display:inline-block;font-size:.86em;font-weight:700;color:#33445c;background:#f0f3f9;border:1px solid #dde3ee;border-radius:4px;padding:1px 6px;white-space:nowrap}
+td:nth-child(2){padding-right:16px}td:nth-child(3){padding-left:8px;padding-right:16px}td:nth-child(4){padding-left:8px}
+tr.data-row{cursor:pointer;transition:background .1s}
+tr.data-row:hover,tr.mobile-name-row:hover{background:#f7f9fd}
+tr.is-pinned{background:#eef4ff}
+tr.is-dimmed{opacity:.55}
+.name-cell{min-width:0}
+.name-top{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.model-btn{appearance:none;border:none;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;display:inline-flex;align-items:baseline;gap:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.model-btn b{font-weight:700;color:var(--ink)}
+.thinking{font-weight:400;color:#6c7b91;font-size:.92em}
+.method-sub{font-size:.88em;color:#64748b;margin-top:1px;padding-left:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arch-badge{font-size:.8em;color:#8d2053;background:#fdf2f7;border:1px solid #f0c9dc;border-radius:3px;padding:0 4px;font-weight:600}
+.dot{display:inline-block;margin-right:6px;width:7px;height:7px;border-radius:50%;background:var(--c);vertical-align:middle;flex:none}
 .measure{display:flex;flex-direction:column;gap:4px;align-items:stretch}.measure b{font-size:1em;line-height:1.15;text-align:left}
-.time-cell{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}.time-cell b{min-width:28px;text-align:right;font-size:1em}.clock-svg{width:24px;height:24px;display:block;flex:none;overflow:visible}
+.time-cell{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}.time-cell b{font-size:1em;text-align:left;white-space:nowrap}.clock-tip{display:inline-flex;align-items:center;flex:none}.clock-svg{width:24px;height:24px;display:block;overflow:visible}
 .track{display:block;width:100%;height:5px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
-.empty-box{background:#f8f9fc;border:1px dashed #cfd7e6;border-radius:8px;padding:22px 24px;margin-top:14px}
-.empty-box h3{font:700 1.1rem/1.2 Georgia,serif;margin:0 0 6px;color:var(--ink)}
-.empty-box p{margin:0 0 8px;color:var(--muted);font-size:.92rem;max-width:72ch}
-.empty-box ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:.88rem}
-.empty-box li{margin:4px 0}
-.under{margin-top:14px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
-.runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:12px!important;font-size:.82rem!important}.runline a{color:var(--blue);font-weight:700;text-decoration:none}.runline a:hover{text-decoration:underline}
-.local{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin-top:18px;padding:20px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}.local h2{font-size:1.25rem;margin:4px 0 6px}.local p{margin:0;color:var(--muted);font-size:.9rem;max-width:68ch}.status-tag{font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.under{margin-top:12px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
+.runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:10px!important;font-size:.82rem!important}
+.pin-note{color:var(--blue);font-weight:600;margin-left:8px;cursor:pointer;text-decoration:underline;background:none;border:none;font-size:inherit;padding:0}
 footer{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid var(--line);margin-top:26px;padding:20px 0 32px;color:var(--muted);font-size:.84rem}footer h3{margin:0 0 6px;color:var(--ink);font-size:.86rem}footer p{margin:0}footer a{font-weight:700;color:var(--blue);text-decoration:none}
+/* Comparison Modal */
+dialog.compare-modal{border:1px solid var(--line);border-radius:10px;padding:0;width:min(760px,94vw);max-height:85vh;background:#fff;color:var(--ink);box-shadow:0 22px 60px rgba(15,23,42,.22)}
+dialog.compare-modal::backdrop{background:rgba(15,23,42,.45)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal-head h2{margin:0;font:700 1.12rem/1.2 Georgia,serif}
+.modal-close{appearance:none;border:1px solid #d4dbe8;background:#fff;border-radius:6px;padding:4px 10px;font:600 13px Arial;cursor:pointer;color:var(--muted)}
+.modal-close:hover{color:var(--ink);border-color:var(--ink)}
+.modal-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 18px;background:#f8f9fc;border-bottom:1px solid var(--line)}
+.modal-search{flex:1;min-width:180px;border:1px solid #cdd6e4;border-radius:6px;padding:6px 10px;font:13px Arial,Helvetica,sans-serif;background:#fff;color:var(--ink)}
+.modal-act{appearance:none;border:1px solid #d4dbe8;background:#fff;color:#33445c;border-radius:6px;padding:5px 10px;font:600 11.5px Arial;cursor:pointer}
+.modal-act:hover{border-color:var(--blue);color:var(--blue)}
+.modal-body{padding:10px 18px 14px;overflow:auto;max-height:52vh}
+table.matrix{margin:0;font-size:12.5px;table-layout:auto}
+table.matrix th{font-size:10.5px;padding:7px 8px;text-align:center;width:auto!important;white-space:nowrap}
+table.matrix th:first-child{text-align:left;padding-left:0}
+table.matrix td{padding:7px 8px;text-align:center;border-bottom:1px solid #edf0f5}
+table.matrix td:first-child{text-align:left;padding-left:0;white-space:nowrap}
+table.matrix input[type=checkbox]{width:15px;height:15px;accent-color:var(--ink);cursor:pointer;vertical-align:middle}
+.m-row-label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.modal-foot{display:flex;align-items:center;justify-content:space-between;padding:11px 18px;border-top:1px solid var(--line);background:#f8f9fc;font-size:12.5px;color:var(--muted)}
+.modal-done{appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:6px 16px;font:600 12.5px Arial;cursor:pointer}
 .mobile-name-row{display:none}
-@media (max-width:850px){.nav,.wrap{padding:0 22px}th:nth-child(2),td:nth-child(2){width:16%}}
-@media (max-width:640px){.nav,.wrap{padding:0 16px}.hero{padding:20px 0 16px}.hero p{font-size:.94rem}.card{padding:18px 14px}.local{grid-template-columns:1fr;gap:8px;padding:16px}footer{grid-template-columns:1fr;gap:16px}.plot text{font-size:15px}.plot text.axis{font-size:12px}.filter-bar{padding:10px 12px}thead th:nth-child(1),tr.data-row td:nth-child(1),thead th:nth-child(2),tr.data-row td:nth-child(2){display:none}thead th:nth-child(3),tr.data-row td:nth-child(3){width:38%;padding-right:12px}thead th:nth-child(4),tr.data-row td:nth-child(4){width:38%;padding-left:6px;padding-right:10px}thead th:nth-child(5),tr.data-row td:nth-child(5){width:24%;padding-left:6px}.mobile-name-row{display:table-row}.mobile-name-row td{display:table-cell;width:auto;padding:9px 0 2px;border-bottom:none}.mobile-name-wrap{display:flex;align-items:center;justify-content:space-between;gap:8px}.mobile-name-row+tr.data-row td{padding-top:3px;padding-bottom:9px}}</style>
+@media (max-width:850px){.nav,.wrap{padding:0 22px}}
+@media (max-width:640px){.nav,.wrap{padding:0 16px}.hero{padding:20px 0 14px}.hero p{font-size:.94rem}.card{padding:16px 14px}footer{grid-template-columns:1fr;gap:16px}.plot text{font-size:14px}.plot text.axis{font-size:12px}.filter-bar{padding:10px 12px}thead th:nth-child(1),tr.data-row td:nth-child(1){display:none}thead th:nth-child(2),tr.data-row td:nth-child(2){width:34%;padding-right:10px}thead th:nth-child(3),tr.data-row td:nth-child(3){width:34%;padding-left:4px;padding-right:10px}thead th:nth-child(4),tr.data-row td:nth-child(4){width:32%;padding-left:4px}.mobile-name-row{display:table-row;cursor:pointer}.mobile-name-row td{display:table-cell;width:auto;padding:9px 0 2px;border-bottom:none}.mobile-name-row+tr.data-row td{padding-top:3px;padding-bottom:9px}}</style>
 <link rel="stylesheet" href="/assets/navigation.css"></head>
 <body>
 <header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/" aria-current="location">Benchmarks</a><a href="/generators/">Generators</a></nav></div></header>
-<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#compare">Chart and table</a></li><li><a href="#local">Local inference</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#compare">Chart and table</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
 <main class="wrap" id="top">
 <section class="hero">
 <div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / Piping Isometrics</div>
@@ -64,53 +93,78 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid 
 <p>Scores how accurately AI finds and labels welds on synthetic piping isometric drawings (60 test sheets, 614 welds, from clean CAD PDFs to rough jobsite scans). Filter by benchmark method or isolate one model across all methods.</p>
 </section>
 <div class="filter-bar" role="region" aria-label="Benchmark filters" id="compare">
-<div class="pill-group" role="group" aria-label="Benchmark filter"><span class="pill-label">Benchmark</span><button type="button" class="pill empty" data-filter="mapflashcard" aria-pressed="false">MapFlashCard</button><button type="button" class="pill" data-filter="maploupe" aria-pressed="false">MapLoupe</button><button type="button" class="pill empty" data-filter="oneshot" aria-pressed="false">OneShot</button><button type="button" class="pill empty" data-filter="grounding" aria-pressed="false">Grounding</button><button type="button" class="pill" data-filter="all" aria-pressed="false">All benchmarks</button></div>
+<div class="pill-group" role="group" aria-label="Benchmark filter"><span class="pill-label">Benchmark</span><button type="button" class="pill" data-filter="mapflashcard" aria-pressed="false">MapFlashCard <span class="cnt"></span></button><button type="button" class="pill" data-filter="maploupe" aria-pressed="false">MapLoupe <span class="cnt"></span></button><button type="button" class="pill" data-filter="oneshot" aria-pressed="false">OneShot <span class="cnt"></span></button><button type="button" class="pill" data-filter="grounding" aria-pressed="false">Grounding <span class="cnt"></span></button><button type="button" class="pill" data-filter="all" aria-pressed="false">All <span class="cnt"></span></button></div>
 <div class="controls-right">
-<span class="select-wrap"><label for="model-filter">Model</label><select id="model-filter" class="sort" aria-label="Filter by model"><option value="all">All models</option><option value="Claude Haiku 5.5">Claude Haiku 5.5</option><option value="Claude Opus 5.6">Claude Opus 5.6</option><option value="Claude Sonnet 4.6">Claude Sonnet 4.6</option><option value="DeepSeek V4.1 Flash">DeepSeek V4.1 Flash</option><option value="GPT-6 Luna">GPT-6 Luna</option><option value="GPT-6.1 Terra">GPT-6.1 Terra</option><option value="GPT-6.2 Sol">GPT-6.2 Sol</option><option value="Gemini 3.5 Flash Lite">Gemini 3.5 Flash Lite</option><option value="Gemini 4 Hydrogen">Gemini 4 Hydrogen</option><option value="Gemini 4 Neon">Gemini 4 Neon</option><option value="Mistral 5 Flash">Mistral 5 Flash</option><option value="Mistral Large 4">Mistral Large 4</option><option value="Qwen4 35B A3B">Qwen4 35B A3B</option><option value="Qwen4 Max">Qwen4 Max</option></select></span>
+<button type="button" id="open-modal" class="modal-trigger">Compare models…</button>
+<label class="arch-toggle" id="arch-wrap"><input type="checkbox" id="show-archived"> Show archived</label>
 <span class="select-wrap"><label for="sort">Sort</label><select id="sort" class="sort" aria-label="Sort results"><option value="f">Quality</option><option value="c">Cost</option><option value="t">Speed</option></select></span>
 <button type="button" id="reset-filters" class="reset-btn">Reset</button>
 </div>
 </div>
 <div class="panels">
-<section class="card"><div class="smallcaps">01 / Chart</div><h2>Quality vs. cost</h2><p>Full-record F1 on the vertical axis. Higher and farther left is better.</p><div class="key" id="chart-key"></div><div class="plot" id="plot"></div></section>
-<section class="card"><div class="headflex"><div><div class="smallcaps">02 / Results table</div><h2>Scores, cost, and speed</h2></div></div><p>Full-record F1, cloud API spend per 1,000 drawings, and typical seconds per item. Click any model name to compare it across all benchmarks.</p><table id="results-table" aria-label="WeldBench results"><thead><tr><th>Model</th><th>Benchmark</th><th>F1 ↑</th><th>USD / 1K ↓</th><th>Time ↓</th></tr></thead><tbody id="list"></tbody></table><div id="table-empty" style="display:none"></div><p class="under"><strong>Scored fields:</strong> weld location, weld type, pipe size, and schedule or rating.</p><p class="runline" id="runline"></p></section>
+<section class="card">
+<div class="headflex">
+<div><div class="smallcaps">01 / Chart</div><h2>Quality vs. cost &amp; speed</h2><p>Full-record F1 on the vertical axis. Higher and farther left is better.</p></div>
+<div class="axis-toggle" role="group" aria-label="Horizontal axis metric">
+<button type="button" class="axis-btn" data-axis="cost" aria-pressed="true">Spend ($ / 1K)</button>
+<button type="button" class="axis-btn" data-axis="time" aria-pressed="false">Est. Time / 1K</button>
 </div>
-<section class="local" id="local"><div><div class="smallcaps">Local inference</div><h2>Local hardware &amp; specialist models</h2><p>Local open-weight models run on the same synthetic drawings and report GPU hardware, speed, and electricity used (Wh per drawing) separately from cloud API pricing.</p></div><span class="status-tag">Not yet benchmarked</span></section>
-<footer id="methods"><div><h3>Configuration</h3><p>Every method runs on the identical 60-sheet private synthetic set (<a href="/generators/spoollab/">SpoolLab</a> + <a href="/generators/pcf2iso/">pcf2iso</a>) inside <a href="https://opencode.ai/">OpenCode</a>, routed through <a href="https://openrouter.ai/">OpenRouter</a>. <a href="https://github.com/ProcessQualitySolutions/mapflashcard">MapFlashCard v1.0</a> pairs 12 synthetic exemplar cards with side-by-side verification; <a href="https://github.com/ProcessQualitySolutions/maploupe">MapLoupe v1.0</a> uses zoomed inspection tiles; OneShot sends one image with zero tools.</p></div><div><h3>Cost accounting</h3><p>Real settled OpenRouter spend (including retries and timed-out runs) scaled to 1,000 drawings. Failed or timed-out sheets stay in both the score and cost averages.</p><p style="margin-top:8px">Synthetic source: <a href="/generators/spoollab/">SpoolLab</a></p></div></footer>
+</div>
+<div class="key" id="chart-key"></div>
+<div class="plot" id="plot"></div>
+</section>
+<section class="card">
+<div class="headflex"><div><div class="smallcaps">02 / Results table</div><h2>Scores, cost, and speed</h2></div></div>
+<p>Full-record F1, settled spend per 1,000 drawings, and estimated time per 1,000 drawings. Click any row to highlight its dot on the chart; hover the stopwatch for per-drawing seconds.</p>
+<table id="results-table" aria-label="WeldBench results"><thead><tr><th>Model</th><th>F1 ↑</th><th>USD / 1K ↓</th><th>Time / 1K ↓</th></tr></thead><tbody id="list"></tbody></table>
+<div id="table-empty" style="display:none"></div>
+<p class="under"><strong>Scored fields:</strong> weld location, weld type, pipe size, and schedule or rating.</p>
+<p class="runline" id="runline"></p>
+</section>
+</div>
+<footer id="methods"><div><h3>Configuration</h3><p>Every method runs on the identical 60-sheet private synthetic set (<a href="/generators/spoollab/">SpoolLab</a> + <a href="/generators/pcf2iso/">pcf2iso</a>) inside <a href="https://opencode.ai/">OpenCode</a>. Hosted runs route through <a href="https://openrouter.ai/">OpenRouter</a> (<code>/openrouter</code>); future local runs on our hardware appear in the same chart and table tagged <code>/local</code>. <a href="https://github.com/ProcessQualitySolutions/mapflashcard">MapFlashCard v1.0</a> pairs 12 synthetic exemplar cards with side-by-side verification; <a href="https://github.com/ProcessQualitySolutions/maploupe">MapLoupe v1.0</a> uses zoomed inspection tiles; OneShot sends one image with zero tools.</p></div><div><h3>Cost accounting</h3><p>Real settled OpenRouter spend (including retries and timed-out runs) scaled to 1,000 drawings. Failed or timed-out sheets stay in both the score and cost averages.</p><p style="margin-top:8px">Synthetic source: <a href="/generators/spoollab/">SpoolLab</a></p></div></footer>
 </main>
-<script>const DATA={"suite": "weldbench", "unit": "drawings", "metricLabel": "Full-record F1", "filterParam": "benchmark", "allLabel": "All benchmarks", "initialFilter": "maploupe", "preferredDefault": "mapflashcard", "tracks": [{"slug": "weldbench-mapflashcard", "key": "mapflashcard", "label": "MapFlashCard", "title": "WeldBench-MapFlashCard", "summary": "Agents match each drawing to a visual reference flash card and verify their weld pins side-by-side in a closed loop (MapFlashCard v1.0).", "scored_fields": ["Weld location on the drawing (within 1.5% of sheet width)", "Weld type (butt weld, socket weld, fillet weld, or olet weld)", "Pipe size (NPS)", "Pipe schedule or fitting pressure rating (treating STD/40, XS/80, and 3000# SW/SCH 80 as equivalent)"], "generator_href": "/generators/spoollab/", "generator_label": "SpoolLab", "count": 0}, {"slug": "weldbench-maploupe", "key": "maploupe", "label": "MapLoupe", "title": "WeldBench-MapLoupe", "summary": "AI agents inspecting drawings with crop-and-zoom loupe tiles and verification crops (MapLoupe v1.0).", "scored_fields": ["Weld location on the drawing (within 1.5% of sheet width)", "Weld type (butt weld, socket weld, fillet weld, or olet weld)", "Pipe size (NPS)", "Pipe schedule or fitting pressure rating (treating STD/40, XS/80, and 3000# SW/SCH 80 as equivalent)"], "generator_href": "/generators/spoollab/", "generator_label": "SpoolLab", "count": 14}, {"slug": "weldbench-oneshot", "key": "oneshot", "label": "OneShot", "title": "WeldBench-OneShot", "summary": "Single-pass vision test: send one isometric drawing to an AI model and get back all welds in one shot, with no crop tools or retries.", "scored_fields": ["Full weld accuracy (location, weld type, pipe size, and schedule or rating)", "Valid output rate and cut-off rate", "Speed per drawing", "Accuracy and cost compared against multi-step agents"], "generator_href": "/generators/spoollab/", "generator_label": "SpoolLab", "count": 0}, {"slug": "weldbench-grounding", "key": "grounding", "label": "Grounding", "title": "WeldBench-Grounding", "summary": "Direct weld-pinpoint test for fast visual locators and small specialist models \u2014 measuring only whether the model finds every weld spot.", "scored_fields": ["Weld placement accuracy (finding every weld without false positives)", "Exact, under, and over weld counts (including bolted drawings with zero welds)", "Speed per drawing, GPU memory, and electricity use (Wh per drawing)"], "generator_href": "/generators/spoollab/", "generator_label": "SpoolLab", "count": 0}], "rows": [{"name": "Claude Opus 5.6", "score": 96.0912, "cost_1k": 495.1257, "billed_usd": 29.707543, "attempts": 60, "color": "#4a148c", "median_s": 60.74, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "GPT-6.2 Sol", "score": 88.4898, "cost_1k": 208.4305, "billed_usd": 12.505829, "attempts": 60, "color": "#1b5e20", "median_s": 105.83, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Gemini 4 Hydrogen", "score": 87.4372, "cost_1k": 248.9332, "billed_usd": 14.935991, "attempts": 60, "color": "#1976d2", "median_s": 228.155, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "GPT-6.1 Terra", "score": 84.5258, "cost_1k": 96.4783, "billed_usd": 5.788699, "attempts": 60, "color": "#2e7d32", "median_s": 104.49, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Mistral 5 Flash", "score": 81.9699, "cost_1k": 17.0611, "billed_usd": 1.023666, "attempts": 60, "color": "#c62828", "median_s": 160.205, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Gemini 4 Neon", "score": 77.6923, "cost_1k": 560.2365, "billed_usd": 33.614192, "attempts": 60, "color": "#0d47a1", "median_s": 226.105, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "DeepSeek V4.1 Flash", "score": 64.4444, "cost_1k": 15.1257, "billed_usd": 0.90754, "attempts": 60, "color": "#00897b", "median_s": 154.02, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Claude Haiku 5.5", "score": 63.6808, "cost_1k": 18.9147, "billed_usd": 1.134884, "attempts": 60, "color": "#7654db", "median_s": 67.24, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "GPT-6 Luna", "score": 62.2657, "cost_1k": 15.1802, "billed_usd": 0.910812, "attempts": 60, "color": "#0f9d58", "median_s": 115.335, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Qwen4 35B A3B", "score": 56.4547, "cost_1k": 18.3976, "billed_usd": 1.103859, "attempts": 60, "color": "#e67c00", "median_s": 186.33, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Qwen4 Max", "score": 44.4444, "cost_1k": 299.2248, "billed_usd": 17.953486, "attempts": 60, "color": "#ef6c00", "median_s": 240.03, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Gemini 3.5 Flash Lite", "score": 39.8444, "cost_1k": 43.3796, "billed_usd": 2.602773, "attempts": 60, "color": "#255cd0", "median_s": 51.24, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Mistral Large 4", "score": 37.8563, "cost_1k": 165.4133, "billed_usd": 9.924799, "attempts": 60, "color": "#ad1457", "median_s": 240.03, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"name": "Claude Sonnet 4.6", "score": 6.9486, "cost_1k": 1238.562, "billed_usd": 74.313719, "attempts": 60, "color": "#6a1b9a", "median_s": 240.04, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}]};
-const SHAPES=['circle','square','diamond','triangle','hex'];
-const trackByKey=Object.fromEntries(DATA.tracks.map((t,i)=>[t.key,{...t,shape:SHAPES[i%SHAPES.length]}]));
-const state={filter:DATA.initialFilter,lastSingleFilter:DATA.initialFilter==='all'?(DATA.tracks[0]?.key||'all'):DATA.initialFilter,model:'all',sort:'f'};
+<dialog id="model-modal" class="compare-modal" aria-labelledby="modal-title">
+<div class="modal-head"><h2 id="modal-title">Compare models &amp; benchmarks</h2><button type="button" id="close-modal" class="modal-close" aria-label="Close">×</button></div>
+<div class="modal-tools">
+<input type="search" id="modal-search" class="modal-search" placeholder="Filter models…" aria-label="Filter models">
+<button type="button" id="modal-select-all" class="modal-act">Select all across benchmarks</button>
+<button type="button" id="modal-clear-all" class="modal-act">Clear</button>
+</div>
+<div class="modal-body" id="modal-matrix-body"></div>
+<div class="modal-foot"><span id="modal-count"></span><button type="button" id="modal-done" class="modal-done">Done</button></div>
+</dialog>
+<script>const DATA={"suite": "weldbench", "unit": "drawings", "unitSingular": "drawing", "metricLabel": "Full-record F1", "filterParam": "benchmark", "defaultFilter": "mapflashcard", "tracks": [{"slug": "weldbench-mapflashcard", "key": "mapflashcard", "label": "MapFlashCard", "title": "WeldBench-MapFlashCard", "summary": "Agents match each drawing to a visual reference flash card and verify their weld pins side-by-side in a closed loop (MapFlashCard v1.0).", "scored_fields": ["Weld location on the drawing (within 1.5% of sheet width)", "Weld type (butt weld, socket weld, fillet weld, or olet weld)", "Pipe size (NPS)", "Pipe schedule or fitting pressure rating (treating STD/40, XS/80, and 3000# SW/SCH 80 as equivalent)"], "generator_href": "/generators/spoollab/", "generator_label": "SpoolLab", "count": 13}, {"slug": "weldbench-maploupe", "key": "maploupe", "label": "MapLoupe", "title": "WeldBench-MapLoupe", "summary": "AI agents inspecting drawings with crop-and-zoom loupe tiles and verification crops (MapLoupe v1.0).", "scored_fields": ["Weld location on the drawing (within 1.5% of sheet width)", "Weld type (butt weld, socket weld, fillet weld, or olet weld)", "Pipe size (NPS)", "Pipe schedule or fitting pressure rating (treating STD/40, XS/80, and 3000# SW/SCH 80 as equivalent)"], "generator_href": "/generators/spoollab/", "generator_label": "SpoolLab", "count": 14}, {"slug": "weldbench-oneshot", "key": "oneshot", "label": "OneShot", "title": "WeldBench-OneShot", "summary": "Single-pass vision test: send one isometric drawing to an AI model and get back all welds in one shot, with no crop tools or retries.", "scored_fields": ["Full weld accuracy (location, weld type, pipe size, and schedule or rating)", "Valid output rate and cut-off rate", "Speed per drawing", "Accuracy and cost compared against multi-step agents"], "generator_href": "/generators/spoollab/", "generator_label": "SpoolLab", "count": 13}, {"slug": "weldbench-grounding", "key": "grounding", "label": "Grounding", "title": "WeldBench-Grounding", "summary": "Direct weld-pinpoint test for fast visual locators and small specialist models \u2014 measuring only whether the model finds every weld spot.", "scored_fields": ["Weld placement accuracy (finding every weld without false positives)", "Exact, under, and over weld counts (including bolted drawings with zero welds)", "Speed per drawing, GPU memory, and electricity use (Wh per drawing)"], "generator_href": "/generators/spoollab/", "generator_label": "SpoolLab", "count": 0}], "rows": [{"run_id": "wb-fc-v1-claude-opus-5-6", "name": "Claude Opus 5.6", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 99.0228, "cost_1k": 334.1474, "billed_usd": 20.048847, "attempts": 60, "color": "#4a148c", "median_s": 29.91, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-gpt-6-2-sol", "name": "GPT-6.2 Sol", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 93.9739, "cost_1k": 126.1364, "billed_usd": 7.568185, "attempts": 60, "color": "#1b5e20", "median_s": 34.445, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-gpt-6-1-terra", "name": "GPT-6.1 Terra", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 92.671, "cost_1k": 56.8411, "billed_usd": 3.410465, "attempts": 60, "color": "#2e7d32", "median_s": 38.09, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-gemini-4-neon", "name": "Gemini 4 Neon", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 90.8027, "cost_1k": 602.3819, "billed_usd": 36.142913, "attempts": 60, "color": "#0d47a1", "median_s": 240.09, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-gpt-6-luna", "name": "GPT-6 Luna", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 81.759, "cost_1k": 12.2751, "billed_usd": 0.736503, "attempts": 60, "color": "#0f9d58", "median_s": 82.6, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-qwen4-max", "name": "Qwen4 Max", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 81.7167, "cost_1k": 281.0488, "billed_usd": 16.862928, "attempts": 60, "color": "#ef6c00", "median_s": 229.345, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-mistral-5-flash", "name": "Mistral 5 Flash", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 81.4332, "cost_1k": 20.6109, "billed_usd": 1.236656, "attempts": 60, "color": "#c62828", "median_s": 205.97, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 81.2704, "cost_1k": 256.2222, "billed_usd": 15.373332, "attempts": 60, "color": "#1976d2", "median_s": 132.565, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-claude-haiku-5-5", "name": "Claude Haiku 5.5", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 69.5864, "cost_1k": 11.552, "billed_usd": 0.693119, "attempts": 60, "color": "#7654db", "median_s": 38.755, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-deepseek-v4-1-flash", "name": "DeepSeek V4.1 Flash", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 54.6473, "cost_1k": 30.3407, "billed_usd": 1.820443, "attempts": 60, "color": "#00897b", "median_s": 240.18, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-qwen4-35b-a3b", "name": "Qwen4 35B A3B", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 45.8443, "cost_1k": 17.5647, "billed_usd": 1.053882, "attempts": 60, "color": "#e67c00", "median_s": 153.755, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-mistral-large-4", "name": "Mistral Large 4", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 23.2227, "cost_1k": 426.7614, "billed_usd": 25.605684, "attempts": 60, "color": "#ad1457", "median_s": 240.15, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-fc-v1-claude-sonnet-4-6", "name": "Claude Sonnet 4.6", "thinking": "off", "runtime": "openrouter", "archived": true, "score": 3.437, "cost_1k": 1289.3748, "billed_usd": 77.362487, "attempts": 60, "color": "#6a1b9a", "median_s": 240.1, "track": "weldbench-mapflashcard", "filter_key": "mapflashcard", "filter_label": "MapFlashCard"}, {"run_id": "wb-v1-claude-opus-5-6", "name": "Claude Opus 5.6", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 96.0912, "cost_1k": 495.1257, "billed_usd": 29.707543, "attempts": 60, "color": "#4a148c", "median_s": 60.74, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-gpt-6-2-sol", "name": "GPT-6.2 Sol", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 88.4898, "cost_1k": 208.4305, "billed_usd": 12.505829, "attempts": 60, "color": "#1b5e20", "median_s": 105.83, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 87.4372, "cost_1k": 248.9332, "billed_usd": 14.935991, "attempts": 60, "color": "#1976d2", "median_s": 228.155, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-gpt-6-1-terra", "name": "GPT-6.1 Terra", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 84.5258, "cost_1k": 96.4783, "billed_usd": 5.788699, "attempts": 60, "color": "#2e7d32", "median_s": 104.49, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-mistral-5-flash", "name": "Mistral 5 Flash", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 81.9699, "cost_1k": 17.0611, "billed_usd": 1.023666, "attempts": 60, "color": "#c62828", "median_s": 160.205, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-gemini-4-neon", "name": "Gemini 4 Neon", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 77.6923, "cost_1k": 560.2365, "billed_usd": 33.614192, "attempts": 60, "color": "#0d47a1", "median_s": 226.105, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-deepseek-v4-1-flash", "name": "DeepSeek V4.1 Flash", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 64.4444, "cost_1k": 15.1257, "billed_usd": 0.90754, "attempts": 60, "color": "#00897b", "median_s": 154.02, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-claude-haiku-5-5", "name": "Claude Haiku 5.5", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 63.6808, "cost_1k": 18.9147, "billed_usd": 1.134884, "attempts": 60, "color": "#7654db", "median_s": 67.24, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-gpt-6-luna", "name": "GPT-6 Luna", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 62.2657, "cost_1k": 15.1802, "billed_usd": 0.910812, "attempts": 60, "color": "#0f9d58", "median_s": 115.335, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-qwen4-35b-a3b", "name": "Qwen4 35B A3B", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 56.4547, "cost_1k": 18.3976, "billed_usd": 1.103859, "attempts": 60, "color": "#e67c00", "median_s": 186.33, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-qwen4-max", "name": "Qwen4 Max", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 44.4444, "cost_1k": 299.2248, "billed_usd": 17.953486, "attempts": 60, "color": "#ef6c00", "median_s": 240.03, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-gemini-3-5-flash-lite", "name": "Gemini 3.5 Flash Lite", "thinking": "off", "runtime": "openrouter", "archived": false, "score": 39.8444, "cost_1k": 43.3796, "billed_usd": 2.602773, "attempts": 60, "color": "#255cd0", "median_s": 51.24, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-mistral-large-4", "name": "Mistral Large 4", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 37.8563, "cost_1k": 165.4133, "billed_usd": 9.924799, "attempts": 60, "color": "#ad1457", "median_s": 240.03, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-v1-claude-sonnet-4-6", "name": "Claude Sonnet 4.6", "thinking": "off", "runtime": "openrouter", "archived": true, "score": 6.9486, "cost_1k": 1238.562, "billed_usd": 74.313719, "attempts": 60, "color": "#6a1b9a", "median_s": 240.04, "track": "weldbench-maploupe", "filter_key": "maploupe", "filter_label": "MapLoupe"}, {"run_id": "wb-os-v1-claude-opus-5-6", "name": "Claude Opus 5.6", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 97.3941, "cost_1k": 127.0854, "billed_usd": 7.625126, "attempts": 60, "color": "#4a148c", "median_s": 8.475, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-gpt-6-2-sol", "name": "GPT-6.2 Sol", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 91.2052, "cost_1k": 54.5338, "billed_usd": 3.27203, "attempts": 60, "color": "#1b5e20", "median_s": 10.4, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-gpt-6-1-terra", "name": "GPT-6.1 Terra", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 87.8489, "cost_1k": 26.0906, "billed_usd": 1.565435, "attempts": 60, "color": "#2e7d32", "median_s": 10.715, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-qwen4-max", "name": "Qwen4 Max", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 76.8848, "cost_1k": 51.2281, "billed_usd": 3.073689, "attempts": 60, "color": "#ef6c00", "median_s": 66.76, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-claude-haiku-5-5", "name": "Claude Haiku 5.5", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 60.4886, "cost_1k": 3.8363, "billed_usd": 0.230178, "attempts": 60, "color": "#7654db", "median_s": 11.67, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-gpt-6-luna", "name": "GPT-6 Luna", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 58.3537, "cost_1k": 4.0529, "billed_usd": 0.243176, "attempts": 60, "color": "#0f9d58", "median_s": 26.965, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-mistral-5-flash", "name": "Mistral 5 Flash", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 46.6332, "cost_1k": 4.9261, "billed_usd": 0.295568, "attempts": 60, "color": "#c62828", "median_s": 79.07, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 28.0928, "cost_1k": 154.721, "billed_usd": 9.283257, "attempts": 60, "color": "#1976d2", "median_s": 120.04, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-qwen4-35b-a3b", "name": "Qwen4 35B A3B", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 17.7462, "cost_1k": 3.4998, "billed_usd": 0.209986, "attempts": 60, "color": "#e67c00", "median_s": 30.305, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-mistral-large-4", "name": "Mistral Large 4", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 13.6986, "cost_1k": 27.4034, "billed_usd": 1.644203, "attempts": 60, "color": "#ad1457", "median_s": 92.565, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-deepseek-v4-1-flash", "name": "DeepSeek V4.1 Flash", "thinking": "default", "runtime": "openrouter", "archived": false, "score": 5.2632, "cost_1k": 14.5933, "billed_usd": 0.875597, "attempts": 60, "color": "#00897b", "median_s": 120.05, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-gemini-3-5-flash-lite", "name": "Gemini 3.5 Flash Lite", "thinking": "off", "runtime": "openrouter", "archived": false, "score": 2.2454, "cost_1k": 6.7606, "billed_usd": 0.405637, "attempts": 60, "color": "#255cd0", "median_s": 4.475, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}, {"run_id": "wb-os-v1-claude-sonnet-4-6", "name": "Claude Sonnet 4.6", "thinking": "off", "runtime": "openrouter", "archived": true, "score": 1.4804, "cost_1k": 69.1412, "billed_usd": 4.148473, "attempts": 60, "color": "#6a1b9a", "median_s": 8.735, "track": "weldbench-oneshot", "filter_key": "oneshot", "filter_label": "OneShot"}]};
+const trackByKey=Object.fromEntries(DATA.tracks.map(t=>[t.key,t]));
+const hasArchived=DATA.rows.some(r=>r.archived);
 
-function readUrlState(){
-  try{
-    const sp=new URLSearchParams(window.location.search);
-    const f=sp.get(DATA.filterParam);
-    if(f&&(f==='all'||trackByKey[f])){
-      state.filter=f;
-      if(f!=='all')state.lastSingleFilter=f;
-    }
-    const m=sp.get('model');
-    if(m&&(m==='all'||DATA.rows.some(r=>r.name===m))){
-      state.model=m;
-    }
-  }catch(_e){}
-}
+// Selection model: selectedKeys holds explicit `model||filter_key` keys when custom-selected via modal,
+// OR null when driven directly by the quick benchmark pill (`state.activePill`).
+const state={
+  activePill: DATA.defaultFilter,
+  selectedKeys: null,
+  showArchived: false,
+  xAxis: 'cost', // 'cost' | 'time'
+  sort: 'f',     // 'f' | 'c' | 't'
+  pinnedIds: new Set(),
+  modalSearch: '',
+};
 
-function syncUrlState(){
-  try{
-    const sp=new URLSearchParams();
-    if(state.filter!==DATA.initialFilter)sp.set(DATA.filterParam,state.filter);
-    if(state.model!=='all')sp.set('model',state.model);
-    const qs=sp.toString();
-    const next=window.location.pathname+(qs?'?'+qs:'')+window.location.hash;
-    window.history.replaceState(null,'',next);
-  }catch(_e){}
-}
-
+function rowKey(r){return r.name+'||'+r.filter_key;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function fmtSec(t){return t===null||t===undefined?'—':(t<10?t.toFixed(1)+'s':Math.round(t)+'s');}
+function fmtTime1k(medS){
+  if(medS===null||medS===undefined)return '—';
+  const totalMin=Math.round((medS*1000)/60);
+  const hr=Math.floor(totalMin/60);
+  const mn=totalMin%60;
+  if(hr<=0)return mn+'min';
+  if(mn===0)return hr+'hr';
+  return hr+'hr '+mn+'min';
+}
+function estHours1k(medS){return (medS===null||medS===undefined)?0:(medS*1000/3600);}
+function subtitleFor(r){return `${r.filter_key}/${r.runtime||'openrouter'}`;}
+
 function timeColor(t){
   if(t<=60)return '#15803d';
   if(t>=300)return '#dc2626';
@@ -144,214 +198,405 @@ function stopwatchSvg(t){
   const al=3.1,aw=0.58;
   const a1x=lx-al*Math.cos(dir-aw),a1y=ly-al*Math.sin(dir-aw);
   const a2x=lx-al*Math.cos(dir+aw),a2y=ly-al*Math.sin(dir+aw);
-  return `<svg class="clock-svg" viewBox="0 0 30 30" aria-hidden="true"><title>${Math.round(t)}s (${turns.toFixed(1)} × 60s)</title><rect x="12.8" y="1.5" width="4.4" height="2" rx=".8" fill="#9aa6b8"/><line x1="15" y1="3.4" x2="15" y2="5" stroke="#9aa6b8" stroke-width="1.3"/><circle cx="${cx}" cy="${cy}" r="${rDial}" fill="#fff" stroke="#cfd7e3" stroke-width="1.2"/><path d="M15 6.4v1.4M15 25.2v1.4M4.9 16.5h1.4M23.7 16.5h1.4" stroke="#cfd7e3" stroke-width="1"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.35" stroke-linecap="round"/><path d="M${a1x.toFixed(2)} ${a1y.toFixed(2)}L${lx.toFixed(2)} ${ly.toFixed(2)}L${a2x.toFixed(2)} ${a2y.toFixed(2)}" fill="none" stroke="${col}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const tip=`${fmtSec(t)} per ${DATA.unitSingular} (${turns.toFixed(1)} × 60s)`;
+  return `<span class="clock-tip" title="${esc(tip)}"><svg class="clock-svg" viewBox="0 0 30 30" role="img" aria-label="${esc(tip)}"><title>${esc(tip)}</title><rect x="12.8" y="1.5" width="4.4" height="2" rx=".8" fill="#9aa6b8"/><line x1="15" y1="3.4" x2="15" y2="5" stroke="#9aa6b8" stroke-width="1.3"/><circle cx="${cx}" cy="${cy}" r="${rDial}" fill="#fff" stroke="#cfd7e3" stroke-width="1.2"/><path d="M15 6.4v1.4M15 25.2v1.4M4.9 16.5h1.4M23.7 16.5h1.4" stroke="#cfd7e3" stroke-width="1"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.35" stroke-linecap="round"/><path d="M${a1x.toFixed(2)} ${a1y.toFixed(2)}L${lx.toFixed(2)} ${ly.toFixed(2)}L${a2x.toFixed(2)} ${a2y.toFixed(2)}" fill="none" stroke="${col}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 }
 
-function markerSvg(shape,x,y,col,titleTxt){
-  const halo=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="${col}" fill-opacity=".12"/>`;
-  if(shape==='square')return halo+`<rect x="${(x-5.8).toFixed(1)}" y="${(y-5.8).toFixed(1)}" width="11.6" height="11.6" rx="1.6" fill="${col}" stroke="white" stroke-width="2"><title>${titleTxt}</title></rect>`;
-  if(shape==='diamond')return halo+`<polygon points="${x.toFixed(1)},${(y-7.6).toFixed(1)} ${(x+7.6).toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${(y+7.6).toFixed(1)} ${(x-7.6).toFixed(1)},${y.toFixed(1)}" fill="${col}" stroke="white" stroke-width="2"><title>${titleTxt}</title></polygon>`;
-  if(shape==='triangle')return halo+`<polygon points="${x.toFixed(1)},${(y-7.4).toFixed(1)} ${(x+7.2).toFixed(1)},${(y+5.8).toFixed(1)} ${(x-7.2).toFixed(1)},${(y+5.8).toFixed(1)}" fill="${col}" stroke="white" stroke-width="2"><title>${titleTxt}</title></polygon>`;
-  return halo+`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="${col}" stroke="white" stroke-width="2"><title>${titleTxt}</title></circle>`;
+function visiblePool(){
+  return DATA.rows.filter(r=>state.showArchived||!r.archived);
 }
 
-function legendIcon(shape){
-  if(shape==='square')return '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.2" fill="#384960"/></svg>';
-  if(shape==='diamond')return '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1 11,6 6,11 1,6" fill="#384960"/></svg>';
-  if(shape==='triangle')return '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1.5 11,10.5 1,10.5" fill="#384960"/></svg>';
-  return '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.2" fill="#384960"/></svg>';
+function isRowSelected(r){
+  if(state.selectedKeys!==null)return state.selectedKeys.has(rowKey(r));
+  if(state.activePill==='all')return true;
+  return r.filter_key===state.activePill;
 }
 
-function getFilteredRows(){
-  return DATA.rows.filter(r=>{
-    if(state.filter!=='all'&&r.filter_key!==state.filter)return false;
-    if(state.model!=='all'&&r.name!==state.model)return false;
-    return true;
-  });
+function readUrlState(){
+  try{
+    const sp=new URLSearchParams(window.location.search);
+    if(sp.get('archived')==='1')state.showArchived=true;
+    const f=sp.get(DATA.filterParam);
+    if(f&&(f==='all'||trackByKey[f]))state.activePill=f;
+    const m=sp.get('model');
+    if(m&&DATA.rows.some(r=>r.name===m)){
+      state.activePill='custom';
+      state.selectedKeys=new Set(DATA.rows.filter(r=>r.name===m).map(rowKey));
+    }
+    const x=sp.get('x');
+    if(x==='time'||x==='cost')state.xAxis=x;
+  }catch(_e){}
 }
 
-function renderEmptyInfo(targetEl){
-  if(state.filter!=='all'&&trackByKey[state.filter]){
-    const t=trackByKey[state.filter];
-    const items=(t.scored_fields||[]).map(s=>`<li>${esc(s)}</li>`).join('');
-    const liveKeys=DATA.tracks.filter(x=>x.count>0);
-    const hint=liveKeys.length?` Switch to <strong>${esc(liveKeys.map(x=>x.label).join(', '))}</strong> above to view published results.`:'';
-    targetEl.innerHTML=`<div class="empty-box"><h3>${esc(t.title)} — coming soon</h3><p>${esc(t.summary)}${hint}</p>${items?`<ul>${items}</ul>`:''}<a class="inline-link" href="${esc(t.generator_href)}">${esc(t.generator_label)} →</a></div>`;
-  }else{
-    const items=DATA.tracks.map(t=>`<li><strong>${esc(t.label)}</strong>: ${esc(t.summary)}</li>`).join('');
-    targetEl.innerHTML=`<div class="empty-box"><h3>No published results yet for this selection</h3><p>Benchmarks will publish here once synthetic test runs and billing audits complete.</p><ul>${items}</ul></div>`;
-  }
+function syncUrlState(){
+  try{
+    const sp=new URLSearchParams();
+    if(state.selectedKeys===null&&state.activePill!==DATA.defaultFilter)sp.set(DATA.filterParam,state.activePill);
+    if(state.showArchived)sp.set('archived','1');
+    if(state.xAxis!=='cost')sp.set('x',state.xAxis);
+    const qs=sp.toString();
+    window.history.replaceState(null,'',window.location.pathname+(qs?'?'+qs:'')+window.location.hash);
+  }catch(_e){}
 }
 
-function renderChart(rows){
+function radiusFor(val,minV,maxV){
+  if(maxV<=minV)return 7.5;
+  const u=Math.max(0,Math.min(1,(val-minV)/(maxV-minV)));
+  return 5.0+Math.sqrt(u)*9.5;
+}
+
+function renderChart(pool,selected){
   const plotEl=document.querySelector('#plot');
   const keyEl=document.querySelector('#chart-key');
-  if(!rows.length){
-    keyEl.innerHTML='';
-    renderEmptyInfo(plotEl);
-    return 100;
-  }
-  const L=56,T=22,W=870,H=276;
-  const maxC=Math.max(...rows.map(r=>r.cost_1k));
-  const cmax=Math.max(20,20*Math.ceil((maxC*1.08)/20));
-  const minF=Math.min(...rows.map(r=>r.score));
-  const fmin=Math.max(0,Math.min(90,5*Math.floor(minF/5)));
-  const px=c=>L+W*c/cmax;
+  const isTimeX=state.xAxis==='time';
+  const L=56,T=26,W=870,H=282;
+
+  const scaleBase=pool.length?pool:[];
+  const xVal=r=>isTimeX?estHours1k(r.median_s):r.cost_1k;
+  const szVal=r=>isTimeX?r.cost_1k:estHours1k(r.median_s);
+
+  const maxXRaw=scaleBase.length?Math.max(...scaleBase.map(xVal)):(isTimeX?60:100);
+  const stepUnit=isTimeX?10:20;
+  const xmax=Math.max(stepUnit,stepUnit*Math.ceil((maxXRaw*1.08)/stepUnit));
+  const minFRaw=scaleBase.length?Math.min(...scaleBase.map(r=>r.score)):0;
+  const fmin=scaleBase.length?Math.max(0,Math.min(85,5*Math.floor(minFRaw/5))):0;
+
+  const szVals=scaleBase.map(szVal);
+  const minSz=szVals.length?Math.min(...szVals):0;
+  const maxSz=szVals.length?Math.max(...szVals):1;
+
+  const px=v=>L+W*v/xmax;
   const py=f=>T+H*(100-f)/(100-fmin);
   const s=[];
+
   const ytick=(100-fmin)<=40?5:10;
   for(let f=fmin;f<=100;f+=ytick){
     const y=py(f);
     s.push(`<path d="M${L} ${y.toFixed(1)}h${W}" stroke="#e2e5eb" stroke-dasharray="2 4"/><text x="44" y="${(y+4).toFixed(1)}" text-anchor="end">${f}%</text>`);
   }
-  const stepC=Math.max(1,Math.round(cmax/6/10)*10||Math.max(1,Math.floor(cmax/5)));
-  const cTicks=[];
-  for(let c=0;c<=cmax;c+=stepC)cTicks.push(c);
-  if(cTicks[cTicks.length-1]!==cmax)cTicks.push(cmax);
-  for(const c of cTicks){
-    const x=px(c);
-    s.push(`<path d="M${x.toFixed(1)} ${T}v${H}" stroke="#eceef2"/><text x="${x.toFixed(1)}" y="${T+H+22}" text-anchor="middle">$${c}</text>`);
+  const stepX=Math.max(1,Math.round(xmax/6/5)*5||Math.max(1,Math.floor(xmax/5)));
+  const xTicks=[];
+  for(let v=0;v<=xmax;v+=stepX)xTicks.push(v);
+  if(xTicks[xTicks.length-1]!==xmax)xTicks.push(xmax);
+  for(const v of xTicks){
+    const x=px(v);
+    const lbl=isTimeX?`${v}hr`:`$${v}`;
+    s.push(`<path d="M${x.toFixed(1)} ${T}v${H}" stroke="#eceef2"/><text x="${x.toFixed(1)}" y="${T+H+22}" text-anchor="middle">${lbl}</text>`);
   }
   s.push(`<path d="M${L} ${T}v${H}h${W}" fill="none" stroke="#bdc4cf"/>`);
 
-  const singleModel=state.model!=='all';
-  const multiMethod=new Set(rows.map(r=>r.filter_key)).size>1;
-
-  if(rows.length>=2){
-    if(singleModel){
-      const ordered=[...rows].sort((a,b)=>a.cost_1k-b.cost_1k);
-      s.push(`<polyline points="${ordered.map(r=>`${px(r.cost_1k).toFixed(1)},${py(r.score).toFixed(1)}`).join(' ')}" fill="none" stroke="${ordered[0].color}" stroke-opacity=".55" stroke-width="1.8" stroke-dasharray="5 4"/>`);
-    }else{
-      const front=[];
-      for(const r of [...rows].sort((a,b)=>a.cost_1k-b.cost_1k||b.score-a.score)){
-        if(!front.length||r.score>front[front.length-1].score)front.push(r);
-      }
-      s.push(`<polyline points="${front.map(r=>`${px(r.cost_1k).toFixed(1)},${py(r.score).toFixed(1)}`).join(' ')}" fill="none" stroke="#536174" stroke-width="1.4" stroke-dasharray="4 5"/>`);
+  // Pareto frontier over selected runs
+  if(selected.length>=2){
+    const front=[];
+    for(const r of [...selected].sort((a,b)=>xVal(a)-xVal(b)||b.score-a.score)){
+      if(!front.length||r.score>front[front.length-1].score)front.push(r);
+    }
+    if(front.length>=2){
+      s.push(`<polyline points="${front.map(r=>`${px(xVal(r)).toFixed(1)},${py(r.score).toFixed(1)}`).join(' ')}" fill="none" stroke="#536174" stroke-width="1.4" stroke-dasharray="4 5"/>`);
     }
   }
 
+  const hasPinned=state.pinnedIds.size>0;
+  const unselected=pool.filter(r=>!isRowSelected(r));
+
+  // 1. Background low-opacity unselected dots (all non-archived runs stay visible in context)
+  for(const r of unselected){
+    const x=px(xVal(r)),y=py(r.score),rad=radiusFor(szVal(r),minSz,maxSz);
+    const isPin=state.pinnedIds.has(r.run_id);
+    const op=isPin?1.0:0.15;
+    const tip=esc(`${r.name} (${r.thinking}) · ${subtitleFor(r)}: ${r.score.toFixed(1)}% ${DATA.metricLabel}, $${r.cost_1k.toFixed(2)}/1K, ${fmtTime1k(r.median_s)}/1K (${fmtSec(r.median_s)}/${DATA.unitSingular})`);
+    s.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${r.color}" fill-opacity="${op}" stroke="${isPin?'#172135':'white'}" stroke-width="${isPin?2.2:1.2}" stroke-opacity="${isPin?1:0.4}"><title>${tip}</title></circle>`);
+  }
+
+  // 2. Active/selected dots (and any pinned unselected dots) with two-line labels
+  const foreground=hasPinned
+    ? [...selected,...unselected.filter(r=>state.pinnedIds.has(r.run_id))]
+    : selected;
   const placed=[];
-  for(const r of [...rows].sort((a,b)=>b.score-a.score)){
-    const x=px(r.cost_1k),y=py(r.score);
-    const anchor=r.cost_1k>0.78*cmax?'end':'start';
-    const tx=x+(anchor==='end'?-12:12);
-    let ty=y+4;
-    for(let k=0;k<8;k++){
-      const conflict=placed.some(([ox,oy])=>Math.abs(ty-oy)<16&&Math.abs(tx-ox)<145);
-      if(!conflict)break;
-      ty+=(ty<=T+H-22)?16:-16;
-    }
-    placed.push([tx,ty]);
-    const tm=trackByKey[r.filter_key]||{label:r.filter_label,shape:'circle'};
-    const ptLabel=singleModel?tm.label:(multiMethod?`${r.name} (${tm.label})`:r.name);
-    const speedTxt=r.median_s!==null&&r.median_s!==undefined?`, ${Math.round(r.median_s)}s median`:'';
-    const tip=esc(`${r.name} · ${tm.label}: ${r.score.toFixed(1)}% ${DATA.metricLabel}, $${r.cost_1k.toFixed(2)} per 1,000 ${DATA.unit}${speedTxt}`);
-    s.push(markerSvg(multiMethod?tm.shape:'circle',x,y,r.color,tip)+`<text class="point" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}">${esc(ptLabel)}</text>`);
-  }
-  s.push(`<text x="${(L+W/2).toFixed(0)}" y="${T+H+46}" text-anchor="middle" class="axis">CLOUD API SPEND · USD / 1,000 ${esc(DATA.unit.toUpperCase())}</text>`);
-  plotEl.innerHTML=`<svg viewBox="0 0 960 356" role="img" aria-label="${esc(DATA.metricLabel)} versus API spend">${s.join('')}</svg>`;
+  for(const r of [...foreground].sort((a,b)=>b.score-a.score)){
+    const x=px(xVal(r)),y=py(r.score),rad=radiusFor(szVal(r),minSz,maxSz);
+    const isPin=state.pinnedIds.has(r.run_id);
+    const op=(!hasPinned||isPin)?0.92:0.22;
+    const tip=esc(`${r.name} (${r.thinking}) · ${subtitleFor(r)}: ${r.score.toFixed(1)}% ${DATA.metricLabel}, $${r.cost_1k.toFixed(2)}/1K, ${fmtTime1k(r.median_s)}/1K (${fmtSec(r.median_s)}/${DATA.unitSingular})`);
+    const ring=isPin?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(rad+4.5).toFixed(1)}" fill="none" stroke="${r.color}" stroke-width="2" stroke-opacity=".85"/>`:'';
+    s.push(ring+`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${r.color}" fill-opacity="${op}" stroke="white" stroke-width="${isPin?2.2:1.6}"><title>${tip}</title></circle>`);
 
-  const keys=[];
-  if(rows.length>=2){
-    keys.push(`<span class="key-item"><span class="dash"></span>${singleModel?'Same model across benchmarks':'Pareto frontier (best quality-cost trade-offs)'}</span>`);
-  }
-  if(multiMethod){
-    const visibleKeys=[...new Set(rows.map(r=>r.filter_key))];
-    for(const k of visibleKeys){
-      const tm=trackByKey[k];
-      if(tm)keys.push(`<span class="key-item">${legendIcon(tm.shape)}${esc(tm.label)}</span>`);
+    // Show full labels for selected (or pinned) points
+    if(!hasPinned||isPin){
+      const anchor=xVal(r)>0.74*xmax?'end':'start';
+      const tx=x+(anchor==='end'?-(rad+6):(rad+6));
+      let ty=y-2;
+      for(let k=0;k<10;k++){
+        const conflict=placed.some(([ox,oy])=>Math.abs(ty-oy)<25&&Math.abs(tx-ox)<160);
+        if(!conflict)break;
+        ty+=(ty<=T+H-34)?25:-25;
+      }
+      placed.push([tx,ty]);
+      s.push(
+        `<text class="point" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}">`+
+        `<tspan class="pt-name">${esc(r.name)}</tspan><tspan class="pt-think"> ${esc(r.thinking)}</tspan>`+
+        `<tspan class="pt-sub" x="${tx.toFixed(1)}" dy="12">${esc(subtitleFor(r))}</tspan>`+
+        `</text>`
+      );
     }
+  }
+
+  if(!pool.length){
+    s.push(`<text x="${(L+W/2).toFixed(0)}" y="${(T+H/2).toFixed(0)}" text-anchor="middle" style="font-size:13px;fill:#64748b">No published runs yet — results will appear here once audited.</text>`);
+  }
+
+  const xLabel=isTimeX
+    ?`EST. TIME TO MAP · HOURS / 1,000 ${DATA.unit.toUpperCase()}`
+    :`API SPEND · USD / 1,000 ${DATA.unit.toUpperCase()}`;
+  s.push(`<text x="${(L+W/2).toFixed(0)}" y="${T+H+46}" text-anchor="middle" class="axis">${esc(xLabel)}</text>`);
+  plotEl.innerHTML=`<svg viewBox="0 0 960 364" role="img" aria-label="${esc(DATA.metricLabel)} chart">${s.join('')}</svg>`;
+
+  const szDesc=isTimeX?'spend (USD / 1K)':'est. time / 1K';
+  const keys=[
+    `<span class="key-item"><span class="dash"></span>Pareto frontier</span>`,
+    `<span class="key-item"><svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><circle cx="5" cy="7" r="3.5" fill="#516075" fill-opacity=".55"/><circle cx="17" cy="7" r="6.2" fill="#516075" fill-opacity=".55"/></svg>Dot size: ${szDesc}</span>`,
+  ];
+  if(unselected.length){
+    keys.push(`<span class="key-item"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="#516075" fill-opacity=".18"/></svg>Unselected benchmarks</span>`);
   }
   keyEl.innerHTML=keys.join('');
-  return cmax;
+  return Math.max(20,20*Math.ceil(((pool.length?Math.max(...pool.map(r=>r.cost_1k)):100)*1.08)/20));
+}
+
+function renderModalMatrix(){
+  const body=document.querySelector('#modal-matrix-body');
+  const foot=document.querySelector('#modal-count');
+  const pool=visiblePool();
+  const q=state.modalSearch.trim().toLowerCase();
+  const models=[...new Set(pool.map(r=>r.name))].sort((a,b)=>a.localeCompare(b));
+  const filteredModels=q?models.filter(m=>m.toLowerCase().includes(q)):models;
+  const byModelTrack=new Map(pool.map(r=>[rowKey(r),r]));
+
+  const curSet=new Set(pool.filter(isRowSelected).map(rowKey));
+  const cols=DATA.tracks;
+
+  let headHtml='<tr><th>Model</th>';
+  for(const t of cols){
+    const colRuns=filteredModels.map(m=>byModelTrack.get(m+'||'+t.key)).filter(Boolean);
+    const allCol=colRuns.length>0&&colRuns.every(r=>curSet.has(rowKey(r)));
+    headHtml+=`<th><label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" class="mx-col" data-col="${esc(t.key)}" ${allCol?'checked':''} ${colRuns.length?'':'disabled'}> ${esc(t.label)}</label></th>`;
+  }
+  headHtml+='</tr>';
+
+  let rowsHtml='';
+  for(const m of filteredModels){
+    const mRuns=cols.map(t=>byModelTrack.get(m+'||'+t.key)).filter(Boolean);
+    const sample=mRuns[0];
+    const allRow=mRuns.length>0&&mRuns.every(r=>curSet.has(rowKey(r)));
+    rowsHtml+=`<tr><td><label class="m-row-label"><input type="checkbox" class="mx-row" data-model="${esc(m)}" ${allRow?'checked':''}><span class="dot" style="--c:${sample.color}"></span><b>${esc(m)}</b> <span class="thinking">${esc(sample.thinking)}</span>${sample.archived?' <span class="arch-badge">archived</span>':''}</label></td>`;
+    for(const t of cols){
+      const r=byModelTrack.get(m+'||'+t.key);
+      if(!r){
+        rowsHtml+='<td style="color:#b6c0cf">—</td>';
+      }else{
+        const chk=curSet.has(rowKey(r))?'checked':'';
+        rowsHtml+=`<td><input type="checkbox" class="mx-cell" data-key="${esc(rowKey(r))}" ${chk} title="${esc(m)} · ${esc(t.label)} (${r.score.toFixed(1)}%)"></td>`;
+      }
+    }
+    rowsHtml+='</tr>';
+  }
+  if(!filteredModels.length){
+    rowsHtml=`<tr><td colspan="${cols.length+1}" style="text-align:center;color:#64748b;padding:18px">No matching models.</td></tr>`;
+  }
+  body.innerHTML=`<table class="matrix"><thead>${headHtml}</thead><tbody>${rowsHtml}</tbody></table>`;
+  foot.textContent=`${curSet.size} of ${pool.length} runs selected`;
+}
+
+function ensureCustomSet(){
+  if(state.selectedKeys===null){
+    state.selectedKeys=new Set(visiblePool().filter(isRowSelected).map(rowKey));
+    state.activePill='custom';
+  }
 }
 
 function update(){
+  const pool=visiblePool();
+  // Update benchmark pill counts & pressed state
   document.querySelectorAll('.pill[data-filter]').forEach(btn=>{
-    btn.setAttribute('aria-pressed',btn.dataset.filter===state.filter?'true':'false');
+    const k=btn.dataset.filter;
+    const cnt=k==='all'?pool.length:pool.filter(r=>r.filter_key===k).length;
+    const cntEl=btn.querySelector('.cnt');
+    if(cntEl)cntEl.textContent=`(${cnt})`;
+    btn.classList.toggle('empty',cnt===0);
+    btn.setAttribute('aria-pressed',(state.selectedKeys===null&&state.activePill===k)?'true':'false');
   });
-  const mSel=document.querySelector('#model-filter');
-  if(mSel)mSel.value=state.model;
-  const sSel=document.querySelector('#sort');
-  if(sSel)sSel.value=state.sort;
+
+  // Update axis toggle
+  document.querySelectorAll('.axis-btn[data-axis]').forEach(btn=>{
+    btn.setAttribute('aria-pressed',btn.dataset.axis===state.xAxis?'true':'false');
+  });
+
+  const archBox=document.querySelector('#show-archived');
+  if(archBox)archBox.checked=state.showArchived;
+  const archWrap=document.querySelector('#arch-wrap');
+  if(archWrap)archWrap.style.display=hasArchived?'inline-flex':'none';
+
+  const selected=pool.filter(isRowSelected);
+  const modalBtn=document.querySelector('#open-modal');
+  if(modalBtn){
+    modalBtn.textContent=state.selectedKeys!==null?`Compare (${selected.length})`:'Compare models…';
+  }
   const resetBtn=document.querySelector('#reset-filters');
   if(resetBtn){
-    resetBtn.style.display=(state.model!=='all'||state.filter!==DATA.initialFilter)?'inline-block':'none';
+    const nonDef=(state.selectedKeys!==null||state.activePill!==DATA.defaultFilter||state.showArchived||state.pinnedIds.size>0);
+    resetBtn.style.display=nonDef?'inline-block':'none';
   }
 
-  const rows=getFilteredRows();
-  const cmax=renderChart(rows);
+  const cmax=renderChart(pool,selected);
   const tbody=document.querySelector('#list');
   const tableEl=document.querySelector('#results-table');
   const emptyTbl=document.querySelector('#table-empty');
   const runline=document.querySelector('#runline');
 
-  if(!rows.length){
+  if(!selected.length){
     tableEl.style.display='none';
     emptyTbl.style.display='block';
-    emptyTbl.innerHTML='<p class="under">No benchmark rows match this filter yet.</p>';
+    const fLbl=(state.activePill!=='all'&&trackByKey[state.activePill])?trackByKey[state.activePill].title:'this selection';
+    emptyTbl.innerHTML=`<p class="under">0 published runs for ${esc(fLbl)}.</p>`;
     runline.textContent='';
     return;
   }
+
   tableEl.style.display='';
   emptyTbl.style.display='none';
-  const sorted=[...rows].sort((a,b)=>{
+  const sorted=[...selected].sort((a,b)=>{
     if(state.sort==='c')return a.cost_1k-b.cost_1k;
     if(state.sort==='t')return (a.median_s??1e9)-(b.median_s??1e9);
     return b.score-a.score;
   });
+
+  const hasPinned=state.pinnedIds.size>0;
   tbody.innerHTML=sorted.map(r=>{
+    const isPin=state.pinnedIds.has(r.run_id);
+    const rowCls=isPin?' is-pinned':(hasPinned?' is-dimmed':'');
     const tCol=(r.median_s===null||r.median_s===undefined)?'':` style="color:${timeColor(r.median_s)}"`;
-    return `<tr class="mobile-name-row" style="--c:${r.color}"><td colspan="3" class="name"><div class="mobile-name-wrap"><span><span class="dot"></span><button type="button" class="model-btn" data-model="${esc(r.name)}" title="Filter all benchmarks for ${esc(r.name)}">${esc(r.name)}</button></span><span class="method-pill">${esc(r.filter_label)}</span></div></td></tr><tr class="data-row" style="--c:${r.color}"><td class="name"><span class="dot"></span><button type="button" class="model-btn" data-model="${esc(r.name)}" title="Filter all benchmarks for ${esc(r.name)}">${esc(r.name)}</button></td><td><span class="method-pill">${esc(r.filter_label)}</span></td><td><div class="measure"><b>${r.score.toFixed(1)}%</b><span class="track" aria-hidden="true"><i style="width:${Math.min(100,r.score)}%"></i></span></div></td><td><div class="measure"><b>$${r.cost_1k.toFixed(2)}</b><span class="track cost" aria-hidden="true"><i style="width:${Math.min(100,r.cost_1k/cmax*100)}%"></i></span></div></td><td><div class="time-cell">${stopwatchSvg(r.median_s)}<b${tCol}>${fmtSec(r.median_s)}</b></div></td></tr>`;
+    const sub=subtitleFor(r);
+    const archTag=r.archived?' <span class="arch-badge">archived</span>':'';
+    return (
+      `<tr class="mobile-name-row${rowCls}" data-runid="${esc(r.run_id)}" style="--c:${r.color}">`+
+      `<td colspan="3" class="name-cell"><div class="name-top"><span class="dot"></span><button type="button" class="model-btn"><b>${esc(r.name)}</b><span class="thinking">${esc(r.thinking)}</span></button>${archTag}</div><div class="method-sub">${esc(sub)}</div></td></tr>`+
+      `<tr class="data-row${rowCls}" data-runid="${esc(r.run_id)}" style="--c:${r.color}">`+
+      `<td class="name-cell"><div class="name-top"><span class="dot"></span><button type="button" class="model-btn"><b>${esc(r.name)}</b><span class="thinking">${esc(r.thinking)}</span></button>${archTag}</div><div class="method-sub">${esc(sub)}</div></td>`+
+      `<td><div class="measure"><b>${r.score.toFixed(1)}%</b><span class="track" aria-hidden="true"><i style="width:${Math.min(100,r.score)}%"></i></span></div></td>`+
+      `<td><div class="measure"><b>$${r.cost_1k.toFixed(2)}</b><span class="track cost" aria-hidden="true"><i style="width:${Math.min(100,r.cost_1k/cmax*100)}%"></i></span></div></td>`+
+      `<td><div class="time-cell"><b${tCol}>${fmtTime1k(r.median_s)}</b>${stopwatchSvg(r.median_s)}</div></td>`+
+      `</tr>`
+    );
   }).join('');
 
   const top=sorted[0];
-  runline.innerHTML=`<b>Showing ${sorted.length} run${sorted.length===1?'':'s'}:</b> Top row is ${esc(top.name)} (${esc(top.filter_label)}) at ${top.score.toFixed(1)}% ${esc(DATA.metricLabel)}, $${top.cost_1k.toFixed(2)} per 1,000 ${esc(DATA.unit)} (${fmtSec(top.median_s)} median).`;
+  const pinHtml=hasPinned?` <button type="button" class="pin-note" id="clear-pins">Clear highlight (${state.pinnedIds.size})</button>`:'';
+  runline.innerHTML=`<b>Showing ${sorted.length} run${sorted.length===1?'':'s'}:</b> Top row is ${esc(top.name)} (${esc(subtitleFor(top))}) at ${top.score.toFixed(1)}% ${esc(DATA.metricLabel)}, $${top.cost_1k.toFixed(2)}/1K, ${fmtTime1k(top.median_s)}/1K.${pinHtml}`;
+  const clr=document.querySelector('#clear-pins');
+  if(clr)clr.addEventListener('click',()=>{state.pinnedIds.clear();update();});
 }
 
+// Event wiring
 document.querySelectorAll('.pill[data-filter]').forEach(btn=>{
   btn.addEventListener('click',()=>{
-    state.filter=btn.dataset.filter;
-    if(state.filter!=='all')state.lastSingleFilter=state.filter;
+    state.selectedKeys=null;
+    state.activePill=btn.dataset.filter;
     syncUrlState();
     update();
   });
 });
-document.querySelector('#model-filter').addEventListener('change',e=>{
-  const val=e.target.value;
-  state.model=val;
-  if(val!=='all'){
-    state.filter='all';
-  }else{
-    state.filter=state.lastSingleFilter||DATA.initialFilter;
-  }
+
+document.querySelectorAll('.axis-btn[data-axis]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    state.xAxis=btn.dataset.axis;
+    syncUrlState();
+    update();
+  });
+});
+
+document.querySelector('#show-archived').addEventListener('change',e=>{
+  state.showArchived=!!e.target.checked;
   syncUrlState();
   update();
+  const dlg=document.querySelector('#model-modal');
+  if(dlg&&dlg.open)renderModalMatrix();
 });
+
 document.querySelector('#sort').addEventListener('change',e=>{
   state.sort=e.target.value;
   update();
 });
+
 document.querySelector('#list').addEventListener('click',e=>{
-  const btn=e.target.closest('.model-btn');
-  if(!btn)return;
-  const name=btn.dataset.model;
-  if(state.model===name){
-    state.model='all';
-    state.filter=state.lastSingleFilter||DATA.initialFilter;
-  }else{
-    state.model=name;
-    state.filter='all';
-  }
+  const tr=e.target.closest('tr[data-runid]');
+  if(!tr)return;
+  const rid=tr.dataset.runid;
+  if(state.pinnedIds.has(rid))state.pinnedIds.delete(rid);
+  else state.pinnedIds.add(rid);
+  update();
+});
+
+document.querySelector('#reset-filters').addEventListener('click',()=>{
+  state.selectedKeys=null;
+  state.activePill=DATA.defaultFilter;
+  state.showArchived=false;
+  state.pinnedIds.clear();
   syncUrlState();
   update();
 });
-document.querySelector('#reset-filters').addEventListener('click',()=>{
-  state.model='all';
-  state.filter=DATA.initialFilter;
-  state.lastSingleFilter=DATA.initialFilter==='all'?(DATA.tracks[0]?.key||'all'):DATA.initialFilter;
-  syncUrlState();
-  update();
+
+// Modal controls
+const modal=document.querySelector('#model-modal');
+document.querySelector('#open-modal').addEventListener('click',()=>{
+  renderModalMatrix();
+  if(modal.showModal)modal.showModal();
+  else modal.setAttribute('open','');
+});
+document.querySelector('#close-modal').addEventListener('click',()=>{if(modal.close)modal.close();else modal.removeAttribute('open');});
+document.querySelector('#modal-done').addEventListener('click',()=>{if(modal.close)modal.close();else modal.removeAttribute('open');});
+document.querySelector('#modal-search').addEventListener('input',e=>{
+  state.modalSearch=e.target.value||'';
+  renderModalMatrix();
+});
+document.querySelector('#modal-select-all').addEventListener('click',()=>{
+  ensureCustomSet();
+  const q=state.modalSearch.trim().toLowerCase();
+  for(const r of visiblePool()){
+    if(!q||r.name.toLowerCase().includes(q))state.selectedKeys.add(rowKey(r));
+  }
+  syncUrlState();update();renderModalMatrix();
+});
+document.querySelector('#modal-clear-all').addEventListener('click',()=>{
+  ensureCustomSet();
+  const q=state.modalSearch.trim().toLowerCase();
+  for(const r of visiblePool()){
+    if(!q||r.name.toLowerCase().includes(q))state.selectedKeys.delete(rowKey(r));
+  }
+  syncUrlState();update();renderModalMatrix();
+});
+document.querySelector('#modal-matrix-body').addEventListener('change',e=>{
+  const t=e.target;
+  ensureCustomSet();
+  const pool=visiblePool();
+  if(t.classList.contains('mx-cell')){
+    const k=t.dataset.key;
+    if(t.checked)state.selectedKeys.add(k);
+    else state.selectedKeys.delete(k);
+  }else if(t.classList.contains('mx-row')){
+    const m=t.dataset.model;
+    for(const r of pool.filter(x=>x.name===m)){
+      if(t.checked)state.selectedKeys.add(rowKey(r));
+      else state.selectedKeys.delete(rowKey(r));
+    }
+  }else if(t.classList.contains('mx-col')){
+    const c=t.dataset.col;
+    const q=state.modalSearch.trim().toLowerCase();
+    for(const r of pool.filter(x=>x.filter_key===c&&(!q||x.name.toLowerCase().includes(q)))){
+      if(t.checked)state.selectedKeys.add(rowKey(r));
+      else state.selectedKeys.delete(rowKey(r));
+    }
+  }
+  syncUrlState();update();renderModalMatrix();
 });
 
 readUrlState();
