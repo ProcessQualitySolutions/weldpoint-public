@@ -56,6 +56,18 @@ tr.is-dimmed{opacity:.55}
 .track{display:block;width:100%;height:5px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
 .cost-na{color:#8a97ab;font-weight:600}
 .switch-axis-link{appearance:none;border:none;background:none;color:var(--blue);font:600 11.5px Arial,Helvetica,sans-serif;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
+.skill-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+.skill-stat{background:#f8f9fc;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.skill-stat .st-lbl{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.skill-stat .st-val{font:700 1.25rem/1.2 Georgia,serif;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}
+.skill-stat .st-sub{font-size:11.5px;color:#15803d;font-weight:600;margin-top:2px}
+.skill-stat .st-sub.muted{color:var(--muted);font-weight:500}
+.skill-plot{margin-top:10px;display:block}.skill-plot svg{width:100%;height:auto;display:block;overflow:visible}
+.skill-plot text{font:11.5px Arial,Helvetica,sans-serif;fill:#536174}
+.skill-plot text.sp-model{font-weight:700;fill:#172135;font-size:11.5px}
+.skill-plot text.sp-rt{font-weight:400;fill:#64748b;font-size:10px}
+.skill-plot text.sp-lift{font-weight:700;font-size:11px;font-variant-numeric:tabular-nums}
+.skill-plot text.sp-axis{font-size:10px;font-weight:700;letter-spacing:.8px;fill:#64748b}
 .under{margin-top:12px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
 .runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:10px!important;font-size:.82rem!important}
 .pin-note{color:var(--blue);font-weight:600;margin-left:8px;cursor:pointer;text-decoration:underline;background:none;border:none;font-size:inherit;padding:0}
@@ -83,11 +95,11 @@ table.matrix input[type=checkbox]{width:15px;height:15px;accent-color:var(--ink)
 .modal-done{appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:6px 16px;font:600 12.5px Arial;cursor:pointer}
 .mobile-name-row{display:none}
 @media (max-width:850px){.nav,.wrap{padding:0 22px}}
-@media (max-width:640px){.nav,.wrap{padding:0 16px}.hero{padding:20px 0 14px}.hero p{font-size:.94rem}.card{padding:16px 14px}footer{grid-template-columns:1fr;gap:16px}.plot text{font-size:14px}.plot text.axis{font-size:12px}.filter-bar{padding:10px 12px}thead th:nth-child(1),tr.data-row td:nth-child(1){display:none}thead th:nth-child(2),tr.data-row td:nth-child(2){width:34%;padding-right:10px}thead th:nth-child(3),tr.data-row td:nth-child(3){width:34%;padding-left:4px;padding-right:10px}thead th:nth-child(4),tr.data-row td:nth-child(4){width:32%;padding-left:4px}.mobile-name-row{display:table-row;cursor:pointer}.mobile-name-row td{display:table-cell;width:auto;padding:9px 0 2px;border-bottom:none}.mobile-name-row+tr.data-row td{padding-top:3px;padding-bottom:9px}}</style>
+@media (max-width:640px){.nav,.wrap{padding:0 16px}.hero{padding:20px 0 14px}.hero p{font-size:.94rem}.card{padding:16px 14px}footer{grid-template-columns:1fr;gap:16px}.plot text{font-size:14px}.plot text.axis{font-size:12px}.skill-stats{grid-template-columns:1fr;gap:8px}.skill-plot text.sp-model{font-size:13px}.filter-bar{padding:10px 12px}thead th:nth-child(1),tr.data-row td:nth-child(1){display:none}thead th:nth-child(2),tr.data-row td:nth-child(2){width:34%;padding-right:10px}thead th:nth-child(3),tr.data-row td:nth-child(3){width:34%;padding-left:4px;padding-right:10px}thead th:nth-child(4),tr.data-row td:nth-child(4){width:32%;padding-left:4px}.mobile-name-row{display:table-row;cursor:pointer}.mobile-name-row td{display:table-cell;width:auto;padding:9px 0 2px;border-bottom:none}.mobile-name-row+tr.data-row td{padding-top:3px;padding-bottom:9px}}</style>
 <link rel="stylesheet" href="/assets/navigation.css"></head>
 <body>
 <header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/" aria-current="location">Benchmarks</a><a href="/generators/">Generators</a></nav></div></header>
-<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#compare">Chart and table</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
+<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#compare">Chart and table</a></li><li><a href="#skills">Skill comparison</a></li><li><a href="#methods">Methodology</a></li></ul></div></nav>
 <main class="wrap" id="top">
 <section class="hero">
 <div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / Piping Isometrics</div>
@@ -123,6 +135,7 @@ table.matrix input[type=checkbox]{width:15px;height:15px;accent-color:var(--ink)
 <p class="under"><strong>Scored fields:</strong> weld location, weld type, pipe size, and schedule or rating.</p>
 <p class="runline" id="runline"></p>
 </section>
+<section class="card" id="skills"><div class="headflex"><div><div class="smallcaps">03 / Skill comparison</div><h2>How much do skills help?</h2><p>Same model tested across OneShot (no tools), MapLoupe (zoom crops), and MapFlashCard (visual flash cards). Each bar spans a model's lowest to highest score.</p></div></div><div class="skill-stats" id="skill-stats"></div><div class="key" id="skill-key"></div><div class="skill-plot" id="skill-plot"></div><p class="under" id="skill-note"></p></section>
 </div>
 <footer id="methods"><div><h3>Configuration</h3><p>Every method runs on the identical 60-sheet private synthetic set (<a href="/generators/spoollab/">SpoolLab</a> + <a href="/generators/pcf2iso/">pcf2iso</a>) inside <a href="https://opencode.ai/">OpenCode</a>. Hosted runs route through <a href="https://openrouter.ai/">OpenRouter</a> (<code>/openrouter</code>); future local runs on our hardware appear in the same chart and table tagged <code>/local</code>. <a href="https://github.com/ProcessQualitySolutions/mapflashcard">MapFlashCard v1.0</a> pairs 12 synthetic exemplar cards with side-by-side verification; <a href="https://github.com/ProcessQualitySolutions/maploupe">MapLoupe v1.0</a> uses zoomed inspection tiles; OneShot sends one image with zero tools.</p></div><div><h3>Cost accounting</h3><p>Hosted runs report real settled OpenRouter spend (including retries and timed-out runs) scaled to 1,000 drawings. Local open-weight runs leave cost excluded (—) and compare directly on accuracy and Est. Time / 1K.</p><p style="margin-top:8px">Synthetic source: <a href="/generators/spoollab/">SpoolLab</a></p></div></footer>
 </main>
@@ -435,6 +448,145 @@ function ensureCustomSet(){
   }
 }
 
+function renderSkillChart(pool){
+  const plotEl=document.querySelector('#skill-plot');
+  const statsEl=document.querySelector('#skill-stats');
+  const keyEl=document.querySelector('#skill-key');
+  const noteEl=document.querySelector('#skill-note');
+  if(!plotEl)return;
+
+  const methods=['oneshot','maploupe','mapflashcard'];
+  const groupsMap=new Map();
+  for(const r of pool){
+    if(!methods.includes(r.filter_key))continue;
+    const gk=rowGroupKey(r);
+    if(!groupsMap.has(gk))groupsMap.set(gk,{gk,name:r.name,runtime:r.runtime,thinking:r.thinking,archived:!!r.archived,scores:{},ids:{}});
+    const g=groupsMap.get(gk);
+    g.scores[r.filter_key]=r.score;
+    g.ids[r.filter_key]=r.run_id;
+  }
+  const rows=[...groupsMap.values()].filter(g=>Object.keys(g.scores).length>=2);
+  rows.sort((a,b)=>{
+    const maxA=Math.max(...Object.values(a.scores));
+    const maxB=Math.max(...Object.values(b.scores));
+    return maxB-maxA||a.name.localeCompare(b.name);
+  });
+
+  if(!rows.length){
+    if(statsEl)statsEl.innerHTML='';
+    if(keyEl)keyEl.innerHTML='';
+    plotEl.innerHTML='<p class="under">Need at least two methods per model to compare skills.</p>';
+    if(noteEl)noteEl.textContent='';
+    return;
+  }
+
+  // Paired averages across models that have all 3 methods (falls back to all multi-method rows)
+  const paired3=rows.filter(g=>g.scores.oneshot!==undefined&&g.scores.maploupe!==undefined&&g.scores.mapflashcard!==undefined);
+  const avgSet=paired3.length?paired3:rows;
+  const avgOf=k=>{
+    const vals=avgSet.map(g=>g.scores[k]).filter(v=>v!==undefined);
+    return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+  };
+  const aOS=avgOf('oneshot'), aML=avgOf('maploupe'), aFC=avgOf('mapflashcard');
+  let fcWins=0, mlWins=0, osWins=0;
+  for(const g of rows){
+    const best=Object.entries(g.scores).sort((a,b)=>b[1]-a[1])[0][0];
+    if(best==='mapflashcard')fcWins++;
+    else if(best==='maploupe')mlWins++;
+    else osWins++;
+  }
+
+  if(statsEl){
+    const fmtDelta=(v,base)=>{
+      if(v===null||base===null)return '<div class="st-sub muted">—</div>';
+      const d=v-base;
+      return `<div class="st-sub">${d>=0?'+':''}${d.toFixed(1)} pts vs OneShot</div>`;
+    };
+    statsEl.innerHTML=
+      `<div class="skill-stat"><div class="st-lbl">OneShot avg (baseline)</div><div class="st-val">${aOS!==null?aOS.toFixed(1)+'%':'—'}</div><div class="st-sub muted">Single call, zero tools (n=${avgSet.length})</div></div>`+
+      `<div class="skill-stat"><div class="st-lbl">MapLoupe avg</div><div class="st-val">${aML!==null?aML.toFixed(1)+'%':'—'}</div>${fmtDelta(aML,aOS)}</div>`+
+      `<div class="skill-stat"><div class="st-lbl">MapFlashCard avg</div><div class="st-val">${aFC!==null?aFC.toFixed(1)+'%':'—'}</div>${fmtDelta(aFC,aOS)}</div>`;
+  }
+
+  if(keyEl){
+    keyEl.innerHTML=
+      `<span class="key-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="#fff" stroke="#64748b" stroke-width="2"/></svg>OneShot (no tools)</span>`+
+      `<span class="key-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><polygon points="7,1.5 12.5,7 7,12.5 1.5,7" fill="#255cd0"/></svg>MapLoupe (zoom crops)</span>`+
+      `<span class="key-item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="#8d2053"/></svg>MapFlashCard (flash cards)</span>`+
+      `<span class="key-item" style="margin-left:auto;color:#15803d;font-weight:700">+pts = gain over OneShot</span>`;
+  }
+
+  const L=218, R=874, W=R-L, T=28, RH=30, B=34;
+  const H=T+rows.length*RH+B;
+  const xOf=v=>L+(v/100)*W;
+  const hasPin=state.pinnedIds.size>0;
+  const s=[];
+
+  // Vertical gridlines
+  for(const pct of [0,25,50,75,100]){
+    const x=xOf(pct);
+    s.push(`<line x1="${x.toFixed(1)}" y1="${T-6}" x2="${x.toFixed(1)}" y2="${T+rows.length*RH}" stroke="${pct===0?'#cbd5e1':'#eaedf3'}" stroke-width="1"/>`);
+    s.push(`<text x="${x.toFixed(1)}" y="${T-12}" text-anchor="middle" class="sp-axis">${pct}%</text>`);
+  }
+  s.push(`<text x="${(L+W/2).toFixed(1)}" y="${H-6}" text-anchor="middle" class="sp-axis">FULL-RECORD F1 (%) — HIGHER IS BETTER</text>`);
+  s.push(`<text x="${(R+44).toFixed(1)}" y="${T-12}" text-anchor="middle" class="sp-axis">SKILL LIFT</text>`);
+
+  // Subtle vertical average reference lines
+  if(aOS!==null)s.push(`<line x1="${xOf(aOS).toFixed(1)}" y1="${T-4}" x2="${xOf(aOS).toFixed(1)}" y2="${T+rows.length*RH}" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1" opacity=".7"/>`);
+  if(aFC!==null)s.push(`<line x1="${xOf(aFC).toFixed(1)}" y1="${T-4}" x2="${xOf(aFC).toFixed(1)}" y2="${T+rows.length*RH}" stroke="#8d2053" stroke-dasharray="3 3" stroke-width="1" opacity=".45"/>`);
+
+  rows.forEach((g,idx)=>{
+    const cy=T+idx*RH+RH/2;
+    const isPinnedGroup=hasPin&&Object.values(g.ids).some(id=>state.pinnedIds.has(id));
+    const op=hasPin?(isPinnedGroup?1:0.28):1;
+    if(idx%2===1)s.push(`<rect x="0" y="${(T+idx*RH).toFixed(1)}" width="960" height="${RH}" fill="#fafbfd"/>`);
+    const vals=Object.entries(g.scores);
+    const minV=Math.min(...vals.map(v=>v[1]));
+    const maxEntry=vals.reduce((a,b)=>b[1]>a[1]?b:a);
+    const maxV=maxEntry[1], winKey=maxEntry[0];
+    const barColor=winKey==='mapflashcard'?'#d8a7be':(winKey==='maploupe'?'#a8c2f4':'#cbd5e1');
+
+    const rtTag=g.runtime==='local'?' /local':'';
+    s.push(`<g opacity="${op}">`);
+    s.push(`<text x="${L-12}" y="${(cy+4).toFixed(1)}" text-anchor="end" class="sp-model">${esc(g.name)}${rtTag?`<tspan class="sp-rt">${rtTag}</tspan>`:''}</text>`);
+    // Connecting span bar
+    s.push(`<line x1="${xOf(minV).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${xOf(maxV).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${barColor}" stroke-width="5" stroke-linecap="round"/>`);
+
+    // OneShot (hollow circle)
+    if(g.scores.oneshot!==undefined){
+      const x=xOf(g.scores.oneshot);
+      s.push(`<g><title>${esc(g.name)} · OneShot: ${g.scores.oneshot.toFixed(1)}%</title><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#fff" stroke="#64748b" stroke-width="2"/></g>`);
+    }
+    // MapLoupe (blue diamond)
+    if(g.scores.maploupe!==undefined){
+      const x=xOf(g.scores.maploupe);
+      const pts=`${x.toFixed(1)},${(cy-6).toFixed(1)} ${(x+6).toFixed(1)},${cy.toFixed(1)} ${x.toFixed(1)},${(cy+6).toFixed(1)} ${(x-6).toFixed(1)},${cy.toFixed(1)}`;
+      s.push(`<g><title>${esc(g.name)} · MapLoupe: ${g.scores.maploupe.toFixed(1)}%</title><polygon points="${pts}" fill="#255cd0" stroke="#fff" stroke-width="1.2"/></g>`);
+    }
+    // MapFlashCard (wine solid circle)
+    if(g.scores.mapflashcard!==undefined){
+      const x=xOf(g.scores.mapflashcard);
+      s.push(`<g><title>${esc(g.name)} · MapFlashCard: ${g.scores.mapflashcard.toFixed(1)}%</title><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.8" fill="#8d2053" stroke="#fff" stroke-width="1.3"/></g>`);
+    }
+
+    // Right-side lift badge (best skill minus OneShot)
+    const bestSkill=Math.max(g.scores.mapflashcard??-1,g.scores.maploupe??-1);
+    if(g.scores.oneshot!==undefined&&bestSkill>=0){
+      const lift=bestSkill-g.scores.oneshot;
+      const lCol=lift>=10?'#15803d':(lift>=0?'#255cd0':'#64748b');
+      s.push(`<text x="${(R+14).toFixed(1)}" y="${(cy+4).toFixed(1)}" class="sp-lift" fill="${lCol}">${lift>=0?'+':''}${lift.toFixed(1)} pts</text>`);
+    }else{
+      s.push(`<text x="${(R+14).toFixed(1)}" y="${(cy+4).toFixed(1)}" class="sp-lift" fill="#64748b">${maxV.toFixed(1)}%</text>`);
+    }
+    s.push(`</g>`);
+  });
+
+  plotEl.innerHTML=`<svg viewBox="0 0 960 ${H}" role="img" aria-label="Skill separation across models">${s.join('')}</svg>`;
+  if(noteEl){
+    noteEl.innerHTML=`<strong>Skill leader count (${rows.length} models):</strong> MapFlashCard leads on ${fcWins}, MapLoupe leads on ${mlWins}${osWins?`, OneShot leads on ${osWins}`:''}. Frontier models peak on MapFlashCard; smaller models often gain more from MapLoupe's tight zoom crops.`;
+  }
+}
+
 function update(){
   const pool=visiblePool();
   // Update benchmark pill counts & pressed state
@@ -469,6 +621,7 @@ function update(){
   }
 
   const cmax=renderChart(pool,selected);
+  renderSkillChart(pool);
   const tbody=document.querySelector('#list');
   const tableEl=document.querySelector('#results-table');
   const emptyTbl=document.querySelector('#table-empty');

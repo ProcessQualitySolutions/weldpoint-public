@@ -69,7 +69,7 @@ expected_site_nav = ["/", "/benchmarks/", "/generators/"]
 expected_pages = {
     "index.html": None,
     "benchmarks/index.html": ["#weld-mapping", "#document-extraction", "#standards"],
-    "benchmarks/weldbench/index.html": ["#compare", "#methods"],
+    "benchmarks/weldbench/index.html": ["#compare", "#skills", "#methods"],
     "benchmarks/qvdbench/index.html": ["#compare", "#methods"],
     "benchmarks/weldbench-agents/runs/example/index.html": ["#summary", "#breakdown", "#methods"],
     "generators/index.html": ["#isometrics", "#documents", "#seed-hygiene"],
@@ -156,6 +156,7 @@ function makeEl(id){
 const els={};
 for(const id of [
   '#plot','#chart-key','#list','#results-table','#table-empty','#runline',
+  '#skill-plot','#skill-stats','#skill-key','#skill-note',
   '#show-archived','#arch-wrap','#sort','#reset-filters','#open-modal',
   '#model-modal','#close-modal','#modal-done','#modal-search','#modal-select-all',
   '#modal-clear-all','#modal-matrix-body','#modal-count','#clear-pins'
@@ -224,6 +225,8 @@ if(!state.pinnedIds.has(rid)) process.exit(28);
 if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== fcAll) process.exit(29);
 if(!els['#list'].innerHTML.includes('is-pinned')) process.exit(30);
 // 6. Local run with cost_1k === null renders '—' in table and plots on Est. Time / 1K
+if(!els['#skill-plot'].innerHTML.includes('<svg') || !els['#skill-plot'].innerHTML.includes('SKILL LIFT')) process.exit(34);
+if(!els['#skill-stats'].innerHTML.includes('MapFlashCard avg')) process.exit(35);
 state.pinnedIds.clear();
 DATA.rows.push({run_id:'local-test',name:'WeldPoint-9B',thinking:'off',runtime:'local',archived:false,score:91.5,cost_1k:null,billed_usd:null,attempts:60,color:'#0f766e',median_s:2.1,track:'weldbench-mapflashcard',filter_key:'mapflashcard',filter_label:'MapFlashCard'});
 state.xAxis='cost'; update();
