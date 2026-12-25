@@ -5,8 +5,11 @@ const figureHtml=html.match(/<figure class="drawing".*?<\/figure>/s)[0];
 assert(!/<figcaption|<button|weld-meter|weld-overlay-footer/i.test(figureHtml));
 const data=JSON.parse(figureHtml.match(/<script type="application\/json" id="weld-hero-data">(.*?)<\/script>/s)[1]);
 assert.equal(new Set(data.welds.map(w=>w.id)).size,6);
+assert.equal((figureHtml.match(/class="doc-sheet /g)||[]).length,3);
+assert.equal((figureHtml.match(/class="doc-wave"/g)||[]).length,3);
+assert((figureHtml.match(/class="doc-val"/g)||[]).length >= 9);
 function simulate({reduced,width,height}){
- const tags=[], dots=[]; let frame=null, callback=null, clock=0, path=[], arcs=[];
+ const tags=[], dots=[], timers=[]; let frame=null, callback=null, clock=0, path=[], arcs=[];
  const ctx=new Proxy({
   globalAlpha: 1,
   clearRect(){tags.length=0;dots.length=0;}, beginPath(){path=[];arcs=[];},
@@ -24,6 +27,7 @@ function simulate({reduced,width,height}){
  vm.runInNewContext(source,{
   document:{querySelector:()=>figure}, window:{devicePixelRatio:2},matchMedia:()=>({matches:reduced,addEventListener(){}}),
   requestAnimationFrame:f=>(frame=f,1),cancelAnimationFrame:()=>{frame=null;},
+  setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout:()=>{},
   performance:{now:()=>clock},
   IntersectionObserver:class{constructor(cb){callback=cb;} observe(){} disconnect(){}},
   ResizeObserver:class{observe(){}}
@@ -44,13 +48,17 @@ function simulate({reduced,width,height}){
   }
  }
  if(reduced){
-  assert.equal(figure.dataset.animation,'static');assert.equal(frame,null);
+  assert.equal(figure.dataset.animation,'static');assert.equal(figure.dataset.docs,'static');assert.equal(frame,null);
  }else{
   assert.equal(frame,null);callback([{isIntersecting:false}]);assert.equal(frame,null);
-  callback([{isIntersecting:true}]);assert.equal(figure.dataset.animation,'playing');
+  callback([{isIntersecting:true}]);assert.equal(figure.dataset.animation,'playing');assert.equal(figure.dataset.docs,'hidden');
   tick(280);assert.equal(tags.length,1);checkTag(tags[0],true);  // W01 rapid fade-in
   tick(420);assert.equal(tags.length,2);checkTag(tags[1],true);  // W02 rapid fade-in
   tick(1500);assert.equal(figure.dataset.animation,'done');assert.equal(frame,null);
+  assert.equal(figure.dataset.docs,'queued');
+  assert.equal(timers.length,1);assert.equal(timers[0].ms,2000);
+  timers[0].fn();
+  assert.equal(figure.dataset.docs,'active');
  }
  assert.equal(tags.length,6);tags.forEach(t=>checkTag(t,false));
  for(const w of data.welds){
@@ -60,4 +68,4 @@ function simulate({reduced,width,height}){
 }
 simulate({reduced:false,width:588,height:356});
 simulate({reduced:true,width:364,height:220.38});
-console.log('Verified six pill-shaped weld tags (50% height border radius), rapid fade-in animation (~1.15s total), white/ink colors, and reduced-motion mode.');
+console.log('Verified six pill-shaped weld tags (50% height border radius), rapid fade-in (~1.15s), +2s 3-document AI extraction wave, and reduced-motion mode.');

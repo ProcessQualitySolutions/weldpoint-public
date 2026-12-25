@@ -6,8 +6,8 @@
   const picture = figure.querySelector('.drawing-sheet');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d');
-  let model, width = 0, height = 0, progress = 0, frame = 0, started = false, observer, start = 0;
-  const STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60;
+  let model, width = 0, height = 0, progress = 0, frame = 0, started = false, observer, start = 0, docTimer = 0;
+  const STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 2000;
   const clamp = (v,a=0,b=1) => Math.min(b,Math.max(a,v));
   const smooth = v => { v=clamp(v); return v*v*(3-2*v); };
 
@@ -80,6 +80,16 @@
   }
   const end = () => DELAY+(model.welds.length-1)*STAGGER+LEAD+OPEN+80;
   function setMode(mode) {figure.dataset.animation=mode;}
+  function setDocs(mode) {if(figure.dataset)figure.dataset.docs=mode;}
+  function scheduleDocs() {
+    if(docTimer && typeof clearTimeout==='function') clearTimeout(docTimer);
+    docTimer=0;
+    if(motion.matches){setDocs('static');return;}
+    setDocs('queued');
+    if(typeof setTimeout==='function'){
+      docTimer=setTimeout(()=>{docTimer=0;setDocs('active');},DOC_DELAY);
+    }
+  }
   function resize() {
     const box=picture.getBoundingClientRect();
     const dpr=Math.min(3,window.devicePixelRatio||1);
@@ -94,14 +104,16 @@
     started=true;
     if(observer)observer.disconnect();
     cancelAnimationFrame(frame);
-    if(motion.matches){render(end());setMode('static');return;}
+    if(docTimer && typeof clearTimeout==='function'){clearTimeout(docTimer);docTimer=0;}
+    if(motion.matches){render(end());setMode('static');setDocs('static');return;}
+    setDocs('hidden');
     setMode('playing');
     start=performance.now();
     const tick = now => {
       const t=Math.min(end(),Math.max(0,now-start));
       render(t);
       if(t<end())frame=requestAnimationFrame(tick);
-      else setMode('done');
+      else {setMode('done');scheduleDocs();}
     };
     render(0);frame=requestAnimationFrame(tick);
   }

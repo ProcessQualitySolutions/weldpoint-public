@@ -67,7 +67,7 @@ for p, references in links.items():
 
 expected_site_nav = ["/", "/benchmarks/", "/generators/"]
 expected_pages = {
-    "index.html": ["#demo", "#benchmarks", "#generators", "#model"],
+    "index.html": None,
     "benchmarks/index.html": ["#weld-mapping", "#document-extraction", "#standards"],
     "benchmarks/weldbench/index.html": ["#compare", "#methods"],
     "benchmarks/qvdbench/index.html": ["#compare", "#methods"],
@@ -108,7 +108,10 @@ assert actual_rel == set(expected_pages) | redirect_pages, (
 for page, jumps in expected_pages.items():
     p = DIST / page
     assert navs[p]["Site"] == expected_site_nav, (page, navs[p].get("Site"))
-    assert navs[p]["On this page"] == jumps, (page, navs[p].get("On this page"))
+    if jumps is None:
+        assert "On this page" not in navs[p], (page, navs[p].get("On this page"))
+    else:
+        assert navs[p]["On this page"] == jumps, (page, navs[p].get("On this page"))
 
 for rpage in redirect_pages:
     text = (DIST / rpage).read_text(encoding="utf-8")
@@ -243,6 +246,11 @@ renderer = (DIST / "generators/pcf2iso/index.html").read_text(encoding="utf-8")
 assert {"python-rendering", "condensate-header"} <= ids[DIST / "generators/pcf2iso/index.html"]
 home = (DIST / "index.html").read_text(encoding="utf-8")
 assert {"demo", "benchmarks", "generators", "model"} <= ids[DIST / "index.html"]
+assert "<h1>AI for real QC bottlenecks</h1>" in home
+assert 'class="kicker"' not in home
+assert 'class="actions"' not in home
+assert home.count('class="pillar-card"') == 3
+assert home.count('class="doc-sheet ') == 3
 for p in DIST.rglob("*.html"):
     text = p.read_text(encoding="utf-8")
     assert "Design preview" not in text and "site-preview" not in text, str(p)
