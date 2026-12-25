@@ -571,6 +571,22 @@
       "filter_label": "OneShot"
     },
     {
+      "run_id": "wb-oneshot-local-qwen4-35b-a3b-local",
+      "name": "Qwen4 35B A3B",
+      "thinking": "default",
+      "runtime": "local",
+      "archived": false,
+      "score": 17.98,
+      "cost_1k": null,
+      "billed_usd": null,
+      "attempts": 60,
+      "color": "#e67c00",
+      "median_s": 85.17,
+      "track": "weldbench-oneshot",
+      "filter_key": "oneshot",
+      "filter_label": "OneShot"
+    },
+    {
       "run_id": "wb-os-v1-qwen4-35b-a3b",
       "name": "Qwen4 35B A3B",
       "thinking": "default",

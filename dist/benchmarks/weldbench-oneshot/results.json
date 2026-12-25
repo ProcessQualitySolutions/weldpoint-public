@@ -123,6 +123,19 @@
     },
     {
       "name": "Qwen4 35B A3B",
+      "primary_score": 0.1798,
+      "billed_usd": null,
+      "attempted_items": 60,
+      "color": "#e67c00",
+      "runtime_type": "local",
+      "thinking": "default",
+      "median_seconds": 85.17,
+      "p90_seconds": 120.05,
+      "total_elapsed_seconds": 4796.52,
+      "run_id": "wb-oneshot-local-qwen4-35b-a3b-local"
+    },
+    {
+      "name": "Qwen4 35B A3B",
       "primary_score": 0.177462,
       "billed_usd": 0.209986,
       "attempted_items": 60,

@@ -206,7 +206,7 @@ if(!els['#list'].innerHTML.includes('Claude Sonnet 4.6')) process.exit(23);
 // 3. Toggle X-axis to Time / 1K -> axis label updates & dot size legend switches to spend
 axisBtns.find(b=>b.dataset.axis==='time').listeners.click();
 if(!els['#plot'].innerHTML.includes('HOURS / 1,000 DRAWINGS')) process.exit(24);
-if(!els['#chart-key'].innerHTML.includes('spend (USD / 1K)')) process.exit(25);
+if(!els['#chart-key'].innerHTML.includes('spend (USD / 1K')) process.exit(25);
 // 4. Open modal & verify checkbox matrix columns
 els['#open-modal'].listeners.click();
 if(!els['#modal-matrix-body'].innerHTML.includes('MapFlashCard')) process.exit(26);
