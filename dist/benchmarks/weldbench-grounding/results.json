@@ -5,6 +5,6 @@
   "track": "weldbench-grounding",
   "unit": "drawings",
   "metric": "Placement F1",
-  "label": "Planned track, no benchmark results yet",
+  "label": "Planned benchmark, no published results yet",
   "charts": []
 }

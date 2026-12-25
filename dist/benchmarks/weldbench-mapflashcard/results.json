@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "status": "planned",
+  "suite": "weldbench",
+  "track": "weldbench-mapflashcard",
+  "unit": "drawings",
+  "metric": "Full-record F1",
+  "label": "Planned benchmark, no published results yet",
+  "charts": []
+}

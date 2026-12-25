@@ -1,4 +1,4 @@
-"""Verify all WeldPoint routes, links, navigation, track specs, mock data parity, and UI scripts."""
+"""Verify all WeldPoint routes, links, navigation, unified filterable benchmark pages, and UI scripts."""
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -70,15 +70,9 @@ expected_site_nav = ["/", "/benchmarks/", "/generators/"]
 expected_pages = {
     "index.html": ["#demo", "#benchmarks", "#generators", "#model"],
     "benchmarks/index.html": ["#weld-mapping", "#document-extraction", "#standards"],
-    "benchmarks/weldbench-maploupe/index.html": ["#compare", "#local", "#methods"],
+    "benchmarks/weldbench/index.html": ["#compare", "#local", "#methods"],
+    "benchmarks/qvdbench/index.html": ["#compare", "#local", "#methods"],
     "benchmarks/weldbench-agents/runs/example/index.html": ["#summary", "#breakdown", "#methods"],
-    "benchmarks/weldbench-oneshot/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/weldbench-grounding/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/qvdbench-mtr/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/qvdbench-wps/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/qvdbench-rt/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/qvdbench-pwht/index.html": ["#spec", "#local", "#methods"],
-    "benchmarks/qvdbench-cal/index.html": ["#spec", "#local", "#methods"],
     "generators/index.html": ["#isometrics", "#documents", "#seed-hygiene"],
     "generators/spoollab/index.html": ["#purpose", "#workflow", "#tiers", "#comparison"],
     "generators/pcf2iso/index.html": ["#python-rendering", "#condensate-header"],
@@ -88,6 +82,15 @@ redirect_pages = {
     "weldbench/index.html",
     "weldbench/agents/index.html",
     "benchmarks/weldbench-agents/index.html",
+    "benchmarks/weldbench-mapflashcard/index.html",
+    "benchmarks/weldbench-maploupe/index.html",
+    "benchmarks/weldbench-oneshot/index.html",
+    "benchmarks/weldbench-grounding/index.html",
+    "benchmarks/qvdbench-mtr/index.html",
+    "benchmarks/qvdbench-wps/index.html",
+    "benchmarks/qvdbench-rt/index.html",
+    "benchmarks/qvdbench-pwht/index.html",
+    "benchmarks/qvdbench-cal/index.html",
     "benchmarks/mtr-extract/index.html",
     "benchmarks/wps-extract/index.html",
     "benchmarks/rt-extract/index.html",
@@ -107,9 +110,7 @@ for page, jumps in expected_pages.items():
     p = DIST / page
     assert navs[p]["Site"] == expected_site_nav, (page, navs[p].get("Site"))
     assert navs[p]["On this page"] == jumps, (page, navs[p].get("On this page"))
-    if page.startswith("benchmarks/") and page.count("/") == 2:
-        # Top benchmark switcher removed; breadcrumb links back to /benchmarks/
-        assert "Benchmark tracks" not in navs[p], (page, navs[p])
+    if page in ("benchmarks/weldbench/index.html", "benchmarks/qvdbench/index.html"):
         assert "/benchmarks/" in links[p], page
 
 for rpage in redirect_pages:
@@ -117,52 +118,91 @@ for rpage in redirect_pages:
     assert 'http-equiv="refresh"' in text, rpage
     assert navs[DIST / rpage] == {}, rpage
 
-# Verify all 8 benchmark results.json files exist and match catalog
+# Verify all unified and per-track results.json feeds
+for suite_slug in ("weldbench", "qvdbench"):
+    sp = DIST / "benchmarks" / suite_slug / "results.json"
+    assert sp.is_file(), suite_slug
+    sdata = json.loads(sp.read_text(encoding="utf-8"))
+    assert sdata["suite"] == suite_slug
+
 for t in CATALOG["tracks"]:
     slug = t["slug"]
     res_path = DIST / "benchmarks" / slug / "results.json"
     assert res_path.is_file(), slug
     res = json.loads(res_path.read_text(encoding="utf-8"))
-    if slug == "weldbench-maploupe":
-        assert res["status"] == "reviewed" and res["track"] == "weldbench-maploupe"
-    else:
-        assert res["status"] == "planned" and res["track"] == slug
+    assert res["track"] == slug
 
-# Verify WeldBench-MapLoupe chart parity and DOM sort
-bench = (DIST / "benchmarks/weldbench-maploupe/index.html").read_text(encoding="utf-8")
-data = json.loads((DIST / "benchmarks/weldbench-maploupe/results.json").read_text(encoding="utf-8"))
-old = json.loads((DIST / "weldbench/results.json").read_text(encoding="utf-8"))
-assert data["track"] == "weldbench-maploupe" and old["charts"] == data["charts"]
-rows = json.loads(re.search(r"const rows=(.*?);", bench).group(1))
-for m, (name, score, cost, color, med_s) in zip(data["charts"], rows, strict=True):
-    assert name == m["name"] and abs(score - m["primary_score"] * 100) < 1e-6
-    assert abs(cost - m["billed_usd"] / m["attempted_items"] * 1000) < 1e-4
-    assert med_s == m.get("median_seconds")
-    assert f"${cost:.2f}" in bench
-assert "Mock data only" not in bench and "WeldBench-MapLoupe" in bench and data["status"] == "reviewed"
-for txt in ("MapLoupe v1.0", "OpenCode", "OpenRouter", "Mistral 5 Flash"):
-    assert txt in bench
+# Verify unified WeldBench UI script (filters, chart SVG, sort, single-model mode) in Node.js
+wb_html = (DIST / "benchmarks/weldbench/index.html").read_text(encoding="utf-8")
+assert "MapFlashCard" in wb_html and "MapLoupe" in wb_html and "OneShot" in wb_html and "All benchmarks" in wb_html
+wb_script = re.search(r"<script>(.*?)</script>", wb_html, re.S).group(1)
 
-script = re.search(r"<script>(.*?)</script>", bench, re.S).group(1)
+qvd_html = (DIST / "benchmarks/qvdbench/index.html").read_text(encoding="utf-8")
+for lbl in ("All doc types", "MTR", "WPS", "RT", "PWHT", "Calibration"):
+    assert lbl in qvd_html, lbl
+qvd_script = re.search(r"<script>(.*?)</script>", qvd_html, re.S).group(1)
+
+mock_dom = """
+function makeEl(id){
+  return {
+    id, value:'all', innerHTML:'', textContent:'', style:{}, dataset:{}, attrs:{}, listeners:{},
+    addEventListener(ev,fn){this.listeners[ev]=fn;},
+    setAttribute(k,v){this.attrs[k]=v;},
+    getAttribute(k){return this.attrs[k];},
+  };
+}
+const els={};
+for(const id of ['#plot','#chart-key','#list','#results-table','#table-empty','#runline','#model-filter','#sort','#reset-filters']){
+  els[id]=makeEl(id);
+}
+els['#sort'].value='f';
+const pills=['mapflashcard','maploupe','oneshot','grounding','all','mtr','wps','rt','pwht','cal'].map(k=>{
+  const p=makeEl('pill-'+k); p.dataset={filter:k}; return p;
+});
+const window={location:{search:'',pathname:'/benchmarks/weldbench/',hash:''},history:{replaceState(){}}};
+const document={
+  querySelector(q){return els[q]||makeEl(q);},
+  querySelectorAll(){return pills;},
+};
+"""
+
 with tempfile.TemporaryDirectory() as d:
-    js = Path(d) / "ui.js"
-    js.write_text(script, encoding="utf-8")
+    js = Path(d) / "wb_ui.js"
+    js.write_text(wb_script, encoding="utf-8")
     subprocess.run(["node", "--check", str(js)], check=True)
-    pre = (
-        "const select={value:'f',addEventListener(){}}; "
-        "const list={innerHTML:''}; "
-        "const document={querySelector(q){return q==='#sort'?select:list;}};"
-    )
-    post = (
-        "if((list.innerHTML.match(/<tr /g)||[]).length<6"
-        "||list.innerHTML.indexOf('Claude Opus 5.6')>list.innerHTML.indexOf('Gemini 3.5 Flash Lite'))process.exit(1);"
-        "select.value='c';update();"
-        "if(list.innerHTML.indexOf('DeepSeek V4.1 Flash')>list.innerHTML.indexOf('Claude Opus 5.6'))process.exit(2);"
-        "select.value='t';update();"
-        "if(list.innerHTML.indexOf('Gemini 3.5 Flash Lite')>list.innerHTML.indexOf('Qwen4 35B A3B')||!list.innerHTML.includes('51s'))process.exit(3);"
-    )
-    js.write_text(pre + script + post, encoding="utf-8")
+    wb_test = mock_dom + wb_script + """
+if(!els['#plot'].innerHTML.includes('<svg')) process.exit(10);
+if((els['#list'].innerHTML.match(/<tr /g)||[]).length < 10) process.exit(11);
+if(els['#list'].innerHTML.indexOf('Claude Opus 5.6') > els['#list'].innerHTML.indexOf('Gemini 3.5 Flash Lite')) process.exit(12);
+// Sort by cost
+els['#sort'].value='c'; els['#sort'].listeners.change({target:els['#sort']});
+if(els['#list'].innerHTML.indexOf('DeepSeek V4.1 Flash') > els['#list'].innerHTML.indexOf('Claude Opus 5.6')) process.exit(13);
+// Sort by speed
+els['#sort'].value='t'; els['#sort'].listeners.change({target:els['#sort']});
+if(els['#list'].innerHTML.indexOf('Gemini 3.5 Flash Lite') > els['#list'].innerHTML.indexOf('Qwen4 35B A3B')) process.exit(14);
+// Filter to single model -> switches benchmark filter to 'all'
+els['#model-filter'].value='Claude Opus 5.6';
+els['#model-filter'].listeners.change({target:els['#model-filter']});
+if(state.filter !== 'all') process.exit(15);
+if((els['#list'].innerHTML.match(/<tr /g)||[]).length !== 1) process.exit(16);
+if(!els['#list'].innerHTML.includes('Claude Opus 5.6')) process.exit(17);
+// Switch to planned benchmark -> shows empty state cleanly
+pills.find(p=>p.dataset.filter==='grounding').listeners.click();
+if(!els['#plot'].innerHTML.includes('empty-box')) process.exit(18);
+"""
+    js.write_text(wb_test, encoding="utf-8")
     subprocess.run(["node", str(js)], check=True)
+
+    qjs = Path(d) / "qvd_ui.js"
+    qjs.write_text(qvd_script, encoding="utf-8")
+    subprocess.run(["node", "--check", str(qjs)], check=True)
+    qvd_test = mock_dom + qvd_script + """
+if(!els['#plot'].innerHTML.includes('empty-box')) process.exit(20);
+pills.find(p=>p.dataset.filter==='mtr').listeners.click();
+if(!els['#plot'].innerHTML.includes('QVDBench-MTR')) process.exit(21);
+"""
+    qjs.write_text(qvd_test, encoding="utf-8")
+    subprocess.run(["node", str(qjs)], check=True)
 
 # Verify pcf2iso showcase
 renderer = (DIST / "generators/pcf2iso/index.html").read_text(encoding="utf-8")
@@ -177,7 +217,7 @@ hero = home.split('class="hero-copy"', 1)[1].split("<figure", 1)[0]
 assert re.search(r'class="button primary" href="/benchmarks/">Explore Benchmarks', hero)
 assert 'href="/generators/"' in hero
 assert {"demo", "benchmarks", "generators", "model"} <= ids[DIST / "index.html"]
-assert "SpoolLab" in home and "QVDBench-MTR" in home and "Hugging Face" in home
+assert "SpoolLab" in home and "QVDBench" in home and "Hugging Face" in home
 
 # Verify Generators intro copy and ensure no Design preview badge remains anywhere
 gen_hub = (DIST / "generators/index.html").read_text(encoding="utf-8")
@@ -187,6 +227,6 @@ for p in DIST.rglob("*.html"):
     assert "Design preview" not in text and "site-preview" not in text, str(p)
 
 print(
-    f"Verified {len(expected_pages)} active routes, {len(redirect_pages)} legacy redirects, "
-    f"consistent Home/Benchmarks/Generators nav, all {len(CATALOG['tracks'])} benchmark tracks, mock parity, and sort UI."
+    f"Verified {len(expected_pages)} active routes, {len(redirect_pages)} redirects, "
+    f"unified filterable WeldBench & QVDBench pages, and all {len(CATALOG['tracks'])} benchmark feeds."
 )

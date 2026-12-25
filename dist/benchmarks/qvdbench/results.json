@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "suite": "qvdbench",
+  "unit": "documents",
+  "metric": "Extraction F1",
+  "tracks": [
+    "qvdbench-mtr",
+    "qvdbench-wps",
+    "qvdbench-rt",
+    "qvdbench-pwht",
+    "qvdbench-cal"
+  ],
+  "rows": []
+}

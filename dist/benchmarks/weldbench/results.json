@@ -1,0 +1,182 @@
+{
+  "schema_version": 2,
+  "suite": "weldbench",
+  "unit": "drawings",
+  "metric": "Full-record F1",
+  "tracks": [
+    "weldbench-mapflashcard",
+    "weldbench-maploupe",
+    "weldbench-oneshot",
+    "weldbench-grounding"
+  ],
+  "rows": [
+    {
+      "name": "Claude Opus 5.6",
+      "score": 96.0912,
+      "cost_1k": 495.1257,
+      "billed_usd": 29.707543,
+      "attempts": 60,
+      "color": "#4a148c",
+      "median_s": 60.74,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "GPT-6.2 Sol",
+      "score": 88.4898,
+      "cost_1k": 208.4305,
+      "billed_usd": 12.505829,
+      "attempts": 60,
+      "color": "#1b5e20",
+      "median_s": 105.83,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Gemini 4 Hydrogen",
+      "score": 87.4372,
+      "cost_1k": 248.9332,
+      "billed_usd": 14.935991,
+      "attempts": 60,
+      "color": "#1976d2",
+      "median_s": 228.155,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "GPT-6.1 Terra",
+      "score": 84.5258,
+      "cost_1k": 96.4783,
+      "billed_usd": 5.788699,
+      "attempts": 60,
+      "color": "#2e7d32",
+      "median_s": 104.49,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Mistral 5 Flash",
+      "score": 81.9699,
+      "cost_1k": 17.0611,
+      "billed_usd": 1.023666,
+      "attempts": 60,
+      "color": "#c62828",
+      "median_s": 160.205,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Gemini 4 Neon",
+      "score": 77.6923,
+      "cost_1k": 560.2365,
+      "billed_usd": 33.614192,
+      "attempts": 60,
+      "color": "#0d47a1",
+      "median_s": 226.105,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "DeepSeek V4.1 Flash",
+      "score": 64.4444,
+      "cost_1k": 15.1257,
+      "billed_usd": 0.90754,
+      "attempts": 60,
+      "color": "#00897b",
+      "median_s": 154.02,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Claude Haiku 5.5",
+      "score": 63.6808,
+      "cost_1k": 18.9147,
+      "billed_usd": 1.134884,
+      "attempts": 60,
+      "color": "#7654db",
+      "median_s": 67.24,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "GPT-6 Luna",
+      "score": 62.2657,
+      "cost_1k": 15.1802,
+      "billed_usd": 0.910812,
+      "attempts": 60,
+      "color": "#0f9d58",
+      "median_s": 115.335,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Qwen4 35B A3B",
+      "score": 56.4547,
+      "cost_1k": 18.3976,
+      "billed_usd": 1.103859,
+      "attempts": 60,
+      "color": "#e67c00",
+      "median_s": 186.33,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Qwen4 Max",
+      "score": 44.4444,
+      "cost_1k": 299.2248,
+      "billed_usd": 17.953486,
+      "attempts": 60,
+      "color": "#ef6c00",
+      "median_s": 240.03,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Gemini 3.5 Flash Lite",
+      "score": 39.8444,
+      "cost_1k": 43.3796,
+      "billed_usd": 2.602773,
+      "attempts": 60,
+      "color": "#255cd0",
+      "median_s": 51.24,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Mistral Large 4",
+      "score": 37.8563,
+      "cost_1k": 165.4133,
+      "billed_usd": 9.924799,
+      "attempts": 60,
+      "color": "#ad1457",
+      "median_s": 240.03,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    },
+    {
+      "name": "Claude Sonnet 4.6",
+      "score": 6.9486,
+      "cost_1k": 1238.562,
+      "billed_usd": 74.313719,
+      "attempts": 60,
+      "color": "#6a1b9a",
+      "median_s": 240.04,
+      "track": "weldbench-maploupe",
+      "filter_key": "maploupe",
+      "filter_label": "MapLoupe"
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
   "status": "planned",
-  "suite": "documents",
+  "suite": "qvdbench",
   "track": "qvdbench-cal",
   "unit": "documents",
   "metric": "Extraction F1",
-  "label": "Planned track, no benchmark results yet",
+  "label": "Planned benchmark, no published results yet",
   "charts": []
 }
