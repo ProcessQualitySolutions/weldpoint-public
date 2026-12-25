@@ -217,6 +217,14 @@ els['#list'].listeners.click({target:{closest(){return {dataset:{runid:rid}};}}}
 if(!state.pinnedIds.has(rid)) process.exit(28);
 if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== 13) process.exit(29);
 if(!els['#list'].innerHTML.includes('is-pinned')) process.exit(30);
+// 6. Local run with cost_1k === null renders '—' in table and plots on Est. Time / 1K
+state.pinnedIds.clear();
+DATA.rows.push({run_id:'local-test',name:'WeldPoint-9B',thinking:'off',runtime:'local',archived:false,score:91.5,cost_1k:null,billed_usd:null,attempts:60,color:'#0f766e',median_s:2.1,track:'weldbench-mapflashcard',filter_key:'mapflashcard',filter_label:'MapFlashCard'});
+state.xAxis='cost'; update();
+if(!els['#list'].innerHTML.includes('mapflashcard/local') || !els['#list'].innerHTML.includes('cost-na')) process.exit(31);
+if(!els['#chart-key'].innerHTML.includes('view on Est. Time / 1K')) process.exit(32);
+state.xAxis='time'; update();
+if(!els['#plot'].innerHTML.includes('WeldPoint-9B')) process.exit(33);
 """
     js.write_text(wb_test, encoding="utf-8")
     subprocess.run(["node", str(js)], check=True)

@@ -62,6 +62,8 @@ tr.is-dimmed{opacity:.55}
 .measure{display:flex;flex-direction:column;gap:4px;align-items:stretch}.measure b{font-size:1em;line-height:1.15;text-align:left}
 .time-cell{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}.time-cell b{font-size:1em;text-align:left;white-space:nowrap}.clock-tip{display:inline-flex;align-items:center;flex:none}.clock-svg{width:24px;height:24px;display:block;overflow:visible}
 .track{display:block;width:100%;height:5px;background:#edf0f5;border-radius:3px}.track i{display:block;height:100%;background:var(--c);border-radius:3px;min-width:2px}.track.cost i{opacity:.65}
+.cost-na{color:#8a97ab;font-weight:600}
+.switch-axis-link{appearance:none;border:none;background:none;color:var(--blue);font:600 11.5px Arial,Helvetica,sans-serif;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
 .under{margin-top:12px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
 .runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:10px!important;font-size:.82rem!important}
 .pin-note{color:var(--blue);font-weight:600;margin-left:8px;cursor:pointer;text-decoration:underline;background:none;border:none;font-size:inherit;padding:0}
@@ -124,9 +126,10 @@ def load_track_rows(data):
             attempts = record["attempted_items"]
             color = record["color"]
             med_s = record.get("median_seconds")
-            if score is None or cost is None:
+            if score is None:
                 continue
-            assert 0 <= score <= 1 and math.isfinite(cost) and cost >= 0 and type(attempts) is int and attempts > 0
+            assert 0 <= score <= 1 and type(attempts) is int and attempts > 0
+            assert cost is None or (math.isfinite(cost) and cost >= 0)
             assert med_s is None or (math.isfinite(med_s) and med_s >= 0)
             assert re.fullmatch(r"#[a-fA-F0-9]{6}", color)
             rt = str(record.get("runtime_type") or "openrouter").lower()
@@ -139,8 +142,8 @@ def load_track_rows(data):
                 "runtime": rt,
                 "archived": bool(record.get("archived", False)),
                 "score": round(score * 100, 4),
-                "cost_1k": round(cost / attempts * 1000, 4),
-                "billed_usd": round(cost, 6),
+                "cost_1k": round(cost / attempts * 1000, 4) if cost is not None else None,
+                "billed_usd": round(cost, 6) if cost is not None else None,
                 "attempts": attempts,
                 "color": color,
                 "median_s": med_s,
@@ -297,10 +300,12 @@ function syncUrlState(){{
 }}
 
 function radiusFor(val,minV,maxV){{
+  if(val===null||val===undefined)return 7.5;
   if(maxV<=minV)return 7.5;
   const u=Math.max(0,Math.min(1,(val-minV)/(maxV-minV)));
   return 5.0+Math.sqrt(u)*9.5;
 }}
+function fmtCostTip(r){{return r.cost_1k===null?'cost N/A (local)':`$${{r.cost_1k.toFixed(2)}}/1K`;}}
 
 function renderChart(pool,selected){{
   const plotEl=document.querySelector('#plot');
@@ -308,17 +313,20 @@ function renderChart(pool,selected){{
   const isTimeX=state.xAxis==='time';
   const L=56,T=26,W=870,H=282;
 
-  const scaleBase=pool.length?pool:[];
+  const plotPool=isTimeX?pool.filter(r=>r.median_s!==null&&r.median_s!==undefined):pool.filter(r=>r.cost_1k!==null);
+  const plotSelected=isTimeX?selected.filter(r=>r.median_s!==null&&r.median_s!==undefined):selected.filter(r=>r.cost_1k!==null);
+  const omittedLocal=isTimeX?0:selected.filter(r=>r.cost_1k===null).length;
+
   const xVal=r=>isTimeX?estHours1k(r.median_s):r.cost_1k;
   const szVal=r=>isTimeX?r.cost_1k:estHours1k(r.median_s);
 
-  const maxXRaw=scaleBase.length?Math.max(...scaleBase.map(xVal)):(isTimeX?60:100);
+  const maxXRaw=plotPool.length?Math.max(...plotPool.map(xVal)):(isTimeX?60:100);
   const stepUnit=isTimeX?10:20;
   const xmax=Math.max(stepUnit,stepUnit*Math.ceil((maxXRaw*1.08)/stepUnit));
-  const minFRaw=scaleBase.length?Math.min(...scaleBase.map(r=>r.score)):0;
-  const fmin=scaleBase.length?Math.max(0,Math.min(85,5*Math.floor(minFRaw/5))):0;
+  const minFRaw=plotPool.length?Math.min(...plotPool.map(r=>r.score)):0;
+  const fmin=plotPool.length?Math.max(0,Math.min(85,5*Math.floor(minFRaw/5))):0;
 
-  const szVals=scaleBase.map(szVal);
+  const szVals=plotPool.map(szVal).filter(v=>v!==null&&v!==undefined);
   const minSz=szVals.length?Math.min(...szVals):0;
   const maxSz=szVals.length?Math.max(...szVals):1;
 
@@ -342,10 +350,10 @@ function renderChart(pool,selected){{
   }}
   s.push(`<path d="M${{L}} ${{T}}v${{H}}h${{W}}" fill="none" stroke="#bdc4cf"/>`);
 
-  // Pareto frontier over selected runs
-  if(selected.length>=2){{
+  // Pareto frontier over selected plottable runs
+  if(plotSelected.length>=2){{
     const front=[];
-    for(const r of [...selected].sort((a,b)=>xVal(a)-xVal(b)||b.score-a.score)){{
+    for(const r of [...plotSelected].sort((a,b)=>xVal(a)-xVal(b)||b.score-a.score)){{
       if(!front.length||r.score>front[front.length-1].score)front.push(r);
     }}
     if(front.length>=2){{
@@ -354,28 +362,29 @@ function renderChart(pool,selected){{
   }}
 
   const hasPinned=state.pinnedIds.size>0;
-  const unselected=pool.filter(r=>!isRowSelected(r));
+  const unselected=plotPool.filter(r=>!isRowSelected(r));
 
   // 1. Background low-opacity unselected dots (all non-archived runs stay visible in context)
   for(const r of unselected){{
     const x=px(xVal(r)),y=py(r.score),rad=radiusFor(szVal(r),minSz,maxSz);
     const isPin=state.pinnedIds.has(r.run_id);
     const op=isPin?1.0:0.15;
-    const tip=esc(`${{r.name}} (${{r.thinking}}) · ${{subtitleFor(r)}}: ${{r.score.toFixed(1)}}% ${{DATA.metricLabel}}, $${{r.cost_1k.toFixed(2)}}/1K, ${{fmtTime1k(r.median_s)}}/1K (${{fmtSec(r.median_s)}}/${{DATA.unitSingular}})`);
+    const tip=esc(`${{r.name}} (${{r.thinking}}) · ${{subtitleFor(r)}}: ${{r.score.toFixed(1)}}% ${{DATA.metricLabel}}, ${{fmtCostTip(r)}}, ${{fmtTime1k(r.median_s)}}/1K (${{fmtSec(r.median_s)}}/${{DATA.unitSingular}})`);
     s.push(`<circle cx="${{x.toFixed(1)}}" cy="${{y.toFixed(1)}}" r="${{rad.toFixed(1)}}" fill="${{r.color}}" fill-opacity="${{op}}" stroke="${{isPin?'#172135':'white'}}" stroke-width="${{isPin?2.2:1.2}}" stroke-opacity="${{isPin?1:0.4}}"><title>${{tip}}</title></circle>`);
   }}
 
   // 2. Active/selected dots (and any pinned unselected dots) with two-line labels
   const foreground=hasPinned
-    ? [...selected,...unselected.filter(r=>state.pinnedIds.has(r.run_id))]
-    : selected;
+    ? [...plotSelected,...unselected.filter(r=>state.pinnedIds.has(r.run_id))]
+    : plotSelected;
   const placed=[];
   for(const r of [...foreground].sort((a,b)=>b.score-a.score)){{
     const x=px(xVal(r)),y=py(r.score),rad=radiusFor(szVal(r),minSz,maxSz);
     const isPin=state.pinnedIds.has(r.run_id);
     const op=(!hasPinned||isPin)?0.92:0.22;
-    const tip=esc(`${{r.name}} (${{r.thinking}}) · ${{subtitleFor(r)}}: ${{r.score.toFixed(1)}}% ${{DATA.metricLabel}}, $${{r.cost_1k.toFixed(2)}}/1K, ${{fmtTime1k(r.median_s)}}/1K (${{fmtSec(r.median_s)}}/${{DATA.unitSingular}})`);
-    const ring=isPin?`<circle cx="${{x.toFixed(1)}}" cy="${{y.toFixed(1)}}" r="${{(rad+4.5).toFixed(1)}}" fill="none" stroke="${{r.color}}" stroke-width="2" stroke-opacity=".85"/>`:'';
+    const tip=esc(`${{r.name}} (${{r.thinking}}) · ${{subtitleFor(r)}}: ${{r.score.toFixed(1)}}% ${{DATA.metricLabel}}, ${{fmtCostTip(r)}}, ${{fmtTime1k(r.median_s)}}/1K (${{fmtSec(r.median_s)}}/${{DATA.unitSingular}})`);
+    const localRing=(r.cost_1k===null&&(!hasPinned||isPin))?`<circle cx="${{x.toFixed(1)}}" cy="${{y.toFixed(1)}}" r="${{(rad+3.2).toFixed(1)}}" fill="none" stroke="${{r.color}}" stroke-width="1.4" stroke-dasharray="2.5 2"/>`:'';
+    const ring=isPin?`<circle cx="${{x.toFixed(1)}}" cy="${{y.toFixed(1)}}" r="${{(rad+4.5).toFixed(1)}}" fill="none" stroke="${{r.color}}" stroke-width="2" stroke-opacity=".85"/>`:localRing;
     s.push(ring+`<circle cx="${{x.toFixed(1)}}" cy="${{y.toFixed(1)}}" r="${{rad.toFixed(1)}}" fill="${{r.color}}" fill-opacity="${{op}}" stroke="white" stroke-width="${{isPin?2.2:1.6}}"><title>${{tip}}</title></circle>`);
 
     // Show full labels for selected (or pinned) points
@@ -398,7 +407,7 @@ function renderChart(pool,selected){{
     }}
   }}
 
-  if(!pool.length){{
+  if(!plotPool.length){{
     s.push(`<text x="${{(L+W/2).toFixed(0)}}" y="${{(T+H/2).toFixed(0)}}" text-anchor="middle" style="font-size:13px;fill:#64748b">No published runs yet — results will appear here once audited.</text>`);
   }}
 
@@ -408,7 +417,8 @@ function renderChart(pool,selected){{
   s.push(`<text x="${{(L+W/2).toFixed(0)}}" y="${{T+H+46}}" text-anchor="middle" class="axis">${{esc(xLabel)}}</text>`);
   plotEl.innerHTML=`<svg viewBox="0 0 960 364" role="img" aria-label="${{esc(DATA.metricLabel)}} chart">${{s.join('')}}</svg>`;
 
-  const szDesc=isTimeX?'spend (USD / 1K)':'est. time / 1K';
+  const hasLocalOnPlot=plotPool.some(r=>r.cost_1k===null);
+  const szDesc=isTimeX?(hasLocalOnPlot?'spend (USD / 1K; dashed = local)':'spend (USD / 1K)'):'est. time / 1K';
   const keys=[
     `<span class="key-item"><span class="dash"></span>Pareto frontier</span>`,
     `<span class="key-item"><svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><circle cx="5" cy="7" r="3.5" fill="#516075" fill-opacity=".55"/><circle cx="17" cy="7" r="6.2" fill="#516075" fill-opacity=".55"/></svg>Dot size: ${{szDesc}}</span>`,
@@ -416,8 +426,14 @@ function renderChart(pool,selected){{
   if(unselected.length){{
     keys.push(`<span class="key-item"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="#516075" fill-opacity=".18"/></svg>Unselected benchmarks</span>`);
   }}
+  if(omittedLocal>0){{
+    keys.push(`<span class="key-item">${{omittedLocal}} local run${{omittedLocal===1?'':'s'}} (cost N/A) — <button type="button" class="switch-axis-link" id="switch-time-axis">view on Est. Time / 1K</button></span>`);
+  }}
   keyEl.innerHTML=keys.join('');
-  return Math.max(20,20*Math.ceil(((pool.length?Math.max(...pool.map(r=>r.cost_1k)):100)*1.08)/20));
+  const sw=document.querySelector('#switch-time-axis');
+  if(sw)sw.addEventListener('click',()=>{{state.xAxis='time';syncUrlState();update();}});
+  const priced=pool.filter(r=>r.cost_1k!==null);
+  return Math.max(20,20*Math.ceil(((priced.length?Math.max(...priced.map(r=>r.cost_1k)):100)*1.08)/20));
 }}
 
 function renderModalMatrix(){{
@@ -522,7 +538,7 @@ function update(){{
   tableEl.style.display='';
   emptyTbl.style.display='none';
   const sorted=[...selected].sort((a,b)=>{{
-    if(state.sort==='c')return a.cost_1k-b.cost_1k;
+    if(state.sort==='c')return (a.cost_1k??1e12)-(b.cost_1k??1e12);
     if(state.sort==='t')return (a.median_s??1e9)-(b.median_s??1e9);
     return b.score-a.score;
   }});
@@ -534,13 +550,16 @@ function update(){{
     const tCol=(r.median_s===null||r.median_s===undefined)?'':` style="color:${{timeColor(r.median_s)}}"`;
     const sub=subtitleFor(r);
     const archTag=r.archived?' <span class="arch-badge">archived</span>':'';
+    const costCell=r.cost_1k===null
+      ?'<span class="cost-na" title="Local inference — API cost not included">—</span>'
+      :`<div class="measure"><b>$${{r.cost_1k.toFixed(2)}}</b><span class="track cost" aria-hidden="true"><i style="width:${{Math.min(100,r.cost_1k/cmax*100)}}%"></i></span></div>`;
     return (
       `<tr class="mobile-name-row${{rowCls}}" data-runid="${{esc(r.run_id)}}" style="--c:${{r.color}}">`+
       `<td colspan="3" class="name-cell"><div class="name-top"><span class="dot"></span><button type="button" class="model-btn"><b>${{esc(r.name)}}</b><span class="thinking">${{esc(r.thinking)}}</span></button>${{archTag}}</div><div class="method-sub">${{esc(sub)}}</div></td></tr>`+
       `<tr class="data-row${{rowCls}}" data-runid="${{esc(r.run_id)}}" style="--c:${{r.color}}">`+
       `<td class="name-cell"><div class="name-top"><span class="dot"></span><button type="button" class="model-btn"><b>${{esc(r.name)}}</b><span class="thinking">${{esc(r.thinking)}}</span></button>${{archTag}}</div><div class="method-sub">${{esc(sub)}}</div></td>`+
       `<td><div class="measure"><b>${{r.score.toFixed(1)}}%</b><span class="track" aria-hidden="true"><i style="width:${{Math.min(100,r.score)}}%"></i></span></div></td>`+
-      `<td><div class="measure"><b>$${{r.cost_1k.toFixed(2)}}</b><span class="track cost" aria-hidden="true"><i style="width:${{Math.min(100,r.cost_1k/cmax*100)}}%"></i></span></div></td>`+
+      `<td>${{costCell}}</td>`+
       `<td><div class="time-cell"><b${{tCol}}>${{fmtTime1k(r.median_s)}}</b>${{stopwatchSvg(r.median_s)}}</div></td>`+
       `</tr>`
     );
@@ -548,7 +567,7 @@ function update(){{
 
   const top=sorted[0];
   const pinHtml=hasPinned?` <button type="button" class="pin-note" id="clear-pins">Clear highlight (${{state.pinnedIds.size}})</button>`:'';
-  runline.innerHTML=`<b>Showing ${{sorted.length}} run${{sorted.length===1?'':'s'}}:</b> Top row is ${{esc(top.name)}} (${{esc(subtitleFor(top))}}) at ${{top.score.toFixed(1)}}% ${{esc(DATA.metricLabel)}}, $${{top.cost_1k.toFixed(2)}}/1K, ${{fmtTime1k(top.median_s)}}/1K.${{pinHtml}}`;
+  runline.innerHTML=`<b>Showing ${{sorted.length}} run${{sorted.length===1?'':'s'}}:</b> Top row is ${{esc(top.name)}} (${{esc(subtitleFor(top))}}) at ${{top.score.toFixed(1)}}% ${{esc(DATA.metricLabel)}}, ${{fmtCostTip(top)}}, ${{fmtTime1k(top.median_s)}}/1K.${{pinHtml}}`;
   const clr=document.querySelector('#clear-pins');
   if(clr)clr.addEventListener('click',()=>{{state.pinnedIds.clear();update();}});
 }}

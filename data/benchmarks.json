@@ -11,7 +11,7 @@
       "local_title": "Local hardware & specialist models",
       "local_body": "Local open-weight models run on the same synthetic drawings and report GPU hardware, speed, and electricity used (Wh per drawing) separately from cloud API pricing.",
       "method_config": "Every method runs on the identical 60-sheet private synthetic set (<a href=\"/generators/spoollab/\">SpoolLab</a> + <a href=\"/generators/pcf2iso/\">pcf2iso</a>) inside <a href=\"https://opencode.ai/\">OpenCode</a>. Hosted runs route through <a href=\"https://openrouter.ai/\">OpenRouter</a> (<code>/openrouter</code>); future local runs on our hardware appear in the same chart and table tagged <code>/local</code>. <a href=\"https://github.com/ProcessQualitySolutions/mapflashcard\">MapFlashCard v1.0</a> pairs 12 synthetic exemplar cards with side-by-side verification; <a href=\"https://github.com/ProcessQualitySolutions/maploupe\">MapLoupe v1.0</a> uses zoomed inspection tiles; OneShot sends one image with zero tools.",
-      "method_cost": "Real settled OpenRouter spend (including retries and timed-out runs) scaled to 1,000 drawings. Failed or timed-out sheets stay in both the score and cost averages.",
+      "method_cost": "Hosted runs report real settled OpenRouter spend (including retries and timed-out runs) scaled to 1,000 drawings. Local open-weight runs leave cost excluded (—) and compare directly on accuracy and Est. Time / 1K.",
       "generator_href": "/generators/spoollab/",
       "generator_label": "SpoolLab"
     },
@@ -26,7 +26,7 @@
       "local_title": "Local document models",
       "local_body": "Compares cloud APIs against small local models on high-volume construction quality records, reporting speed, GPU hardware, and Wh per document.",
       "method_config": "Single-pass reading into standard JSON schemas on private synthetic test packets. Hosted runs are tagged <code>/openrouter</code>; local runs appear in the same chart and table tagged <code>/local</code>. No real client documents are ever used.",
-      "method_cost": "Real settled API spend per 1,000 documents, including multi-page PDF costs and failed reads, alongside typical seconds per document.",
+      "method_cost": "Hosted runs report real settled API spend per 1,000 documents, including multi-page PDF costs and failed reads. Local open-weight runs leave cost excluded (—) and compare on accuracy and Est. Time / 1K.",
       "generator_href": "/generators/documents/",
       "generator_label": "Document Generators"
     }
