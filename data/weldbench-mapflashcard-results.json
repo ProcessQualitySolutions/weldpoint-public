@@ -164,6 +164,19 @@
       "run_id": "wb-fc-v1-qwen4-35b-a3b"
     },
     {
+      "name": "Qwen4 35B A3B",
+      "primary_score": 0.274809,
+      "billed_usd": null,
+      "attempted_items": 60,
+      "color": "#e67c00",
+      "runtime_type": "local",
+      "thinking": "default",
+      "median_seconds": 240.135,
+      "p90_seconds": 240.21,
+      "total_elapsed_seconds": 12887.48,
+      "run_id": "wb-fc-v1-local-qwen4-35b-a3b-local"
+    },
+    {
       "name": "Mistral Large 4",
       "primary_score": 0.232227,
       "billed_usd": 25.605684,

@@ -187,6 +187,22 @@
       "filter_label": "MapFlashCard"
     },
     {
+      "run_id": "wb-fc-v1-local-qwen4-35b-a3b-local",
+      "name": "Qwen4 35B A3B",
+      "thinking": "default",
+      "runtime": "local",
+      "archived": false,
+      "score": 27.4809,
+      "cost_1k": null,
+      "billed_usd": null,
+      "attempts": 60,
+      "color": "#e67c00",
+      "median_s": 240.135,
+      "track": "weldbench-mapflashcard",
+      "filter_key": "mapflashcard",
+      "filter_label": "MapFlashCard"
+    },
+    {
       "run_id": "wb-fc-v1-mistral-large-4",
       "name": "Mistral Large 4",
       "thinking": "default",

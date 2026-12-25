@@ -185,9 +185,12 @@ with tempfile.TemporaryDirectory() as d:
     js.write_text(wb_script, encoding="utf-8")
     subprocess.run(["node", "--check", str(js)], check=True)
     wb_test = mock_dom + wb_script + """
-// 1. Default view is MapFlashCard (12 non-archived models), Sonnet 4.6 hidden!
+// 1. Default view is MapFlashCard (all non-archived models), Sonnet 4.6 hidden!
+const fcActive = DATA.rows.filter(r=>r.filter_key==='mapflashcard' && !r.archived).length;
+const fcAll = DATA.rows.filter(r=>r.filter_key==='mapflashcard').length;
+if(fcActive < 12 || fcAll <= fcActive) process.exit(9);
 if(state.activePill !== 'mapflashcard') process.exit(10);
-if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== 12) process.exit(11);
+if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== fcActive) process.exit(11);
 if(els['#list'].innerHTML.includes('Claude Sonnet 4.6')) process.exit(12);
 if(els['#plot'].innerHTML.includes('Claude Sonnet 4.6')) process.exit(13);
 // Subtitle convention + non-bold thinking + time/1k format + per-task tooltip + colspan=3 mobile
@@ -199,12 +202,12 @@ if(!els['#list'].innerHTML.includes('colspan="3"')) process.exit(18);
 // Low-opacity unselected benchmarks are rendered on the SAME chart!
 if(!els['#plot'].innerHTML.includes('fill-opacity="0.15"')) process.exit(19);
 // Filter button shows counts
-if(pills.find(p=>p.dataset.filter==='mapflashcard')._cnt.textContent !== '(12)') process.exit(20);
+if(pills.find(p=>p.dataset.filter==='mapflashcard')._cnt.textContent !== '('+fcActive+')') process.exit(20);
 if(pills.find(p=>p.dataset.filter==='grounding')._cnt.textContent !== '(0)') process.exit(21);
-// 2. Toggle Show Archived -> Claude Sonnet 4.6 appears (13 MapFlashCard models)
+// 2. Toggle Show Archived -> Claude Sonnet 4.6 appears
 els['#show-archived'].checked=true;
 els['#show-archived'].listeners.change({target:els['#show-archived']});
-if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== 13) process.exit(22);
+if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== fcAll) process.exit(22);
 if(!els['#list'].innerHTML.includes('Claude Sonnet 4.6')) process.exit(23);
 // 3. Toggle X-axis to Time / 1K -> axis label updates & dot size legend switches to spend
 axisBtns.find(b=>b.dataset.axis==='time').listeners.click();
@@ -218,7 +221,7 @@ if(!els['#modal-matrix-body'].innerHTML.includes('OneShot')) process.exit(27);
 const rid = DATA.rows.find(r=>r.name==='Claude Opus 5.6' && r.filter_key==='mapflashcard').run_id;
 els['#list'].listeners.click({target:{closest(){return {dataset:{runid:rid}};}}});
 if(!state.pinnedIds.has(rid)) process.exit(28);
-if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== 13) process.exit(29);
+if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== fcAll) process.exit(29);
 if(!els['#list'].innerHTML.includes('is-pinned')) process.exit(30);
 // 6. Local run with cost_1k === null renders '—' in table and plots on Est. Time / 1K
 state.pinnedIds.clear();
