@@ -6,8 +6,9 @@ assert(!/<figcaption|<button|weld-meter|weld-overlay-footer/i.test(figureHtml));
 const data=JSON.parse(figureHtml.match(/<script type="application\/json" id="weld-hero-data">(.*?)<\/script>/s)[1]);
 assert.equal(new Set(data.welds.map(w=>w.id)).size,6);
 assert.equal((figureHtml.match(/class="doc-sheet /g)||[]).length,3);
+assert.equal((figureHtml.match(/class="doc-img"/g)||[]).length,3);
 assert.equal((figureHtml.match(/class="doc-wave"/g)||[]).length,3);
-assert((figureHtml.match(/class="doc-val"/g)||[]).length >= 9);
+assert((figureHtml.match(/class="doc-hl"/g)||[]).length >= 20);
 function simulate({reduced,width,height}){
  const tags=[], dots=[], timers=[]; let frame=null, callback=null, clock=0, path=[], arcs=[];
  const ctx=new Proxy({
