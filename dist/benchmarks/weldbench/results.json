@@ -171,6 +171,22 @@
       "filter_label": "MapFlashCard"
     },
     {
+      "run_id": "wb-fc-v1-local-muse-glimmer-1-5-30b-local",
+      "name": "Muse Glimmer 1.5 30B",
+      "thinking": "default",
+      "runtime": "local",
+      "archived": false,
+      "score": 49.4884,
+      "cost_1k": null,
+      "billed_usd": null,
+      "attempts": 60,
+      "color": "#00897b",
+      "median_s": 240.11,
+      "track": "weldbench-mapflashcard",
+      "filter_key": "mapflashcard",
+      "filter_label": "MapFlashCard"
+    },
+    {
       "run_id": "wb-fc-v1-qwen4-35b-a3b",
       "name": "Qwen4 35B A3B",
       "thinking": "default",

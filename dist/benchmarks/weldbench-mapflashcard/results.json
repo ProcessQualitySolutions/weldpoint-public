@@ -150,6 +150,19 @@
       "run_id": "wb-fc-v1-deepseek-v4-1-flash"
     },
     {
+      "name": "Muse Glimmer 1.5 30B",
+      "primary_score": 0.494884,
+      "billed_usd": null,
+      "attempted_items": 60,
+      "color": "#00897b",
+      "runtime_type": "local",
+      "thinking": "default",
+      "median_seconds": 240.11,
+      "p90_seconds": 240.14,
+      "total_elapsed_seconds": 12848.52,
+      "run_id": "wb-fc-v1-local-muse-glimmer-1-5-30b-local"
+    },
+    {
       "name": "Qwen4 35B A3B",
       "primary_score": 0.458443,
       "billed_usd": 1.053882,
