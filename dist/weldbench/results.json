@@ -136,6 +136,19 @@
       "run_id": "wb-v1-gpt-6-luna"
     },
     {
+      "name": "Muse Glimmer 1.5 30B",
+      "primary_score": 0.587045,
+      "billed_usd": null,
+      "attempted_items": 60,
+      "color": "#00897b",
+      "runtime_type": "local",
+      "thinking": "default",
+      "median_seconds": 240.06,
+      "p90_seconds": 240.09,
+      "total_elapsed_seconds": 12569.56,
+      "run_id": "wb-v1-local-muse-glimmer-1-5-30b-local"
+    },
+    {
       "name": "Qwen4 35B A3B",
       "primary_score": 0.564547,
       "billed_usd": 1.103859,
