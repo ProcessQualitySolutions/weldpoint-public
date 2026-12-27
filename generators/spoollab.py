@@ -1877,6 +1877,7 @@ def render_and_package_spool(
     add_flow_arrows: bool = False,
     add_continuations: bool = False,
     add_insulation: bool = False,
+    add_offset_triangles: bool = False,
     heavy_dim_arrows: bool = False,
     blank_bom: bool = False,
     add_distractors: bool = False,
@@ -1935,23 +1936,25 @@ def render_and_package_spool(
         if hide_cut_table:
             cmd.append("--hide-cut-table")
         if add_clutter:
-            cmd.append("--add-clutter")
+            cmd.append("--sim-clutter")
         if add_pipe_supports:
-            cmd.append("--add-pipe-supports")
+            cmd.append("--sim-pipe-supports")
         if add_flow_arrows:
-            cmd.append("--add-flow-arrows")
+            cmd.append("--sim-flow-arrows")
         if add_continuations:
-            cmd.append("--add-continuations")
+            cmd.append("--sim-continuations")
         if add_insulation:
-            cmd.append("--add-insulation")
+            cmd.append("--sim-insulation")
+        if add_offset_triangles:
+            cmd.append("--sim-offset-triangles")
         if heavy_dim_arrows:
             cmd.append("--heavy-dim-arrows")
         if blank_bom:
-            cmd.append("--blank-bom")
+            cmd.append("--sim-blank-bom")
         if add_distractors:
-            cmd.append("--add-distractors")
+            cmd.append("--sim-distractors")
         if add_redlines:
-            cmd.append("--add-redlines")
+            cmd.append("--sim-redlines")
         if line_weight_scale is not None:
             cmd.extend(["--line-weight-scale", f"{float(line_weight_scale):.2f}"])
         if spool_scale is not None:
