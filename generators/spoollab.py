@@ -1874,6 +1874,11 @@ def render_and_package_spool(
     hide_cut_table: bool = False,
     add_clutter: bool = False,
     add_pipe_supports: bool = False,
+    add_flow_arrows: bool = False,
+    add_continuations: bool = False,
+    add_insulation: bool = False,
+    heavy_dim_arrows: bool = False,
+    blank_bom: bool = False,
     add_distractors: bool = False,
     add_redlines: bool = False,
     line_weight_scale: float | None = None,
@@ -1933,6 +1938,16 @@ def render_and_package_spool(
             cmd.append("--add-clutter")
         if add_pipe_supports:
             cmd.append("--add-pipe-supports")
+        if add_flow_arrows:
+            cmd.append("--add-flow-arrows")
+        if add_continuations:
+            cmd.append("--add-continuations")
+        if add_insulation:
+            cmd.append("--add-insulation")
+        if heavy_dim_arrows:
+            cmd.append("--heavy-dim-arrows")
+        if blank_bom:
+            cmd.append("--blank-bom")
         if add_distractors:
             cmd.append("--add-distractors")
         if add_redlines:
