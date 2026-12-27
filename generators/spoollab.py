@@ -159,13 +159,109 @@ _THD_SPECS: tuple[dict[str, str], ...] = (
     },
 )
 
+_EXTENDED_BW_SPECS: tuple[dict[str, str], ...] = _BW_SPECS + (
+    {
+        "spec": "CS150STD",
+        "schedule": "STD",
+        "flange_rating": "150#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-STD",
+    },
+    {
+        "spec": "CS300XS",
+        "schedule": "XS",
+        "flange_rating": "300#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-XS",
+    },
+    {
+        "spec": "CS600",
+        "schedule": "SCH80",
+        "flange_rating": "600#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-SCH80",
+    },
+    {
+        "spec": "CS900",
+        "schedule": "SCH160",
+        "flange_rating": "900#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-SCH160",
+    },
+    {
+        "spec": "SS150-10S",
+        "schedule": "SCH10S",
+        "flange_rating": "150#",
+        "pipe_mat": "A312-TP304L",
+        "fitting_mat": "A403-WP304L",
+        "forged_mat": "A182-F304L",
+        "pipe_desc": "Pipe-A312-TP304L-SCH10S",
+    },
+    {
+        "spec": "SS150-5S",
+        "schedule": "SCH5S",
+        "flange_rating": "150#",
+        "pipe_mat": "A312-TP316L",
+        "fitting_mat": "A403-WP316L",
+        "forged_mat": "A182-F316L",
+        "pipe_desc": "Pipe-A312-TP316L-SCH5S",
+    },
+    {
+        "spec": "SS300-80S",
+        "schedule": "SCH80S",
+        "flange_rating": "300#",
+        "pipe_mat": "A312-TP316L",
+        "fitting_mat": "A403-WP316L",
+        "forged_mat": "A182-F316L",
+        "pipe_desc": "Pipe-A312-TP316L-SCH80S",
+    },
+    {
+        "spec": "CS600XXS",
+        "schedule": "XXS",
+        "flange_rating": "600#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-XXS",
+    },
+)
+
+_EXTENDED_SW_SPECS: tuple[dict[str, str], ...] = _SW_SPECS + (
+    {
+        "spec": "CS300XS-SW",
+        "schedule": "XS",
+        "fitting_rating": "3000#",
+        "flange_rating": "150#",
+        "pipe_mat": "A106-B",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-XS",
+    },
+    {
+        "spec": "CS900SW",
+        "schedule": "SCH160",
+        "fitting_rating": "6000#",
+        "flange_rating": "600#",
+        "pipe_mat": "A106-B",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-SCH160",
+    },
+)
+
 # Realistic approximate component lengths / weights by nominal bore (inches).
-_FLANGE_LEN_IN = {0.75: 2.0, 1.0: 2.25, 1.5: 2.5, 2.0: 2.5, 3.0: 2.75, 4.0: 3.0, 6.0: 3.5, 8.0: 4.0}
-_FLANGE_WT_LB = {0.75: 2.5, 1.0: 3.5, 1.5: 5.0, 2.0: 7.0, 3.0: 11.5, 4.0: 16.5, 6.0: 26.0, 8.0: 42.0}
-_PIPE_WT_PER_FT = {0.75: 1.5, 1.0: 2.2, 1.5: 3.6, 2.0: 5.0, 3.0: 7.6, 4.0: 10.8, 6.0: 19.0, 8.0: 28.6}
-_TEE_HALF_IN = {0.75: 1.25, 1.0: 1.5, 1.5: 2.25, 2.0: 2.5, 3.0: 3.375, 4.0: 4.125, 6.0: 5.625, 8.0: 7.0}
-_CAP_LEN_IN = {0.75: 1.25, 1.0: 1.5, 1.5: 1.75, 2.0: 2.0, 3.0: 2.25, 4.0: 2.5, 6.0: 3.5, 8.0: 4.0}
-_VALVE_LEN_IN = {0.75: 4.5, 1.0: 5.5, 1.5: 6.5, 2.0: 7.0, 3.0: 8.0, 4.0: 9.0, 6.0: 10.5, 8.0: 11.5}
+_FLANGE_LEN_IN = {0.5: 1.875, 0.75: 2.0, 1.0: 2.25, 1.5: 2.5, 2.0: 2.5, 3.0: 2.75, 4.0: 3.0, 6.0: 3.5, 8.0: 4.0, 10.0: 4.0, 12.0: 4.5, 16.0: 5.0, 20.0: 5.75, 24.0: 6.0}
+_FLANGE_WT_LB = {0.5: 2.0, 0.75: 2.5, 1.0: 3.5, 1.5: 5.0, 2.0: 7.0, 3.0: 11.5, 4.0: 16.5, 6.0: 26.0, 8.0: 42.0, 10.0: 54.0, 12.0: 88.0, 16.0: 142.0, 20.0: 197.0, 24.0: 268.0}
+_PIPE_WT_PER_FT = {0.5: 1.1, 0.75: 1.5, 1.0: 2.2, 1.5: 3.6, 2.0: 5.0, 3.0: 7.6, 4.0: 10.8, 6.0: 19.0, 8.0: 28.6, 10.0: 40.5, 12.0: 49.6, 16.0: 62.6, 20.0: 78.6, 24.0: 94.6}
+_TEE_HALF_IN = {0.5: 1.125, 0.75: 1.25, 1.0: 1.5, 1.5: 2.25, 2.0: 2.5, 3.0: 3.375, 4.0: 4.125, 6.0: 5.625, 8.0: 7.0, 10.0: 8.5, 12.0: 10.0, 16.0: 12.0, 20.0: 15.0, 24.0: 17.0}
+_CAP_LEN_IN = {0.5: 1.0, 0.75: 1.25, 1.0: 1.5, 1.5: 1.75, 2.0: 2.0, 3.0: 2.25, 4.0: 2.5, 6.0: 3.5, 8.0: 4.0, 10.0: 5.0, 12.0: 6.0, 16.0: 7.0, 20.0: 9.0, 24.0: 10.5}
+_VALVE_LEN_IN = {0.5: 4.0, 0.75: 4.5, 1.0: 5.5, 1.5: 6.5, 2.0: 7.0, 3.0: 8.0, 4.0: 9.0, 6.0: 10.5, 8.0: 11.5, 10.0: 13.0, 12.0: 14.0, 16.0: 16.0, 20.0: 18.0, 24.0: 20.0}
 
 # Cache extracted pcf2isometric.skill archives per (resolved path, mtime_ns)
 _EXTRACTED_SKILL_CACHE: dict[tuple[str, int], Path] = {}
@@ -1410,7 +1506,12 @@ def _build_zero_weld_bolted(b: _SpoolBuilder, rng: random.Random, spec: dict[str
 # Public API: generate_spool_pcf
 # ---------------------------------------------------------------------------
 
-def generate_spool_pcf(seed: str, archetype: str | None = None) -> dict[str, Any]:
+def generate_spool_pcf(
+    seed: str,
+    archetype: str | None = None,
+    *,
+    extended_specs: bool = False,
+) -> dict[str, Any]:
     """Deterministically generate a 100% synthetic piping spool PCF and expected weld metadata."""
     validate_spool_seed(seed, public_pack=False)
     rng = _rng_from_seed(seed, salt="pcf")
@@ -1434,21 +1535,24 @@ def generate_spool_pcf(seed: str, archetype: str | None = None) -> dict[str, Any
     date_dmy = f"{day:02d}/{month:02d}/{year}"
     date_iso = f"{year}-{month:02d}-{day:02d}"
 
+    bw_pool = _EXTENDED_BW_SPECS if extended_specs else _BW_SPECS
+    sw_pool = _EXTENDED_SW_SPECS if extended_specs else _SW_SPECS
+
     if chosen_arch == "socket_weld_smallbore":
-        spec = rng.choice(_SW_SPECS)
-        bore = rng.choice([0.75, 1.0, 1.5, 2.0])
+        spec = rng.choice(sw_pool)
+        bore = rng.choice([0.5, 0.75, 1.0, 1.5, 2.0] if extended_specs else [0.75, 1.0, 1.5, 2.0])
     elif chosen_arch == "zero_weld_bolted":
         spec = rng.choice(_THD_SPECS)
         bore = rng.choice([0.75, 1.0, 1.5, 2.0])
     elif chosen_arch == "dense_process_spool":
-        spec = rng.choice(_BW_SPECS)
-        bore = rng.choice([4.0, 6.0, 8.0])
+        spec = rng.choice(bw_pool)
+        bore = rng.choice([3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0] if extended_specs else [4.0, 6.0, 8.0])
     elif chosen_arch == "tee_manifold_spool":
-        spec = rng.choice(_BW_SPECS)
-        bore = rng.choice([3.0, 4.0, 6.0, 8.0])
+        spec = rng.choice(bw_pool)
+        bore = rng.choice([2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0] if extended_specs else [3.0, 4.0, 6.0, 8.0])
     else:
-        spec = rng.choice(_BW_SPECS)
-        bore = rng.choice([2.0, 3.0, 4.0, 6.0])
+        spec = rng.choice(bw_pool)
+        bore = rng.choice([1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0] if extended_specs else [2.0, 3.0, 4.0, 6.0])
 
     nps_clean = _format_nps(bore).replace('"', "")
     line_number = f"{nps_clean}-{svc_code}-{line_seq}-{spec['spec']}"
@@ -1762,10 +1866,15 @@ def render_and_package_spool(
     show_iso_grid: bool = False,
     hide_weld_symbols: bool = False,
     sheet_theme: str = "classic",
+    bom_side: str = "right",
+    ink_color: str = "black",
+    color_cad_layers: bool = False,
     weld_mark_style: str = "default",
     hide_weld_summary: bool = False,
     hide_cut_table: bool = False,
     add_clutter: bool = False,
+    add_pipe_supports: bool = False,
+    add_distractors: bool = False,
     add_redlines: bool = False,
     line_weight_scale: float | None = None,
     spool_scale: float | None = None,
@@ -1773,6 +1882,7 @@ def render_and_package_spool(
     spool_offset_y: float | None = None,
     paper: str = "tabloid",
     quadrant: str | None = None,
+    extended_specs: bool = False,
 ) -> dict[str, Any]:
     """Generate a synthetic spool PCF, render via pcf2isometric, degrade at level 0..3
     (plus optional granular visual artifacts), and package canonical <seed>.truth.json
@@ -1783,7 +1893,7 @@ def render_and_package_spool(
     out_root = Path(out_dir)
     out_root.mkdir(parents=True, exist_ok=True)
 
-    spool = generate_spool_pcf(seed, archetype=archetype)
+    spool = generate_spool_pcf(seed, archetype=archetype, extended_specs=extended_specs)
     pcf_path = out_root / f"{seed}.pcf"
     pcf_path.write_text(spool["pcf_text"], encoding="utf-8")
 
@@ -1807,6 +1917,12 @@ def render_and_package_spool(
             cmd.extend(["--quadrant", str(quadrant)])
         if sheet_theme and sheet_theme != "classic":
             cmd.extend(["--sheet-theme", str(sheet_theme)])
+        if bom_side and bom_side != "right":
+            cmd.extend(["--bom-side", str(bom_side)])
+        if ink_color and ink_color != "black":
+            cmd.extend(["--ink-color", str(ink_color)])
+        if color_cad_layers:
+            cmd.append("--color-cad-layers")
         if weld_mark_style and weld_mark_style != "default":
             cmd.extend(["--weld-mark-style", str(weld_mark_style)])
         if hide_weld_summary:
@@ -1815,6 +1931,10 @@ def render_and_package_spool(
             cmd.append("--hide-cut-table")
         if add_clutter:
             cmd.append("--add-clutter")
+        if add_pipe_supports:
+            cmd.append("--add-pipe-supports")
+        if add_distractors:
+            cmd.append("--add-distractors")
         if add_redlines:
             cmd.append("--add-redlines")
         if line_weight_scale is not None:
