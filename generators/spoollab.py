@@ -1761,6 +1761,18 @@ def render_and_package_spool(
     add_jpeg_artifacts: bool = False,
     show_iso_grid: bool = False,
     hide_weld_symbols: bool = False,
+    sheet_theme: str = "classic",
+    weld_mark_style: str = "default",
+    hide_weld_summary: bool = False,
+    hide_cut_table: bool = False,
+    add_clutter: bool = False,
+    add_redlines: bool = False,
+    line_weight_scale: float | None = None,
+    spool_scale: float | None = None,
+    spool_offset_x: float | None = None,
+    spool_offset_y: float | None = None,
+    paper: str = "tabloid",
+    quadrant: str | None = None,
 ) -> dict[str, Any]:
     """Generate a synthetic spool PCF, render via pcf2isometric, degrade at level 0..3
     (plus optional granular visual artifacts), and package canonical <seed>.truth.json
@@ -1785,12 +1797,34 @@ def render_and_package_spool(
             str(render_script),
             str(pcf_path),
             "--no-continuations",
-            "--paper", "tabloid",
+            "--paper", str(paper or "tabloid"),
             "--project", spool["project"],
             "--drawing-no", spool["drawing_number"],
             "--revision", spool["revision"],
             "--out-dir", str(work),
         ]
+        if quadrant:
+            cmd.extend(["--quadrant", str(quadrant)])
+        if sheet_theme and sheet_theme != "classic":
+            cmd.extend(["--sheet-theme", str(sheet_theme)])
+        if weld_mark_style and weld_mark_style != "default":
+            cmd.extend(["--weld-mark-style", str(weld_mark_style)])
+        if hide_weld_summary:
+            cmd.append("--hide-weld-summary")
+        if hide_cut_table:
+            cmd.append("--hide-cut-table")
+        if add_clutter:
+            cmd.append("--add-clutter")
+        if add_redlines:
+            cmd.append("--add-redlines")
+        if line_weight_scale is not None:
+            cmd.extend(["--line-weight-scale", f"{float(line_weight_scale):.2f}"])
+        if spool_scale is not None:
+            cmd.extend(["--spool-scale", f"{float(spool_scale):.2f}"])
+        if spool_offset_x is not None:
+            cmd.extend(["--spool-offset-x", f"{float(spool_offset_x):.2f}"])
+        if spool_offset_y is not None:
+            cmd.extend(["--spool-offset-y", f"{float(spool_offset_y):.2f}"])
         if show_iso_grid:
             cmd.append("--show-iso-grid")
         if hide_weld_symbols:
