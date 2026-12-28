@@ -22,12 +22,13 @@ from fpdf import FPDF
 
 from generators.degrade import (
     LEVEL_NAMES,
+    add_empirical_degrade_cli_args,
     degrade_pdf,
     draw_highlighter_swipe,
     parse_level,
 )
 
-TEMPLATES = ("boxed_grid_cmtr", "two_col_vertical", "compact_forged", "monospace_cmtr")
+TEMPLATES = ("boxed_grid_cmtr", "two_col_vertical", "compact_forged", "monospace_cmtr", "en10204_intl")
 
 MILLS = [
     ("Allegheny Seamless Tube & Pipe Co.", "Pittsburgh, PA", "USA"),
@@ -191,6 +192,19 @@ class MtrSpec:
     highlight_color: str
     items: list[MtrItemDetail]
     truth: dict[str, Any]
+    chem_limits: dict[str, tuple[float | None, float]] | None = None
+
+
+def _build_chem_limits(chem_ranges: dict[str, tuple[float, float]]) -> dict[str, tuple[float | None, float]]:
+    """Derive realistic ASTM/EN MIN/MAX spec bounds that strictly enclose synthesized results."""
+    min_required = {"Mn", "Si", "Cr", "Ni", "Mo"}
+    limits: dict[str, tuple[float | None, float]] = {}
+    for el, (lo, hi) in chem_ranges.items():
+        has_min = (el in min_required) and (lo >= 0.15)
+        lo_bound = round(lo * 0.88, 3) if has_min else None
+        hi_bound = round(hi * 1.12, 3) if hi >= 0.10 else round(hi + 0.008, 3)
+        limits[el] = (lo_bound, hi_bound)
+    return limits
 
 
 def synthesize_mtr(seed: str, *, template: str | None = None, num_items: int | None = None) -> MtrSpec:
@@ -204,7 +218,7 @@ def synthesize_mtr(seed: str, *, template: str | None = None, num_items: int | N
 
     # Single-heat most common, multi-heat (2-3 rows) on ~35% of sheets
     if num_items is None:
-        n_items = 1 if chosen_template in ("boxed_grid_cmtr", "two_col_vertical") else rng.choice([1, 1, 2, 3])
+        n_items = 1 if chosen_template in ("boxed_grid_cmtr", "two_col_vertical", "en10204_intl") else rng.choice([1, 1, 2, 3])
     else:
         n_items = max(1, min(4, int(num_items)))
 
@@ -295,6 +309,7 @@ def synthesize_mtr(seed: str, *, template: str | None = None, num_items: int | N
         highlight_color=rng.choice(["yellow", "pink"]),
         items=items,
         truth=truth,
+        chem_limits=_build_chem_limits(chem_ranges),
     )
 
 
@@ -785,11 +800,293 @@ def _render_monospace_cmtr(spec: MtrSpec, out_pdf: Path) -> None:
     pdf.output(str(out_pdf))
 
 
+def _render_en10204_intl(spec: MtrSpec, out_pdf: Path) -> None:
+    """International EN 10204 3.1 inspection certificate with bilingual EN/IT or EN/DE headers,
+    MIN/MAX/RESULT chemistry rows, discrete boxed-element layout, Charpy V-notch at -46 C,
+    and PED 2014/68/EU + NACE MR0175 / PREN footnotes.
+    """
+    t = spec.truth
+    it = spec.items[0]
+    test_disp = _format_date(date.fromisoformat(t["test_date"]), spec.date_style)
+    irng = _rng_for_seed(f"{spec.seed}|en10204_intl")
+
+    if t["country_of_origin"] == "Germany":
+        lang = "de"
+    elif t["country_of_origin"] == "Italy":
+        lang = "it"
+    else:
+        lang = irng.choice(["it", "de"])
+
+    if lang == "it":
+        hdr_title = "CERTIFICATO DI COLLAUDO / INSPECTION CERTIFICATE EN 10204 3.1"
+        if not t["is_certified"]:
+            hdr_title = "COPIA INFORMATIVA / INSPECTION REPORT (UNCERTIFIED)"
+        lbl_mfg = "PRODUTTORE / MANUFACTURER"
+        lbl_cust = "CLIENTE / CUSTOMER"
+        lbl_orig = "ORIGINE / ORIGIN"
+        lbl_date = "DATA COLLAUDO / TEST DATE"
+        lbl_spec = "NORMA / SPECIFICATION"
+        lbl_heat = "COLATA / HEAT NO."
+        lbl_chem = "ANALISI CHIMICA / CHEMICAL ANALYSIS (% WT)"
+        lbl_mech = "PROVE MECCANICHE / MECHANICAL PROPERTIES"
+        lbl_charpy = "PROVA DI RESILIENZA / CHARPY V-NOTCH IMPACT (-46 C, 10x10 mm)"
+        lbl_insp = "ISPETTORE AUTORIZZATO / AUTHORIZED INSPECTOR"
+    else:
+        hdr_title = "ABNAHMEPRUEFZEUGNIS / INSPECTION CERTIFICATE EN 10204 3.1"
+        if not t["is_certified"]:
+            hdr_title = "WERKSBESCHEINIGUNG / INSPECTION REPORT (UNCERTIFIED)"
+        lbl_mfg = "HERSTELLER / MANUFACTURER"
+        lbl_cust = "KUNDE / CUSTOMER"
+        lbl_orig = "URSPRUNGSLAND / ORIGIN"
+        lbl_date = "PRUEFDATUM / TEST DATE"
+        lbl_spec = "NORM / SPECIFICATION"
+        lbl_heat = "SCHMELZE / HEAT NO."
+        lbl_chem = "CHEMISCHE ANALYSE / CHEMICAL ANALYSIS (% WT)"
+        lbl_mech = "MECHANISCHE PRUEFUNG / MECHANICAL PROPERTIES"
+        lbl_charpy = "KERBSCHLAGBIEGEVERSUCH / CHARPY V-NOTCH IMPACT (-46 C, 10x10 mm)"
+        lbl_insp = "ABNAHMEBEAUFTRAGTER / AUTHORIZED INSPECTOR"
+
+    # Synthetic nitrogen & PREN = Cr + 3.3*Mo + 16*N
+    n_val = round(irng.uniform(0.038, 0.075), 4) if it.chem["Cr"] > 10.0 else round(irng.uniform(0.006, 0.012), 4)
+    pren = round(it.chem["Cr"] + 3.3 * it.chem["Mo"] + 16.0 * n_val, 2)
+
+    # Synthetic Charpy V-notch impact values at -46 C (Joules, Shear %, Lateral Expansion mm)
+    c_j = [irng.randint(58, 94) for _ in range(3)]
+    c_sh = [irng.randint(78, 96) for _ in range(3)]
+    c_le = [round(irng.uniform(0.92, 1.54), 2) for _ in range(3)]
+    avg_j = round(sum(c_j) / 3.0, 1)
+    avg_sh = round(sum(c_sh) / 3.0, 1)
+    avg_le = round(sum(c_le) / 3.0, 2)
+
+    ts_mpa = round(it.ts_psi * 0.00689476)
+    ys_mpa = round(it.ys_psi * 0.00689476)
+
+    pdf = FPDF(unit="pt", format="letter")
+    pdf.set_auto_page_break(False)
+    pdf.add_page()
+    pdf.set_text_color(18, 24, 34)
+    pdf.set_draw_color(42, 52, 68)
+
+    # Top bilingual certificate banner
+    pdf.set_fill_color(235, 240, 248)
+    pdf.rect(34, 24, 544, 34, style="DF")
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.set_xy(38, 28)
+    pdf.cell(536, 14, _safe(hdr_title), align="C")
+    pdf.set_font("Helvetica", "", 8)
+    pdf.set_xy(38, 43)
+    pdf.cell(
+        536, 12,
+        _safe(f"PED 2014/68/EU Annex I Sec. 4.3  |  Cert #: {spec.cert_number}  |  Order #: {spec.order_number}"),
+        align="C",
+    )
+
+    # Discrete boxed metadata grid
+    y = 64
+    meta_boxes = [
+        (lbl_mfg, f"{t['manufacturer_name']} ({spec.mill_city})", 324, lbl_orig, t["country_of_origin"], 220),
+        (lbl_cust, f"{spec.customer_name}  |  PO: {spec.po_number}", 324, lbl_date, test_disp, 220),
+        (lbl_spec, t["governing_code_spec_standard"], 324, "ACCEPTANCE / CRITERI", t["acceptance_criteria"], 220),
+    ]
+    for l1, v1, w1, l2, v2, w2 in meta_boxes:
+        pdf.rect(34, y, w1, 28)
+        pdf.rect(34 + w1, y, w2, 28)
+        pdf.set_font("Helvetica", "B", 6.5)
+        pdf.set_xy(38, y + 2)
+        pdf.cell(w1 - 8, 9, _safe(l1))
+        pdf.set_xy(38 + w1, y + 2)
+        pdf.cell(w2 - 8, 9, _safe(l2))
+        pdf.set_font("Helvetica", "", 8.5)
+        pdf.set_xy(38, y + 13)
+        pdf.cell(w1 - 8, 12, _safe(v1))
+        pdf.set_xy(38 + w1, y + 13)
+        pdf.cell(w2 - 8, 12, _safe(v2))
+        y += 28
+
+    # Item / Material summary band (supports 1..4 items so every heat in tested_items is rendered)
+    y += 6
+    pdf.set_fill_color(242, 245, 250)
+    pdf.set_font("Helvetica", "B", 7.2)
+    pdf.set_xy(34, y)
+    for txt, cw in ((lbl_heat, 92), ("TYPE", 54), ("GRADE", 78), ("DESCRIPTION", 204), ("QTY", 38), ("RESULT", 78)):
+        pdf.cell(cw, 15, txt, border=1, align="C", fill=True)
+    y += 15
+    for idx_it, item in enumerate(spec.items):
+        pdf.set_xy(34, y)
+        if spec.use_highlighter and idx_it == 0:
+            draw_highlighter_swipe(pdf, 35, y + 1, 90, 14, spec.highlight_color)
+        pdf.set_font("Helvetica", "B", 8)
+        pdf.cell(92, 16, item.heat_number, border=1, align="C")
+        pdf.set_font("Helvetica", "", 8)
+        pdf.cell(54, 16, item.material_type, border=1, align="C")
+        pdf.cell(78, 16, item.material_grade, border=1, align="C")
+        pdf.cell(204, 16, _safe(f" {item.material_description}"), border=1)
+        pdf.cell(38, 16, str(item.qty), border=1, align="C")
+        pdf.cell(78, 16, item.test_results.upper(), border=1, align="C")
+        y += 16
+
+    pdf.set_xy(34, y)
+    pdf.set_font("Helvetica", "", 7.1)
+    pdf.multi_cell(544, 11, _safe(f"Heat Treatment / Trattamento Termico: {spec.heat_treatment}   |   Tests: {it.tests_performed}"), border=1)
+    y = pdf.get_y() + 8
+
+    # Discrete boxed-element Chemical Analysis with MIN / MAX / RESULT rows
+    pdf.set_font("Helvetica", "B", 8.5)
+    pdf.set_xy(34, y)
+    pdf.cell(544, 13, lbl_chem)
+    y += 14
+
+    chem_els = ["C", "Mn", "P", "S", "Si", "Cr", "Ni", "Mo", "Cu", "V"]
+    row_lbl_w = 56
+    el_w = 40
+    extra_w = 44  # CE + PREN = 88 -> 56 + 400 + 88 = 544
+    limits = spec.chem_limits or {}
+
+    pdf.set_fill_color(235, 240, 248)
+    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.set_xy(34, y)
+    pdf.cell(row_lbl_w, 16, "ELEMENT", border=1, align="C", fill=True)
+    for el in chem_els:
+        pdf.cell(el_w, 16, el, border=1, align="C", fill=True)
+    pdf.cell(extra_w, 16, "CE(IIW)", border=1, align="C", fill=True)
+    pdf.cell(extra_w, 16, "PREN", border=1, align="C", fill=True)
+    y += 16
+
+    # MIN row
+    pdf.set_xy(34, y)
+    pdf.set_font("Helvetica", "B", 7.5)
+    pdf.cell(row_lbl_w, 15, "MIN", border=1, align="C")
+    pdf.set_font("Helvetica", "", 7.5)
+    for el in chem_els:
+        lo_b = limits.get(el, (None, 0.0))[0]
+        pdf.cell(el_w, 15, f"{lo_b:.3f}" if lo_b is not None else "-", border=1, align="C")
+    pdf.cell(extra_w, 15, "-", border=1, align="C")
+    pdf.cell(extra_w, 15, "22.0" if it.chem["Cr"] > 10.0 else "-", border=1, align="C")
+    y += 15
+
+    # MAX row
+    pdf.set_xy(34, y)
+    pdf.set_font("Helvetica", "B", 7.5)
+    pdf.cell(row_lbl_w, 15, "MAX", border=1, align="C")
+    pdf.set_font("Helvetica", "", 7.5)
+    for el in chem_els:
+        hi_b = limits.get(el, (None, it.chem[el] * 1.1))[1]
+        pdf.cell(el_w, 15, f"{hi_b:.3f}", border=1, align="C")
+    pdf.cell(extra_w, 15, "0.430" if it.chem["Cr"] < 5.0 else "-", border=1, align="C")
+    pdf.cell(extra_w, 15, "-", border=1, align="C")
+    y += 15
+
+    # RESULT row (primary heat)
+    pdf.set_xy(34, y)
+    pdf.set_fill_color(248, 250, 253)
+    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.cell(row_lbl_w, 17, "RESULT", border=1, align="C", fill=True)
+    for el in chem_els:
+        pdf.cell(el_w, 17, f"{it.chem[el]:.3f}", border=1, align="C", fill=True)
+    pdf.cell(extra_w, 17, f"{it.ce_long:.3f}", border=1, align="C", fill=True)
+    pdf.cell(extra_w, 17, f"{pren:.2f}", border=1, align="C", fill=True)
+    y += 24
+
+    # Mechanical Properties boxed table
+    pdf.set_font("Helvetica", "B", 8.5)
+    pdf.set_xy(34, y)
+    pdf.cell(544, 13, lbl_mech)
+    y += 14
+    mech_cols = [
+        ("Rm / Tensile (MPa / PSI)", f"{ts_mpa} MPa ({it.ts_psi} PSI)", 132),
+        ("Rp0.2 / Yield (MPa / PSI)", f"{ys_mpa} MPa ({it.ys_psi} PSI)", 132),
+        ("A5 Elong. (%)", f"{it.el_pct:.1f}%", 74),
+        ("Z / R of A (%)", f"{it.ra_pct:.1f}%", 74),
+        ("Hardness (HBW)", f"{it.hbw} HBW", 72),
+        ("Status", it.test_results.upper(), 60),
+    ]
+    pdf.set_fill_color(235, 240, 248)
+    pdf.set_font("Helvetica", "B", 7.3)
+    pdf.set_xy(34, y)
+    for lbl, _v, cw in mech_cols:
+        pdf.cell(cw, 15, lbl, border=1, align="C", fill=True)
+    y += 15
+    pdf.set_font("Helvetica", "", 8)
+    pdf.set_xy(34, y)
+    for _lbl, val, cw in mech_cols:
+        pdf.cell(cw, 17, val, border=1, align="C")
+    y += 24
+
+    # Full Charpy V-Notch Impact Block at -46 C (Joules / Shear % / Lateral Expansion mm)
+    pdf.set_font("Helvetica", "B", 8.5)
+    pdf.set_xy(34, y)
+    pdf.cell(544, 13, lbl_charpy)
+    y += 14
+    pdf.set_fill_color(235, 240, 248)
+    pdf.set_font("Helvetica", "B", 7.5)
+    pdf.set_xy(34, y)
+    ch_cols = [
+        ("Parameter / Test Temp -46 C", 164),
+        ("Spec 1", 72),
+        ("Spec 2", 72),
+        ("Spec 3", 72),
+        ("Average", 82),
+        ("Min Req.", 82),
+    ]
+    for lbl, cw in ch_cols:
+        pdf.cell(cw, 15, lbl, border=1, align="C", fill=True)
+    y += 15
+    ch_rows = [
+        ("Absorbed Energy (Joules)", f"{c_j[0]} J", f"{c_j[1]} J", f"{c_j[2]} J", f"{avg_j:.1f} J", ">= 27 J"),
+        ("Shear Fracture (%)", f"{c_sh[0]} %", f"{c_sh[1]} %", f"{c_sh[2]} %", f"{avg_sh:.1f} %", ">= 50 %"),
+        ("Lateral Expansion (mm)", f"{c_le[0]:.2f} mm", f"{c_le[1]:.2f} mm", f"{c_le[2]:.2f} mm", f"{avg_le:.2f} mm", ">= 0.38 mm"),
+    ]
+    pdf.set_font("Helvetica", "", 8)
+    for r_lbl, v1, v2, v3, vavg, vmin in ch_rows:
+        pdf.set_xy(34, y)
+        pdf.cell(164, 15, f" {r_lbl}", border=1)
+        pdf.cell(72, 15, v1, border=1, align="C")
+        pdf.cell(72, 15, v2, border=1, align="C")
+        pdf.cell(72, 15, v3, border=1, align="C")
+        pdf.set_font("Helvetica", "B", 8)
+        pdf.cell(82, 15, vavg, border=1, align="C")
+        pdf.set_font("Helvetica", "", 8)
+        pdf.cell(82, 15, vmin, border=1, align="C")
+        y += 15
+
+    # PED 2014/68/EU + NACE MR0175 / PREN footnotes + certification & disclaimers
+    y += 12
+    pdf.rect(34, y, 544, 118)
+    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.set_xy(40, y + 5)
+    pdf.cell(532, 11, "COMPLIANCE FOOTNOTES / NOTE DI CONFORMITA (PED 2014/68/EU & NACE MR0175)")
+    pdf.set_font("Helvetica", "", 7.6)
+    pdf.set_xy(40, y + 18)
+    pdf.multi_cell(
+        532, 11,
+        _safe(
+            f"- PED 2014/68/EU: Material manufactured under certified QA system per Directive 2014/68/EU Annex I Sec. 4.3.\n"
+            f"- NACE MR0175 / ISO 15156: Hardness <= 22 HRC (237 HBW) verified; PREN = %Cr + 3.3*%Mo + 16*%N = {pren:.2f} (N={n_val:.4f}%).\n"
+            f"- Certification: {t['certification_information']}.\n"
+            f"- Country of Origin / Melted & Manufactured: {t['country_of_origin']}.\n"
+            f"- Disclaimer: {t['disclaimers']}"
+        ),
+    )
+
+    # Bottom inspector & digital stamp box
+    y = 708
+    pdf.line(34, y, 310, y)
+    pdf.line(350, y, 578, y)
+    pdf.set_font("Helvetica", "B", 8.5)
+    pdf.set_xy(34, y + 6)
+    pdf.cell(276, 13, _safe(f"{lbl_insp}: {t['inspector_name']}"))
+    pdf.set_xy(350, y + 6)
+    pdf.cell(228, 13, _safe(f"EN 10204 3.1  |  Date: {test_disp}"), align="R")
+
+    pdf.output(str(out_pdf))
+
+
 RENDERERS = {
     "boxed_grid_cmtr": _render_boxed_grid_cmtr,
     "two_col_vertical": _render_two_col_vertical,
     "compact_forged": _render_compact_forged,
     "monospace_cmtr": _render_monospace_cmtr,
+    "en10204_intl": _render_en10204_intl,
 }
 
 
@@ -801,6 +1098,11 @@ def generate_mtr_document(
     template: str | None = None,
     num_items: int | None = None,
     save_png: bool = True,
+    bilevel_fax: bool = False,
+    camera_photo: bool = False,
+    qc_annotations: bool = False,
+    multi_gen_copy: bool = False,
+    misoriented_scan: str | None = None,
 ) -> dict[str, Any]:
     lvl = parse_level(level)
     level_name = LEVEL_NAMES[lvl]
@@ -814,8 +1116,19 @@ def generate_mtr_document(
 
     final_pdf = out_root / f"{safe_seed}_L{lvl}_{level_name}.pdf"
     png_dir = out_root / "png" if save_png else None
-    deg = degrade_pdf(clean_pdf, final_pdf, seed=seed, level=lvl, png_dir=png_dir)
-    if lvl > 0 and clean_pdf.exists():
+    deg = degrade_pdf(
+        clean_pdf,
+        final_pdf,
+        seed=seed,
+        level=lvl,
+        png_dir=png_dir,
+        bilevel_fax=bilevel_fax,
+        camera_photo=camera_photo,
+        qc_annotations=qc_annotations,
+        multi_gen_copy=multi_gen_copy,
+        misoriented_scan=misoriented_scan,
+    )
+    if (lvl > 0 or deg.applied_artifacts) and clean_pdf.exists():
         clean_pdf.unlink()
 
     truth_path = out_root / f"{safe_seed}_L{lvl}_{level_name}.truth.json"
@@ -846,6 +1159,7 @@ def main() -> None:
     p.add_argument("--template", default=None, choices=TEMPLATES)
     p.add_argument("--num-items", type=int, default=None, help="Override tested_items row count (1..4)")
     p.add_argument("--no-png", action="store_true")
+    add_empirical_degrade_cli_args(p)
     args = p.parse_args()
     meta = generate_mtr_document(
         args.seed,
@@ -854,6 +1168,11 @@ def main() -> None:
         template=args.template,
         num_items=args.num_items,
         save_png=not args.no_png,
+        bilevel_fax=args.bilevel_fax,
+        camera_photo=args.camera_photo,
+        qc_annotations=args.qc_annotations,
+        multi_gen_copy=args.multi_gen_copy,
+        misoriented_scan=args.misoriented_scan,
     )
     print(json.dumps({"pdf": meta["pdf_path"], "truth": meta["truth_path"], "template": meta["template"]}))
 

@@ -14,6 +14,7 @@ from generators.degrade import (
     degrade_pdf,
     main as degrade_main,
     parse_level,
+    parse_misoriented_scan,
     transform_point,
 )
 
@@ -362,6 +363,171 @@ class DegradePipelineTests(unittest.TestCase):
                 Path(api_res.pages[0].png_path).read_bytes(),
             )
             self._assert_fiducials_accurate(api_res.pages[0], markers)
+
+    def test_empirical_bilevel_fax(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "fax.pdf"
+            _make_marker_pdf(src, markers)
+
+            res_a = degrade_pdf(src, root / "fax_a.pdf", seed="emp-fax-01", level=0, png_dir=root / "pa", bilevel_fax=True)
+            res_b = degrade_pdf(src, root / "fax_b.pdf", seed="emp-fax-01", level=0, png_dir=root / "pb", bilevel_fax=True)
+
+            meta = res_a.pages[0]
+            self.assertEqual(res_a.applied_artifacts, ["bilevel_fax"])
+            self.assertEqual(meta.applied_artifacts, ["bilevel_fax"])
+            self.assertIsNotNone(meta.jpeg_quality)
+            self.assertTrue(62 <= meta.jpeg_quality <= 76)
+            self.assertEqual(Path(meta.png_path).read_bytes(), Path(res_b.pages[0].png_path).read_bytes())
+
+            # Bimodal near-0 / near-255 pixel distribution (with minor JPEG ringing)
+            gray = np.asarray(Image.open(meta.png_path).convert("L"), dtype=np.float32)
+            extreme_frac = float(((gray < 40.0) | (gray > 215.0)).mean())
+            self.assertGreater(extreme_frac, 0.92)
+            self._assert_fiducials_accurate(meta, markers)
+
+    def test_empirical_camera_photo(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "cam.pdf"
+            _make_marker_pdf(src, markers)
+
+            res_a = degrade_pdf(src, root / "cam_a.pdf", seed="emp-cam-01", level=0, png_dir=root / "pa", camera_photo=True)
+            res_b = degrade_pdf(src, root / "cam_b.pdf", seed="emp-cam-01", level=0, png_dir=root / "pb", camera_photo=True)
+
+            meta = res_a.pages[0]
+            self.assertEqual(res_a.applied_artifacts, ["camera_photo"])
+            self.assertEqual(meta.applied_artifacts, ["camera_photo"])
+            self.assertEqual(Path(meta.png_path).read_bytes(), Path(res_b.pages[0].png_path).read_bytes())
+
+            arr = np.asarray(Image.open(meta.png_path), dtype=np.float32)
+            h, w = arr.shape[:2]
+            # Outer corners show the darker desk/workbench margin while center stays bright paper
+            corner_mean = float(arr[:20, :20].mean())
+            center_mean = float(arr[h // 2 - 40 : h // 2 + 40, w // 2 - 40 : w // 2 + 40].mean())
+            self.assertLess(corner_mean, 150.0)
+            self.assertGreater(center_mean, corner_mean + 60.0)
+
+    def test_empirical_qc_annotations(self):
+        markers = [(200.0, 300.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "qc.pdf"
+            _make_marker_pdf(src, markers)
+
+            clean = degrade_pdf(src, root / "clean.pdf", seed="emp-qc-01", level=0, png_dir=root / "pc")
+            res_a = degrade_pdf(src, root / "qc_a.pdf", seed="emp-qc-01", level=0, png_dir=root / "pa", qc_annotations=True)
+            res_b = degrade_pdf(src, root / "qc_b.pdf", seed="emp-qc-01", level=0, png_dir=root / "pb", qc_annotations=True)
+
+            self.assertEqual(res_a.applied_artifacts, ["qc_annotations"])
+            self.assertEqual(Path(res_a.pages[0].png_path).read_bytes(), Path(res_b.pages[0].png_path).read_bytes())
+
+            clean_arr = np.asarray(Image.open(clean.pages[0].png_path), dtype=np.float32)
+            qc_arr = np.asarray(Image.open(res_a.pages[0].png_path), dtype=np.float32)
+            diff = np.abs(qc_arr - clean_arr).max(axis=2)
+            # Annotations add noticeable colored/inked strokes over the page
+            self.assertGreater(int((diff > 30.0).sum()), 2500)
+            # Colored ink (blue/red ballpoint, highlighter, or stamp) introduces chroma spread
+            chroma = np.abs(qc_arr[:, :, 0] - qc_arr[:, :, 2])
+            self.assertGreater(int((chroma > 40.0).sum()), 1000)
+
+    def test_empirical_multi_gen_copy(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "copy.pdf"
+            _make_marker_pdf(src, markers)
+
+            res_a = degrade_pdf(src, root / "mg_a.pdf", seed="emp-mg-01", level=0, png_dir=root / "pa", multi_gen_copy=True)
+            res_b = degrade_pdf(src, root / "mg_b.pdf", seed="emp-mg-01", level=0, png_dir=root / "pb", multi_gen_copy=True)
+
+            meta = res_a.pages[0]
+            self.assertEqual(res_a.applied_artifacts, ["multi_gen_copy"])
+            self.assertEqual(Path(meta.png_path).read_bytes(), Path(res_b.pages[0].png_path).read_bytes())
+            gray = np.asarray(Image.open(meta.png_path).convert("L"), dtype=np.float32)
+            # Lifted blacks & compressed contrast span around 110..145
+            p1, p99 = float(np.percentile(gray, 0.5)), float(np.percentile(gray, 99.5))
+            self.assertGreater(p1, 50.0)
+            self.assertLess(p99 - p1, 175.0)
+            self._assert_fiducials_accurate(meta, markers, max_err_px=3.5)
+
+    def test_empirical_misoriented_scan_modes_and_validation(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        with self.assertRaises(ValueError):
+            parse_misoriented_scan("upside_down")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "mis.pdf"
+            _make_marker_pdf(src, markers)
+            base = degrade_pdf(src, root / "base.pdf", seed="emp-mis-01", level=0, png_dir=root / "pbase")
+            bw = base.pages[0].output_width_px
+            bh = base.pages[0].output_height_px
+
+            for mode in ("rot90", "rot270", "half_ledger"):
+                out_a = root / f"{mode}_a.pdf"
+                out_b = root / f"{mode}_b.pdf"
+                res_a = degrade_pdf(src, out_a, seed="emp-mis-01", level=0, png_dir=root / f"pa_{mode}", misoriented_scan=mode)
+                res_b = degrade_pdf(src, out_b, seed="emp-mis-01", level=0, png_dir=root / f"pb_{mode}", misoriented_scan=mode)
+
+                meta = res_a.pages[0]
+                self.assertEqual(res_a.misoriented_scan, mode)
+                self.assertEqual(meta.misoriented_scan, mode)
+                self.assertEqual(res_a.applied_artifacts, [f"misoriented_scan:{mode}"])
+                self.assertEqual(Path(meta.png_path).read_bytes(), Path(res_b.pages[0].png_path).read_bytes())
+
+                doc = fitz.open(str(out_a))
+                try:
+                    rect = doc[0].rect
+                    self.assertGreater(rect.width, rect.height)
+                finally:
+                    doc.close()
+
+                if mode in ("rot90", "rot270"):
+                    self.assertEqual(meta.output_width_px, bh)
+                    self.assertEqual(meta.output_height_px, bw)
+                    self.assertEqual(meta.rotation_deg, -90.0 if mode == "rot90" else 90.0)
+                else:
+                    # half_ledger: 17x11 landscape bed with portrait doc on left & blank white right half
+                    self.assertGreater(meta.output_width_px, meta.output_height_px)
+                    self.assertAlmostEqual(meta.output_width_px / meta.output_height_px, 17.0 / 11.0, delta=0.05)
+                    gray = np.asarray(Image.open(meta.png_path).convert("L"), dtype=np.float32)
+                    right_half = gray[:, int(meta.output_width_px * 0.56) :]
+                    self.assertGreater(float(right_half.mean()), 240.0)
+
+                self._assert_fiducials_accurate(meta, markers)
+
+    def test_empirical_flags_combined_via_cli(self):
+        markers = [(200.0, 300.0), (410.0, 510.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "emp_cli.pdf"
+            _make_marker_pdf(src, markers)
+
+            out_pdf = root / "emp_out.pdf"
+            meta_json = root / "emp_meta.json"
+            degrade_main([
+                str(src),
+                str(out_pdf),
+                "--seed", "emp-cli-01",
+                "--level", "1",
+                "--png-dir", str(root / "png"),
+                "--meta-out", str(meta_json),
+                "--bilevel-fax",
+                "--camera-photo",
+                "--qc-annotations",
+                "--multi-gen-copy",
+                "--misoriented-scan", "rot270",
+            ])
+            meta_doc = json.loads(meta_json.read_text(encoding="utf-8"))
+            self.assertEqual(
+                meta_doc["applied_artifacts"],
+                ["bilevel_fax", "camera_photo", "qc_annotations", "multi_gen_copy", "misoriented_scan:rot270"],
+            )
+            self.assertEqual(meta_doc["misoriented_scan"], "rot270")
+            self.assertTrue(Path(meta_doc["pages"][0]["png_path"]).is_file())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,34 @@
+{
+  "schema_id": "weldpoint.hardness_ferrite.v1",
+  "track": "ht-ft-extract",
+  "title": "Hardness Testing (HT / Brinell) & Ferrite Number (FT) Report",
+  "fields": {
+    "report_number": "string - Unique identifier or number of the HT or FT report",
+    "report_date": "string - Date the test was performed in YYYY-MM-DD format",
+    "test_type": "string - Type of metallurgical test performed (Brinell Hardness (HT) or Ferrite Test (FT))",
+    "client_name": "string - Name of the client or company requesting the test",
+    "project_name": "string - Name or title of the project",
+    "location": "string - Physical site or shop location",
+    "inspector_name": "string - Full name of the technician or inspector performing the test",
+    "inspector_certification_number": "string - Technician certification or qualification number",
+    "instrument_model_serial": "string - Hardness tester or Feritscope make, model, and serial number",
+    "calibration_cert_number": "string - Calibration certificate number for the test instrument or reference bar",
+    "test_procedure_standard": "string - Governing procedure and standard (e.g., ASTM A833 / AWS A4.2)",
+    "acceptance_criteria": "string - Maximum allowable BHN or acceptable Ferrite Number / % range",
+    "measurements": [
+      {
+        "item_number": "string - Sequential item or line index",
+        "drawing_number": "string - Isometric or fabrication drawing number",
+        "weld_id": "string - Unique weld identifier",
+        "reading_summary": "string - Formatted measurement reading (HAZ/Weld/HAZ BHN or FN/%)",
+        "haz_1_bhn": "integer or null - First heat-affected zone Brinell hardness reading (null for FT)",
+        "weld_bhn": "integer or null - Weld metal Brinell hardness reading (null for FT)",
+        "haz_2_bhn": "integer or null - Second heat-affected zone Brinell hardness reading (null for FT)",
+        "ferrite_value": "number or null - Measured ferrite reading (null for HT)",
+        "ferrite_unit": "string or null - Unit of ferrite measurement ('FN' or '%', null for HT)",
+        "pass_fail": "string - Pass or Fail"
+      }
+    ],
+    "conclusion": "string - Overall report conclusion (Accept or Reject - Out of Specification)"
+  }
+}

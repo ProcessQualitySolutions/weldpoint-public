@@ -1,0 +1,43 @@
+{
+  "schema_id": "weldpoint.pmi.v1",
+  "track": "pmi-extract",
+  "title": "Positive Material Identification (PMI / XRF) Report",
+  "fields": {
+    "report_number": "string - Unique identifier or number of the PMI report",
+    "report_date": "string - Date the PMI examination was performed in YYYY-MM-DD format",
+    "client_name": "string - Name of the client or facility requesting the PMI inspection",
+    "project_name": "string - Name or title of the project or turnaround",
+    "location": "string - Physical location or plant site",
+    "inspector_name": "string - Full name of the PMI technician or inspector",
+    "inspector_certification_number": "string - Technician qualification or certification number",
+    "analyzer_model_serial": "string - Handheld XRF analyzer make, model, and serial number",
+    "calibration_check_alloy": "string - Reference verification coupon alloy grade and check status",
+    "test_procedure_standard": "string - PMI procedure and standard reference (e.g., API RP 578)",
+    "acceptance_criteria": "string - Alloy chemistry verification criteria",
+    "specified_alloy_grade": "string - Primary required alloy grade for the line or lot",
+    "readings": [
+      {
+        "pmi_id": "string - Sequential PMI reading identifier (e.g., PMI-001)",
+        "component_or_weld_id": "string - Line, component, heat, or weld identifier tested",
+        "specified_grade": "string - Required alloy specification grade",
+        "identified_grade": "string - Alloy grade identified by the XRF analyzer",
+        "predominant_balance": "string - Predominant balance element (e.g., Fe Bal or Ni Bal)",
+        "chemistry_wt_pct": {
+          "Cr": "number or null - Chromium weight percent (null if N/A)",
+          "Mo": "number or null - Molybdenum weight percent (null if N/A)",
+          "Ni": "number or null - Nickel weight percent (null if N/A)",
+          "Mn": "number or null - Manganese weight percent (null if N/A)",
+          "Fe": "number or null - Iron weight percent (null if N/A)",
+          "Cu": "number or null - Copper weight percent (null if N/A)",
+          "Nb": "number or null - Niobium weight percent (null if N/A)",
+          "Ti": "number or null - Titanium weight percent (null if N/A)",
+          "V": "number or null - Vanadium weight percent (null if N/A)",
+          "W": "number or null - Tungsten weight percent (null if N/A)",
+          "Co": "number or null - Cobalt weight percent (null if N/A)"
+        },
+        "pass_fail": "string - Pass or Fail"
+      }
+    ],
+    "conclusion": "string - Overall PMI report conclusion (Accept or Reject - Non-Conforming Alloy)"
+  }
+}

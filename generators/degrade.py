@@ -31,7 +31,7 @@ from typing import Iterable, Sequence
 
 import fitz  # PyMuPDF
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 LEVEL_ALIASES = {
     "0": 0,
@@ -50,6 +50,21 @@ LEVEL_NAMES = {
     2: "scan-light",
     3: "scan-bad",
 }
+
+MISORIENTED_SCAN_MODES = ("rot90", "rot270", "half_ledger")
+
+
+def parse_misoriented_scan(mode: str | None) -> str | None:
+    if mode is None:
+        return None
+    key = str(mode).strip().lower()
+    if not key or key == "none":
+        return None
+    if key in MISORIENTED_SCAN_MODES:
+        return key
+    raise ValueError(
+        f"Unsupported misoriented_scan mode {mode!r}; expected None or one of {MISORIENTED_SCAN_MODES}"
+    )
 
 
 def parse_level(level: int | str) -> int:
@@ -79,6 +94,11 @@ class ArtifactFlags:
     decrease_contrast: bool = False
     add_noise: bool = False
     add_jpeg_artifacts: bool = False
+    bilevel_fax: bool = False
+    camera_photo: bool = False
+    qc_annotations: bool = False
+    multi_gen_copy: bool = False
+    misoriented_scan: str | None = None
 
     def any_enabled(self) -> bool:
         return (
@@ -86,6 +106,11 @@ class ArtifactFlags:
             or self.decrease_contrast
             or self.add_noise
             or self.add_jpeg_artifacts
+            or self.bilevel_fax
+            or self.camera_photo
+            or self.qc_annotations
+            or self.multi_gen_copy
+            or (self.misoriented_scan is not None)
         )
 
     def active_names(self) -> list[str]:
@@ -98,6 +123,16 @@ class ArtifactFlags:
             names.append("add_noise")
         if self.add_jpeg_artifacts:
             names.append("add_jpeg_artifacts")
+        if self.bilevel_fax:
+            names.append("bilevel_fax")
+        if self.camera_photo:
+            names.append("camera_photo")
+        if self.qc_annotations:
+            names.append("qc_annotations")
+        if self.multi_gen_copy:
+            names.append("multi_gen_copy")
+        if self.misoriented_scan is not None:
+            names.append(f"misoriented_scan:{self.misoriented_scan}")
         return names
 
 
@@ -154,6 +189,7 @@ class PageDegradeMeta:
     raster_px_to_out_px: list[list[float]]
     png_path: str | None = None
     applied_artifacts: list[str] = field(default_factory=list)
+    misoriented_scan: str | None = None
 
 
 @dataclass
@@ -165,6 +201,7 @@ class DegradeResult:
     output_pdf: str
     pages: list[PageDegradeMeta]
     applied_artifacts: list[str] = field(default_factory=list)
+    misoriented_scan: str | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -174,6 +211,7 @@ class DegradeResult:
             "input_pdf": self.input_pdf,
             "output_pdf": self.output_pdf,
             "applied_artifacts": list(self.applied_artifacts),
+            "misoriented_scan": self.misoriented_scan,
             "pages": [asdict(p) for p in self.pages],
         }
 
@@ -428,6 +466,436 @@ def _apply_jpeg_artifacts(img: Image.Image, rng: np.random.Generator) -> tuple[I
     return compressed, quality
 
 
+def _otsu_threshold(gray: np.ndarray) -> float:
+    """Compute classic Otsu global binarization threshold for a 0..255 grayscale array."""
+    hist, _ = np.histogram(np.clip(gray, 0, 255).astype(np.uint8), bins=256, range=(0, 256))
+    total = float(hist.sum())
+    if total <= 0.0:
+        return 175.0
+    bins = np.arange(256, dtype=np.float64)
+    prob = hist.astype(np.float64) / total
+    w0 = np.cumsum(prob)
+    w1 = 1.0 - w0
+    mu = np.cumsum(prob * bins)
+    mu_t = mu[-1]
+    denom = w0 * w1
+    valid = denom > 1e-12
+    var_between = np.zeros(256, dtype=np.float64)
+    var_between[valid] = ((mu_t * w0[valid] - mu[valid]) ** 2) / denom[valid]
+    return float(np.argmax(var_between))
+
+
+def _apply_bilevel_fax(img: Image.Image, rng: np.random.Generator) -> tuple[Image.Image, int]:
+    """1-bit bi-level copier/fax binarization -> RGB -> medium-quality JPEG (Q=62-76)."""
+    blurred = img.filter(ImageFilter.GaussianBlur(radius=float(rng.uniform(0.35, 0.68))))
+    gray_img = blurred.convert("L")
+    gray = np.asarray(gray_img, dtype=np.float32)
+
+    otsu = float(np.clip(_otsu_threshold(gray), 145.0, 212.0))
+    local_mean = np.asarray(gray_img.filter(ImageFilter.BoxBlur(radius=14)), dtype=np.float32)
+    jitter = float(rng.uniform(-6.0, 6.0))
+    thresh = 0.78 * (otsu + jitter) + 0.22 * np.clip(local_mean - 14.0, 115.0, 225.0)
+    bw = np.where(gray < thresh, 0, 255).astype(np.uint8)
+
+    # Subtle 1-bit fax/copier speckle (dark toner dots + tiny white dropouts)
+    h, w = bw.shape
+    dark_speckles = int(max(60, (w * h) * float(rng.uniform(0.00018, 0.00045))))
+    ys = rng.integers(0, h, size=dark_speckles)
+    xs = rng.integers(0, w, size=dark_speckles)
+    bw[ys, xs] = 0
+
+    ink_ys, ink_xs = np.where(bw == 0)
+    if len(ink_xs) > 20:
+        n_drop = max(1, int(len(ink_xs) * float(rng.uniform(0.0006, 0.0018))))
+        drop_idx = rng.integers(0, len(ink_xs), size=n_drop)
+        bw[ink_ys[drop_idx], ink_xs[drop_idx]] = 255
+
+    rgb = Image.fromarray(bw, mode="L").convert("RGB")
+    quality = int(rng.integers(62, 77))
+    buf = io.BytesIO()
+    rgb.save(buf, format="JPEG", quality=quality, subsampling=1)
+    buf.seek(0)
+    compressed = Image.open(buf).convert("RGB")
+    return compressed, quality
+
+
+def _solve_perspective_coeffs(
+    dst_pts: Sequence[tuple[float, float]],
+    src_pts: Sequence[tuple[float, float]],
+) -> tuple[float, ...]:
+    """Solve 8-coefficient PIL PERSPECTIVE transform mapping output (dst) -> input (src)."""
+    matrix = []
+    rhs = []
+    for (x, y), (u, v) in zip(dst_pts, src_pts):
+        matrix.append([x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y])
+        rhs.append(u)
+        matrix.append([0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y])
+        rhs.append(v)
+    coeffs = np.linalg.solve(np.asarray(matrix, dtype=np.float64), np.asarray(rhs, dtype=np.float64))
+    return tuple(float(c) for c in coeffs)
+
+
+def _fit_affine_2x3(
+    src_pts: Sequence[tuple[float, float]],
+    dst_pts: Sequence[tuple[float, float]],
+) -> np.ndarray:
+    """Compute least-squares 3x3 homogeneous affine approximation mapping src -> dst."""
+    a_mat = np.array([[x, y, 1.0] for x, y in src_pts], dtype=np.float64)
+    bx = np.array([u for u, _v in dst_pts], dtype=np.float64)
+    by = np.array([v for _u, v in dst_pts], dtype=np.float64)
+    px, *_ = np.linalg.lstsq(a_mat, bx, rcond=None)
+    py, *_ = np.linalg.lstsq(a_mat, by, rcond=None)
+    return np.array(
+        [
+            [float(px[0]), float(px[1]), float(px[2])],
+            [float(py[0]), float(py[1]), float(py[2])],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=np.float64,
+    )
+
+
+def _apply_camera_photo(img: Image.Image, rng: np.random.Generator) -> tuple[Image.Image, np.ndarray]:
+    """Simulate a phone-on-desk perspective photo with desk margin, curl shading, and optional smudge."""
+    w, h = img.size
+    pad_x = w * float(rng.uniform(0.032, 0.060))
+    pad_y = h * float(rng.uniform(0.030, 0.056))
+    top_inset = w * float(rng.uniform(0.016, 0.042))
+    bot_inset = w * float(rng.uniform(-0.008, 0.014))
+    skew_x = w * float(rng.uniform(-0.018, 0.018))
+    skew_y = h * float(rng.uniform(-0.014, 0.014))
+
+    src_pts = [(0.0, 0.0), (float(w), 0.0), (float(w), float(h)), (0.0, float(h))]
+    dst_pts = [
+        (pad_x + top_inset + max(0.0, skew_x), pad_y + max(0.0, skew_y)),
+        (w - pad_x - top_inset + min(0.0, skew_x), pad_y + max(0.0, -skew_y)),
+        (w - pad_x - max(0.0, bot_inset), h - pad_y - max(0.0, skew_y)),
+        (pad_x + max(0.0, bot_inset), h - pad_y - max(0.0, -skew_y)),
+    ]
+    coeffs = _solve_perspective_coeffs(dst_pts, src_pts)
+    approx_fwd = _fit_affine_2x3(src_pts, dst_pts)
+
+    # Darker workbench / desk surface with subtle directional grain
+    base_tone = np.array(
+        [
+            float(rng.uniform(76.0, 118.0)),
+            float(rng.uniform(68.0, 108.0)),
+            float(rng.uniform(58.0, 96.0)),
+        ],
+        dtype=np.float32,
+    )
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    xn = xx / max(1.0, float(w - 1)) - 0.5
+    yn = yy / max(1.0, float(h - 1)) - 0.5
+    desk = np.broadcast_to(base_tone[None, None, :], (h, w, 3)).copy()
+    wood_wave = np.sin(yn * float(rng.uniform(22.0, 42.0)) + xn * 3.0) * float(rng.uniform(3.5, 7.5))
+    desk += wood_wave[:, :, None]
+    desk += rng.normal(0.0, 3.2, size=(h, w, 3)).astype(np.float32)
+    desk = np.clip(desk, 20, 180)
+
+    # Warp document and alpha mask via PERSPECTIVE
+    warped_doc = img.transform((w, h), Image.Transform.PERSPECTIVE, coeffs, resample=Image.Resampling.BICUBIC)
+    mask_src = Image.new("L", (w, h), 255)
+    warped_mask = mask_src.transform((w, h), Image.Transform.PERSPECTIVE, coeffs, resample=Image.Resampling.BILINEAR)
+
+    # Soft drop shadow behind page onto desk
+    sh_dx = int(rng.integers(5, 11))
+    sh_dy = int(rng.integers(6, 12))
+    shadow_mask = Image.new("L", (w, h), 0)
+    shadow_mask.paste(warped_mask, (sh_dx, sh_dy))
+    shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(radius=6.0))
+    sh_alpha = (np.asarray(shadow_mask, dtype=np.float32) / 255.0) * 0.42
+    desk = desk * (1.0 - sh_alpha[:, :, None])
+
+    doc_arr = np.asarray(warped_doc, dtype=np.float32)
+    # Gentle paper-curl shading gradient + warm overhead camera lighting
+    curl_phase = float(rng.uniform(0.0, math.pi))
+    curl = float(rng.uniform(8.0, 17.0)) * np.cos(xn * math.pi * 1.6 + curl_phase)
+    lamp_gx = float(rng.uniform(-16.0, 16.0))
+    lamp_gy = float(rng.uniform(-18.0, 14.0))
+    vignette = -float(rng.uniform(8.0, 18.0)) * (xn * xn + yn * yn)
+    shading = (curl + lamp_gx * xn + lamp_gy * yn + vignette)[:, :, None]
+    warmth = np.array([1.0, rng.uniform(0.985, 1.0), rng.uniform(0.955, 0.99)], dtype=np.float32)
+    doc_arr = np.clip(doc_arr * warmth + shading, 0, 255)
+
+    # Optional soft smudge (light thumb/lens haze that keeps text readable)
+    if rng.random() < 0.65:
+        sx_c = float(rng.uniform(0.22, 0.78) * w)
+        sy_c = float(rng.uniform(0.22, 0.78) * h)
+        rx = max(14.0, float(rng.uniform(0.032, 0.062) * w))
+        ry = max(12.0, float(rng.uniform(0.022, 0.048) * h))
+        dist2 = ((xx - sx_c) / rx) ** 2 + ((yy - sy_c) / ry) ** 2
+        smudge_w = np.exp(-1.8 * dist2) * float(rng.uniform(0.10, 0.20))
+        soft_blur = np.asarray(
+            Image.fromarray(doc_arr.astype(np.uint8), mode="RGB").filter(ImageFilter.GaussianBlur(radius=3.5)),
+            dtype=np.float32,
+        )
+        smudge_tint = np.array([196.0, 192.0, 184.0], dtype=np.float32)
+        blended_smudge = 0.75 * soft_blur + 0.25 * smudge_tint[None, None, :]
+        doc_arr = doc_arr * (1.0 - smudge_w[:, :, None]) + blended_smudge * smudge_w[:, :, None]
+
+    # Composite paper onto desk
+    alpha = (np.asarray(warped_mask, dtype=np.float32) / 255.0)[:, :, None]
+    comp = doc_arr * alpha + desk * (1.0 - alpha)
+    comp += rng.normal(0.0, 2.2, size=comp.shape).astype(np.float32)
+    out = Image.fromarray(np.clip(comp, 0, 255).astype(np.uint8), mode="RGB")
+    return out, approx_fwd
+
+
+def _load_stamp_font(size: int) -> ImageFont.ImageFont:
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def _apply_qc_annotations(img: Image.Image, rng: np.random.Generator) -> Image.Image:
+    """Overlay realistic QC field markups: ballpoint circles, cursive signature, highlighter, rotated stamp."""
+    w, h = img.size
+    arr = np.asarray(img, dtype=np.float32)
+
+    # 1. Optional fluorescent yellow or pink translucent highlighter swipe (multiply blend preserves ink!)
+    if rng.random() < 0.80:
+        hl_color = (
+            np.array([255.0, 248.0, 72.0], dtype=np.float32)
+            if rng.random() < 0.65
+            else np.array([255.0, 138.0, 196.0], dtype=np.float32)
+        )
+        n_swipes = int(rng.integers(1, 3))
+        for _ in range(n_swipes):
+            x0 = int(rng.uniform(0.10, 0.50) * w)
+            sw = int(rng.uniform(0.22, 0.40) * w)
+            y0 = int(rng.uniform(0.18, 0.66) * h)
+            sh = max(12, int(rng.uniform(0.015, 0.026) * h))
+            x1 = min(w, x0 + sw)
+            y1 = min(h, y0 + sh)
+            alpha = float(rng.uniform(0.55, 0.72))
+            roi = arr[y0:y1, x0:x1]
+            arr[y0:y1, x0:x1] = roi * ((1.0 - alpha) + alpha * (hl_color / 255.0))
+
+    base = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB").convert("RGBA")
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    pen_w = max(2, int(round(min(w, h) * 0.0022)))
+
+    # 2. 1-2 hand-drawn blue/red ballpoint ellipses/circles
+    n_circles = int(rng.integers(1, 3))
+    for _ in range(n_circles):
+        ink = (18, 52, 172, 224) if rng.random() < 0.55 else (190, 26, 36, 224)
+        cx = float(rng.uniform(0.20, 0.78) * w)
+        cy = float(rng.uniform(0.18, 0.70) * h)
+        rx = float(rng.uniform(0.048, 0.115) * w)
+        ry = float(rng.uniform(0.016, 0.036) * h)
+        p1 = float(rng.uniform(0.0, 2.0 * math.pi))
+        p2 = float(rng.uniform(0.0, 2.0 * math.pi))
+        a1 = float(rng.uniform(0.04, 0.10))
+        a2 = float(rng.uniform(0.02, 0.06))
+        tilt = float(rng.uniform(-0.18, 0.18))
+        ct, st = math.cos(tilt), math.sin(tilt)
+        pts = []
+        n_steps = 72
+        theta_end = float(rng.uniform(2.05, 2.24) * math.pi)
+        for k in range(n_steps + 1):
+            th = (k / n_steps) * theta_end
+            wob = 1.0 + a1 * math.sin(2.0 * th + p1) + a2 * math.cos(3.0 * th + p2)
+            lx = rx * wob * math.cos(th)
+            ly = ry * wob * math.sin(th)
+            px = cx + lx * ct - ly * st
+            py = cy + lx * st + ly * ct
+            pts.append((px, py))
+        draw.line(pts, fill=ink, width=pen_w, joint="curve")
+
+    # 3. Sweeping blue/black cursive-style signature stroke crossing table rules
+    sig_ink = (16, 46, 158, 232) if rng.random() < 0.70 else (24, 28, 36, 228)
+    sx0 = float(rng.uniform(0.32, 0.58) * w)
+    sy0 = float(rng.uniform(0.62, 0.84) * h)
+    sig_w = float(rng.uniform(0.18, 0.30) * w)
+    sig_h = float(rng.uniform(0.022, 0.042) * h)
+    n_loops = int(rng.integers(5, 9))
+    sig_pts = []
+    # Initial tall capital loop + undulating cursive middle + sweeping underline tail
+    for k in range(140):
+        u = k / 139.0
+        if u < 0.18:
+            t = u / 0.18
+            px = sx0 + sig_w * (0.10 * t - 0.04 * math.sin(t * math.pi * 2.0))
+            py = sy0 - sig_h * 1.15 * math.sin(t * math.pi) + sig_h * 0.25 * t
+        elif u < 0.80:
+            t = (u - 0.18) / 0.62
+            px = sx0 + sig_w * (0.10 + 0.72 * t + 0.015 * math.sin(t * n_loops * 2.0 * math.pi))
+            env = 0.65 + 0.35 * math.sin(t * 3.1 * math.pi)
+            py = sy0 + sig_h * 0.45 * env * math.sin(t * n_loops * 2.0 * math.pi) - sig_h * 0.12 * t
+        else:
+            t = (u - 0.80) / 0.20
+            px = sx0 + sig_w * (0.82 + 0.22 * t)
+            py = sy0 + sig_h * (0.12 - 0.28 * math.sin(t * math.pi * 0.7))
+        sig_pts.append((px, py))
+    draw.line(sig_pts, fill=sig_ink, width=max(2, pen_w), joint="curve")
+
+    # 4. Optional vertical 90-degree-rotated left-margin distributor traceability stamp
+    if rng.random() < 0.80:
+        st_w = max(240, int(round(h * 0.24)))
+        st_h = max(46, int(round(w * 0.042)))
+        stamp = Image.new("RGBA", (st_w, st_h), (0, 0, 0, 0))
+        sdraw = ImageDraw.Draw(stamp)
+        st_rgb = (28, 56, 146) if rng.random() < 0.55 else (168, 34, 42)
+        st_col = (*st_rgb, 192)
+        sdraw.rectangle([2, 2, st_w - 3, st_h - 3], outline=st_col, width=2)
+        sdraw.rectangle([5, 5, st_w - 6, st_h - 6], outline=(*st_rgb, 130), width=1)
+        lot_id = f"TR-{int(rng.integers(10000, 99999))}"
+        f_sz = max(10, int(st_h * 0.28))
+        font = _load_stamp_font(f_sz)
+        sdraw.text((10, max(5, int(st_h * 0.14))), "QA TRACEABILITY VERIFIED", fill=st_col, font=font)
+        sdraw.text((10, max(16, int(st_h * 0.52))), f"DIST LOT {lot_id}  |  DOC CTRL", fill=st_col, font=font)
+
+        # Slightly distressed rubber-stamp ink texture
+        st_arr = np.asarray(stamp, dtype=np.float32)
+        ink_mod = rng.uniform(0.68, 1.0, size=(st_h, st_w)).astype(np.float32)
+        st_arr[:, :, 3] = st_arr[:, :, 3] * ink_mod
+        stamp_rot = Image.fromarray(np.clip(st_arr, 0, 255).astype(np.uint8), mode="RGBA").rotate(
+            90, expand=True
+        )
+        px_st = max(4, int(w * float(rng.uniform(0.008, 0.022))))
+        py_st = int(h * float(rng.uniform(0.24, max(0.26, 0.85 - stamp_rot.height / max(1.0, float(h))))))
+        overlay.alpha_composite(stamp_rot, dest=(px_st, py_st))
+
+    out = Image.alpha_composite(base, overlay).convert("RGB")
+    return out
+
+
+def _apply_multi_gen_copy(img: Image.Image, dpi: int, rng: np.random.Generator) -> tuple[Image.Image, int]:
+    """Print->copy->scan cascade: ~120 DPI downsample, 110-145 contrast span, bleed-through ghost, unsharp/JPEG."""
+    w, h = img.size
+    target_dpi = float(rng.uniform(112.0, 128.0))
+    scale = min(0.85, target_dpi / max(72.0, float(dpi)))
+    low_w = max(64, int(round(w * scale)))
+    low_h = max(64, int(round(h * scale)))
+    cascaded = img.resize((low_w, low_h), resample=Image.Resampling.BILINEAR).resize(
+        (w, h), resample=Image.Resampling.BICUBIC
+    )
+
+    arr = np.asarray(cascaded, dtype=np.float32)
+    # Lift blacks and compress contrast to 110..145 ink contrast span
+    black_lift = float(rng.uniform(62.0, 92.0))
+    contrast_span = float(rng.uniform(110.0, 145.0))
+    white_cap = min(244.0, black_lift + contrast_span)
+    arr = arr * ((white_cap - black_lift) / 255.0) + black_lift
+
+    # Faint reverse-side bleed-through ghost (horizontally mirrored + slight shift)
+    ghost_img = cascaded.transpose(Image.Transpose.FLIP_LEFT_RIGHT).filter(ImageFilter.GaussianBlur(radius=1.1))
+    ghost_arr = np.asarray(ghost_img, dtype=np.float32)
+    shift_x = int(rng.integers(-12, 13))
+    shift_y = int(rng.integers(-12, 13))
+    ghost_arr = np.roll(ghost_arr, shift=(shift_y, shift_x), axis=(0, 1))
+    bleed_strength = float(rng.uniform(0.055, 0.095))
+    arr = arr - bleed_strength * (255.0 - ghost_arr)
+
+    # Fine copier toner grain
+    arr += rng.normal(0.0, float(rng.uniform(2.4, 4.2)), size=arr.shape).astype(np.float32)
+    out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
+
+    # Copier edge sharpening halo + JPEG re-encode
+    out = out.filter(ImageFilter.UnsharpMask(radius=1.1, percent=90, threshold=4))
+    quality = int(rng.integers(58, 74))
+    buf = io.BytesIO()
+    out.save(buf, format="JPEG", quality=quality, subsampling=1)
+    buf.seek(0)
+    compressed = Image.open(buf).convert("RGB")
+    return compressed, quality
+
+
+def _draw_left_edge_three_hole_punches(arr: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Draw 3-hole binder punch marks strictly along the left edge (used on half_ledger scans)."""
+    h, w = arr.shape[:2]
+    radius = max(8.0, h * 0.0125)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    centers = [(max(radius * 1.45, h * 0.022), h * f) for f in (0.16, 0.50, 0.84)]
+    for cx, cy in centers:
+        cx_j = cx + float(rng.uniform(-2.5, 2.5))
+        cy_j = cy + float(rng.uniform(-2.5, 2.5))
+        dist = np.hypot(xx - cx_j, yy - cy_j)
+        ring = (dist >= radius * 0.76) & (dist <= radius * 1.18)
+        inner = dist < radius * 0.76
+        arr[ring] = arr[ring] * 0.68
+        arr[inner] = arr[inner] * 0.82 + 28.0
+    return arr
+
+
+def _apply_misoriented_scan(
+    img: Image.Image,
+    mode: str,
+    src_width_pt: float,
+    src_height_pt: float,
+    rng: np.random.Generator,
+) -> tuple[Image.Image, np.ndarray, float, float, float]:
+    """Apply sideways rotation ('rot90'/'rot270') or 17x11 'half_ledger' scanner bed placement."""
+    w, h = img.size
+    if mode == "rot90":
+        # 90 deg CCW: (x, y) -> (y, w - 1 - x)
+        out = img.transpose(Image.Transpose.ROTATE_90)
+        fwd = np.array(
+            [
+                [0.0, 1.0, 0.0],
+                [-1.0, 0.0, float(w - 1)],
+                [0.0, 0.0, 1.0],
+            ],
+            dtype=np.float64,
+        )
+        return out, fwd, -90.0, src_height_pt, src_width_pt
+
+    if mode == "rot270":
+        # 90 deg CW: (x, y) -> (h - 1 - y, x)
+        out = img.transpose(Image.Transpose.ROTATE_270)
+        fwd = np.array(
+            [
+                [0.0, -1.0, float(h - 1)],
+                [1.0, 0.0, 0.0],
+                [0.0, 0.0, 1.0],
+            ],
+            dtype=np.float64,
+        )
+        return out, fwd, 90.0, src_height_pt, src_width_pt
+
+    if mode == "half_ledger":
+        # 17x11 landscape ledger bed: portrait sheet on left half, blank white right half, 3-hole punches on left edge
+        canvas_h = h
+        canvas_w = max(int(round(h * (17.0 / 11.0))), 2 * w)
+        half_w = canvas_w // 2
+        if w > half_w:
+            scale_fit = half_w / float(w)
+            new_w = max(1, int(round(w * scale_fit)))
+            new_h = max(1, int(round(h * scale_fit)))
+            placed = img.resize((new_w, new_h), resample=Image.Resampling.BICUBIC)
+            sx_fit = new_w / float(w)
+            sy_fit = new_h / float(h)
+        else:
+            placed = img
+            sx_fit = 1.0
+            sy_fit = 1.0
+
+        bg_val = int(rng.integers(246, 253))
+        canvas = Image.new("RGB", (canvas_w, canvas_h), (bg_val, bg_val, max(240, bg_val - 2)))
+        paste_x = int(rng.uniform(0.0, 0.008) * canvas_w)
+        paste_y = max(0, (canvas_h - placed.height) // 2)
+        canvas.paste(placed, (paste_x, paste_y))
+
+        arr = np.asarray(canvas, dtype=np.float32)
+        # Subtle scanner platen edge shadow right where the portrait page meets the blank right half
+        seam_x = min(canvas_w - 4, paste_x + placed.width)
+        arr[:, seam_x : min(canvas_w, seam_x + 3), :] *= 0.86
+        # Left-edge 3-hole binder punches
+        arr = _draw_left_edge_three_hole_punches(arr, rng)
+        arr += rng.normal(0.0, 1.2, size=arr.shape).astype(np.float32)
+        out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
+
+        fwd = _matmul3(_translate(float(paste_x), float(paste_y)), _scale(sx_fit, sy_fit))
+        out_h_pt = src_height_pt
+        out_w_pt = max(src_height_pt * (17.0 / 11.0), 2.0 * src_width_pt)
+        return out, fwd, 0.0, out_w_pt, out_h_pt
+
+    raise ValueError(f"Unsupported misoriented_scan mode {mode!r}")
+
+
 def _render_page_rgb(page: fitz.Page, dpi: int) -> tuple[Image.Image, float, float]:
     zoom = dpi / 72.0
     pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
@@ -449,16 +917,29 @@ def degrade_pdf(
     decrease_contrast: bool = False,
     add_noise: bool = False,
     add_jpeg_artifacts: bool = False,
+    bilevel_fax: bool = False,
+    camera_photo: bool = False,
+    qc_annotations: bool = False,
+    multi_gen_copy: bool = False,
+    misoriented_scan: str | None = None,
     artifacts: ArtifactFlags | None = None,
 ) -> DegradeResult:
     """Apply deterministic quality level 0..3 and optional granular artifacts to a PDF."""
     lvl = parse_level(level)
     level_name = LEVEL_NAMES[lvl]
+    misorient = parse_misoriented_scan(
+        misoriented_scan if misoriented_scan is not None else (artifacts.misoriented_scan if artifacts else None)
+    )
     flags = ArtifactFlags(
         add_scan_artifacts=bool(add_scan_artifacts or (artifacts.add_scan_artifacts if artifacts else False)),
         decrease_contrast=bool(decrease_contrast or (artifacts.decrease_contrast if artifacts else False)),
         add_noise=bool(add_noise or (artifacts.add_noise if artifacts else False)),
         add_jpeg_artifacts=bool(add_jpeg_artifacts or (artifacts.add_jpeg_artifacts if artifacts else False)),
+        bilevel_fax=bool(bilevel_fax or (artifacts.bilevel_fax if artifacts else False)),
+        camera_photo=bool(camera_photo or (artifacts.camera_photo if artifacts else False)),
+        qc_annotations=bool(qc_annotations or (artifacts.qc_annotations if artifacts else False)),
+        multi_gen_copy=bool(multi_gen_copy or (artifacts.multi_gen_copy if artifacts else False)),
+        misoriented_scan=misorient,
     )
     active_artifacts = flags.active_names()
     rasterize_output = (lvl > 0) or flags.any_enabled()
@@ -498,7 +979,14 @@ def degrade_pdf(
             else:
                 final_img, fwd_raster, angle, dx, dy, quality = _apply_scan_bad(img, rng)
 
-            # Independently toggleable granular visual artifacts (100% no-op when all False)
+            # Independently toggleable granular visual artifacts (100% no-op when all False/None)
+            out_w_pt = float(page.rect.width)
+            out_h_pt = float(page.rect.height)
+
+            if flags.qc_annotations:
+                qc_rng = np.random.default_rng(_seed_uint32_tag(seed, i, lvl, "qc_annotations"))
+                final_img = _apply_qc_annotations(final_img, qc_rng)
+
             if flags.add_scan_artifacts:
                 scan_rng = np.random.default_rng(_seed_uint32_tag(seed, i, lvl, "scan_artifacts"))
                 final_img, fwd_extra, extra_angle, extra_dx, extra_dy = _apply_scan_artifacts(final_img, scan_rng)
@@ -519,6 +1007,31 @@ def degrade_pdf(
                 jpeg_rng = np.random.default_rng(_seed_uint32_tag(seed, i, lvl, "add_jpeg_artifacts"))
                 final_img, quality = _apply_jpeg_artifacts(final_img, jpeg_rng)
 
+            if flags.multi_gen_copy:
+                mg_rng = np.random.default_rng(_seed_uint32_tag(seed, i, lvl, "multi_gen_copy"))
+                final_img, mg_quality = _apply_multi_gen_copy(final_img, dpi, mg_rng)
+                if quality is None or mg_quality < quality:
+                    quality = mg_quality
+
+            if flags.bilevel_fax:
+                fax_rng = np.random.default_rng(_seed_uint32_tag(seed, i, lvl, "bilevel_fax"))
+                final_img, fax_quality = _apply_bilevel_fax(final_img, fax_rng)
+                if not flags.add_jpeg_artifacts:
+                    quality = fax_quality
+
+            if flags.camera_photo:
+                cam_rng = np.random.default_rng(_seed_uint32_tag(seed, i, lvl, "camera_photo"))
+                final_img, fwd_cam = _apply_camera_photo(final_img, cam_rng)
+                fwd_raster = _matmul3(fwd_cam, fwd_raster)
+
+            if flags.misoriented_scan is not None:
+                mis_rng = np.random.default_rng(_seed_uint32_tag(seed, i, lvl, "misoriented_scan"))
+                final_img, fwd_mis, mis_angle, out_w_pt, out_h_pt = _apply_misoriented_scan(
+                    final_img, flags.misoriented_scan, out_w_pt, out_h_pt, mis_rng
+                )
+                fwd_raster = _matmul3(fwd_mis, fwd_raster)
+                angle += mis_angle
+
             pdf_to_px = _matmul3(fwd_raster, base_scale)
             png_saved: str | None = None
             if png_out is not None:
@@ -527,7 +1040,7 @@ def degrade_pdf(
                 png_saved = str(p_file)
 
             if out_doc is not None:
-                # Wrap degraded raster into an image-only PDF matching original page size (points).
+                # Wrap degraded raster into an image-only PDF matching output page size (points).
                 img_buf = io.BytesIO()
                 if quality is not None:
                     if flags.add_jpeg_artifacts:
@@ -536,7 +1049,7 @@ def degrade_pdf(
                         final_img.save(img_buf, format="JPEG", quality=quality)
                 else:
                     final_img.save(img_buf, format="PNG")
-                pdf_page = out_doc.new_page(width=page.rect.width, height=page.rect.height)
+                pdf_page = out_doc.new_page(width=out_w_pt, height=out_h_pt)
                 pdf_page.insert_image(pdf_page.rect, stream=img_buf.getvalue())
 
             pages_meta.append(
@@ -557,6 +1070,7 @@ def degrade_pdf(
                     raster_px_to_out_px=[[float(v) for v in row] for row in fwd_raster[:2]],
                     png_path=png_saved,
                     applied_artifacts=list(active_artifacts),
+                    misoriented_scan=flags.misoriented_scan,
                 )
             )
 
@@ -579,6 +1093,37 @@ def degrade_pdf(
         output_pdf=str(out_path),
         pages=pages_meta,
         applied_artifacts=list(active_artifacts),
+        misoriented_scan=flags.misoriented_scan,
+    )
+
+
+def add_empirical_degrade_cli_args(p: argparse.ArgumentParser) -> None:
+    """Register the 5 empirical real-world degradation flags on any generator CLI parser."""
+    p.add_argument(
+        "--bilevel-fax",
+        action="store_true",
+        help="Apply 1-bit bi-level copier/fax binarization with medium JPEG re-encode",
+    )
+    p.add_argument(
+        "--camera-photo",
+        action="store_true",
+        help="Simulate phone-on-desk perspective photo with desk margin and paper-curl shading",
+    )
+    p.add_argument(
+        "--qc-annotations",
+        action="store_true",
+        help="Overlay QC reviewer ballpoint circles, signature stroke, highlighter, and rotated stamp",
+    )
+    p.add_argument(
+        "--multi-gen-copy",
+        action="store_true",
+        help="Simulate multi-generation print->copy->scan cascade with bleed-through ghost",
+    )
+    p.add_argument(
+        "--misoriented-scan",
+        default=None,
+        choices=MISORIENTED_SCAN_MODES,
+        help="Simulate sideways scan ('rot90' CCW, 'rot270' CW) or 17x11 'half_ledger' scan",
     )
 
 
@@ -595,6 +1140,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--decrease-contrast", action="store_true", help="Lift blacks and compress dynamic range (washed-out photocopy look)")
     p.add_argument("--add-noise", action="store_true", help="Add paper grain and salt-and-pepper dust/speckle noise")
     p.add_argument("--add-jpeg-artifacts", action="store_true", help="Re-encode through heavy low-quality 4:2:0 JPEG compression")
+    add_empirical_degrade_cli_args(p)
     return p
 
 
@@ -611,6 +1157,11 @@ def main(argv: list[str] | None = None) -> None:
         decrease_contrast=args.decrease_contrast,
         add_noise=args.add_noise,
         add_jpeg_artifacts=args.add_jpeg_artifacts,
+        bilevel_fax=args.bilevel_fax,
+        camera_photo=args.camera_photo,
+        qc_annotations=args.qc_annotations,
+        multi_gen_copy=args.multi_gen_copy,
+        misoriented_scan=args.misoriented_scan,
     )
     if args.meta_out is not None:
         args.meta_out.parent.mkdir(parents=True, exist_ok=True)

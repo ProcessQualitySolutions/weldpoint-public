@@ -50,6 +50,51 @@ class RtGeneratorTests(unittest.TestCase):
                 doc_bad.close()
             self.assertTrue(Path(meta_bad["degradation"]["pages"][0]["png_path"]).is_file())
 
+    def test_eight_sketches_multiview_ug_density_and_degrade_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            meta = generate_rt_document(
+                "practice-rt-p2-01",
+                root / "matrix",
+                level="digital-clean",
+                template="matrix_sketch_form",
+                num_items=4,
+            )
+            doc = fitz.open(meta["pdf_path"])
+            try:
+                text = doc[0].get_text()
+            finally:
+                doc.close()
+
+            # All 8 technique diagrams A-H, multi-view sub-rows, Ug, and 2.0-4.0 density range
+            for tag in ("A  SWE/SWV", "D  DWE/DWV", "E  DWE/DWV", "H  SWE/SWV"):
+                self.assertIn(tag, text)
+            for view_tag in ("T-2", "2-3", "3-T"):
+                self.assertIn(view_tag, text)
+            self.assertIn("Ug", text)
+            self.assertIn("2.0 - 4.0", text)
+
+            # Verify forwarding of the 5 empirical degrade flags
+            meta_deg = generate_rt_document(
+                "practice-rt-p2-deg",
+                root / "deg",
+                level="digital-clean",
+                template="matrix_sketch_form",
+                camera_photo=True,
+                multi_gen_copy=True,
+                misoriented_scan="half_ledger",
+            )
+            applied = meta_deg["degradation"]["applied_artifacts"]
+            self.assertIn("camera_photo", applied)
+            self.assertIn("multi_gen_copy", applied)
+            self.assertIn("misoriented_scan:half_ledger", applied)
+            doc_deg = fitz.open(meta_deg["pdf_path"])
+            try:
+                self.assertEqual(doc_deg[0].get_text().strip(), "")
+                self.assertGreater(doc_deg[0].rect.width, doc_deg[0].rect.height)
+            finally:
+                doc_deg.close()
+
 
 if __name__ == "__main__":
     unittest.main()

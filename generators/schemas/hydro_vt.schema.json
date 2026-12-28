@@ -1,0 +1,30 @@
+{
+  "schema_id": "weldpoint.hydro_vt.v1",
+  "track": "hydro-vt-extract",
+  "title": "Hydrostatic / Pneumatic Pressure Test (HYDRO) & Visual / Borescope (VT) Report",
+  "fields": {
+    "report_number": "string - Unique identifier or number of the pressure test or visual inspection report",
+    "report_date": "string - Date the test or inspection was performed in YYYY-MM-DD format",
+    "inspection_type": "string - Examination type (HYDRO, VT, or VTBS)",
+    "client_name": "string - Name of the client or facility owner",
+    "project_name": "string - Name or title of the project",
+    "location": "string - Physical site or plant location",
+    "test_pack_or_line_number": "string - Test pack identifier or piping line number",
+    "inspector_name": "string - Full name of the certified inspector or test witness",
+    "inspector_certification_number": "string - Certification or qualification number of the inspector",
+    "test_procedure_standard": "string - Governing pressure test or visual inspection procedure/code",
+    "acceptance_criteria": "string - Criteria used to accept or reject results",
+    "test_parameters": "string - Summary of pressure test conditions (medium, design/test psig, hold time, temps, gauges) or VT parameters (lighting, borescope/mirror, surface condition)",
+    "items_tested": [
+      {
+        "item_id": "string - Spool/line identifier (HYDRO) or weld ID (VT/VTBS)",
+        "drawing_number": "string - Isometric or fabrication drawing number",
+        "size_or_scope": "string - Pipe size/schedule or root/cap inspection scope",
+        "welder_or_gauge": "string - Welder stamp ID (VT/VTBS) or primary test gauge serial number (HYDRO)",
+        "pass_fail": "string - Pass or Fail",
+        "remarks": "string - Inspection observations, pressure hold note, or defect remarks"
+      }
+    ],
+    "conclusion": "string - Overall conclusion (Accept or Reject - Repair Required)"
+  }
+}

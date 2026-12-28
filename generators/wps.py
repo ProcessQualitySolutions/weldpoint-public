@@ -21,7 +21,7 @@ from typing import Any
 
 from fpdf import FPDF
 
-from generators.degrade import LEVEL_NAMES, degrade_pdf, parse_level
+from generators.degrade import LEVEL_NAMES, add_empirical_degrade_cli_args, degrade_pdf, parse_level
 
 TEMPLATES = ("asme_ix_prowrite", "aws_compact_single")
 
@@ -558,6 +558,11 @@ def generate_wps_document(
     level: int | str = 0,
     template: str | None = None,
     save_png: bool = True,
+    bilevel_fax: bool = False,
+    camera_photo: bool = False,
+    qc_annotations: bool = False,
+    multi_gen_copy: bool = False,
+    misoriented_scan: str | None = None,
 ) -> dict[str, Any]:
     lvl = parse_level(level)
     level_name = LEVEL_NAMES[lvl]
@@ -571,8 +576,19 @@ def generate_wps_document(
 
     final_pdf = out_root / f"{safe_seed}_L{lvl}_{level_name}.pdf"
     png_dir = out_root / "png" if save_png else None
-    deg = degrade_pdf(clean_pdf, final_pdf, seed=seed, level=lvl, png_dir=png_dir)
-    if lvl > 0 and clean_pdf.exists():
+    deg = degrade_pdf(
+        clean_pdf,
+        final_pdf,
+        seed=seed,
+        level=lvl,
+        png_dir=png_dir,
+        bilevel_fax=bilevel_fax,
+        camera_photo=camera_photo,
+        qc_annotations=qc_annotations,
+        multi_gen_copy=multi_gen_copy,
+        misoriented_scan=misoriented_scan,
+    )
+    if (lvl > 0 or deg.applied_artifacts) and clean_pdf.exists():
         clean_pdf.unlink()
 
     truth_path = out_root / f"{safe_seed}_L{lvl}_{level_name}.truth.json"
@@ -601,8 +617,20 @@ def main() -> None:
     p.add_argument("--level", default="0")
     p.add_argument("--template", default=None, choices=TEMPLATES)
     p.add_argument("--no-png", action="store_true")
+    add_empirical_degrade_cli_args(p)
     args = p.parse_args()
-    meta = generate_wps_document(args.seed, args.out_dir, level=args.level, template=args.template, save_png=not args.no_png)
+    meta = generate_wps_document(
+        args.seed,
+        args.out_dir,
+        level=args.level,
+        template=args.template,
+        save_png=not args.no_png,
+        bilevel_fax=args.bilevel_fax,
+        camera_photo=args.camera_photo,
+        qc_annotations=args.qc_annotations,
+        multi_gen_copy=args.multi_gen_copy,
+        misoriented_scan=args.misoriented_scan,
+    )
     print(json.dumps({"pdf": meta["pdf_path"], "truth": meta["truth_path"], "template": meta["template"]}))
 
 

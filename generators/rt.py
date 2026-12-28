@@ -20,7 +20,7 @@ from typing import Any
 
 from fpdf import FPDF
 
-from generators.degrade import LEVEL_NAMES, degrade_pdf, parse_level
+from generators.degrade import LEVEL_NAMES, add_empirical_degrade_cli_args, degrade_pdf, parse_level
 
 TEMPLATES = ("matrix_sketch_form", "numbered_proc_in_code", "landscape_digital")
 
@@ -100,28 +100,91 @@ def _safe(text: str) -> str:
 
 
 def _draw_technique_sketches(pdf: FPDF, x: float, y: float) -> None:
-    """Draw compact vector radiographic technique diagrams (SWE/SWV, DWE/SWV, DWE/DWV)."""
-    labels = ["A  SWE/SWV", "B  DWE/SWV", "C  DWE/DWV", "D  DWE/DWV"]
+    """Draw 8 vector radiographic exposure-technique diagrams (A-H) in a 2x4 grid."""
+    diagrams = [
+        ("A  SWE/SWV Pan", "panoramic"),
+        ("B  SWE/SWV Int", "internal_offset"),
+        ("C  DWE/SWV Off", "dwe_swv"),
+        ("D  DWE/DWV Ellip", "dwe_dwv_ellip"),
+        ("E  DWE/DWV Super", "dwe_dwv_super"),
+        ("F  SWE/SWV Plate", "plate_butt"),
+        ("G  DWE/SWV Cont", "dwe_contact"),
+        ("H  SWE/SWV Noz", "nozzle_fillet"),
+    ]
     pdf.set_draw_color(55, 62, 72)
-    for idx, lbl in enumerate(labels):
-        cx = x + idx * 130 + 34
-        cy = y + 20
-        # Pipe cross-section circle
-        pdf.ellipse(cx - 12, cy - 12, 24, 24)
-        pdf.ellipse(cx - 8, cy - 8, 16, 16)
-        # Source dot + film arc line
-        if idx == 0:
+    pdf.set_fill_color(45, 52, 62)
+    col_w = 132.0
+    row_h = 39.0
+    for idx, (lbl, kind) in enumerate(diagrams):
+        col = idx % 4
+        row = idx // 4
+        bx = x + col * col_w
+        by = y + row * row_h
+        cx = bx + 64.0
+        cy = by + 15.0
+
+        if kind == "panoramic":
+            pdf.ellipse(cx - 10, cy - 10, 20, 20)
+            pdf.ellipse(cx - 6.5, cy - 6.5, 13, 13)
             pdf.ellipse(cx - 1.5, cy - 1.5, 3, 3, style="F")
-            pdf.line(cx + 15, cy - 11, cx + 15, cy + 11)
-        else:
+            pdf.ellipse(cx - 12.5, cy - 12.5, 25, 25)
+        elif kind == "internal_offset":
+            pdf.ellipse(cx - 10, cy - 10, 20, 20)
+            pdf.ellipse(cx - 6.5, cy - 6.5, 13, 13)
+            pdf.ellipse(cx - 5.0, cy - 1.5, 3, 3, style="F")
+            pdf.line(cx - 3.5, cy, cx + 12, cy - 9)
+            pdf.line(cx - 3.5, cy, cx + 12, cy + 9)
+            pdf.line(cx + 13, cy - 10, cx + 13, cy + 10)
+        elif kind == "dwe_swv":
+            pdf.ellipse(cx - 9, cy - 9, 18, 18)
+            pdf.ellipse(cx - 5.5, cy - 5.5, 11, 11)
             sx = cx - 22
             pdf.ellipse(sx - 1.5, cy - 1.5, 3, 3, style="F")
-            pdf.line(sx, cy, cx + 14, cy - 10)
-            pdf.line(sx, cy, cx + 14, cy + 10)
-            pdf.line(cx + 15, cy - 12, cx + 15, cy + 12)
-        pdf.set_font("Helvetica", "", 7)
-        pdf.set_xy(x + idx * 130, y + 35)
-        pdf.cell(124, 9, lbl, align="C")
+            pdf.line(sx, cy, cx + 11, cy - 8)
+            pdf.line(sx, cy, cx + 11, cy + 8)
+            pdf.line(cx + 12, cy - 9, cx + 12, cy + 9)
+        elif kind == "dwe_dwv_ellip":
+            pdf.ellipse(cx - 9, cy - 9, 18, 18)
+            pdf.ellipse(cx - 5.5, cy - 5.5, 11, 11)
+            sx, sy = cx - 21, cy - 6
+            pdf.ellipse(sx - 1.5, sy - 1.5, 3, 3, style="F")
+            pdf.line(sx, sy, cx + 11, cy - 7)
+            pdf.line(sx, sy, cx + 11, cy + 10)
+            pdf.line(cx + 12, cy - 8, cx + 12, cy + 11)
+        elif kind == "dwe_dwv_super":
+            pdf.ellipse(cx - 9, cy - 9, 18, 18)
+            pdf.ellipse(cx - 5.5, cy - 5.5, 11, 11)
+            sx = cx - 24
+            pdf.ellipse(sx - 1.5, cy - 1.5, 3, 3, style="F")
+            pdf.line(sx, cy, cx + 12, cy - 9)
+            pdf.line(sx, cy, cx + 12, cy + 9)
+            pdf.line(cx + 13, cy - 10, cx + 13, cy + 10)
+        elif kind == "plate_butt":
+            pdf.ellipse(cx - 1.5, cy - 11.5, 3, 3, style="F")
+            pdf.line(cx, cy - 10, cx - 15, cy + 6)
+            pdf.line(cx, cy - 10, cx + 15, cy + 6)
+            pdf.rect(cx - 18, cy + 2, 36, 4)
+            pdf.line(cx - 16, cy + 9, cx + 16, cy + 9)
+        elif kind == "dwe_contact":
+            pdf.ellipse(cx - 9, cy - 9, 18, 18)
+            pdf.ellipse(cx - 5.5, cy - 5.5, 11, 11)
+            sx = cx - 10.5
+            pdf.ellipse(sx - 1.5, cy - 1.5, 3, 3, style="F")
+            pdf.line(sx, cy, cx + 11, cy - 9)
+            pdf.line(sx, cy, cx + 11, cy + 9)
+            pdf.line(cx + 12, cy - 10, cx + 12, cy + 10)
+        else:  # nozzle_fillet
+            pdf.line(cx - 18, cy + 6, cx + 18, cy + 6)
+            pdf.line(cx - 6, cy - 8, cx - 6, cy + 6)
+            pdf.line(cx + 6, cy - 8, cx + 6, cy + 6)
+            sx, sy = cx - 18, cy - 8
+            pdf.ellipse(sx - 1.5, sy - 1.5, 3, 3, style="F")
+            pdf.line(sx, sy, cx + 10, cy + 9)
+            pdf.line(cx - 12, cy + 9, cx + 14, cy + 9)
+
+        pdf.set_font("Helvetica", "", 6.8)
+        pdf.set_xy(bx, by + 27.5)
+        pdf.cell(col_w - 4, 9, lbl, align="C")
 
 
 def _draw_qr_placeholder(pdf: FPDF, x: float, y: float, size: float, seed_str: str) -> None:
@@ -138,6 +201,15 @@ def _draw_qr_placeholder(pdf: FPDF, x: float, y: float, size: float, seed_str: s
 
 
 @dataclass
+class RtSubView:
+    view_tag: str
+    density: float
+    pass_fail: str
+    discontinuity: str
+    disc_location: str
+
+
+@dataclass
 class RtWeldRow:
     item_id: str
     item_description: str
@@ -149,6 +221,7 @@ class RtWeldRow:
     view: str
     density_iqi: float
     density_weld: float
+    sub_views: list[RtSubView]
 
 
 @dataclass
@@ -163,6 +236,8 @@ class RtSpec:
     material_short: str
     densitometer_serial: str
     densitometer_cal_due: str  # real-world date distractor!
+    ug_value: str
+    density_range: str
     rows: list[RtWeldRow]
     truth: dict[str, Any]
 
@@ -206,6 +281,15 @@ def synthesize_rt(seed: str, *, template: str | None = None, num_items: int | No
             disc, dcode, dloc = None, "", None
             pf = "Pass"
         welder = f"{rng.choice(['DH', 'JM', 'KT', 'RP', 'BW'])}{rng.randint(10, 99)}"
+        view_tags = ["T-2", "2-3", "3-T"] if n_rows <= 5 else ["T-2", "2-3"]
+        fail_view_idx = len(view_tags) - 1 if is_fail else -1
+        sub_views: list[RtSubView] = []
+        for v_i, v_tag in enumerate(view_tags):
+            v_dens = round(rng.uniform(2.15, 3.75), 2)
+            if v_i == fail_view_idx:
+                sub_views.append(RtSubView(v_tag, v_dens, "Fail", disc or "None", dloc or "None"))
+            else:
+                sub_views.append(RtSubView(v_tag, v_dens, "Pass", "None", "None"))
         rows.append(
             RtWeldRow(
                 item_id=wid,
@@ -215,9 +299,10 @@ def synthesize_rt(seed: str, *, template: str | None = None, num_items: int | No
                 disc_code=dcode,
                 disc_location=dloc or "None",
                 welder_id=welder,
-                view=rng.choice(["0-A-B-C", "0 / 90", "1-2-3"]),
+                view="/".join(view_tags),
                 density_iqi=round(rng.uniform(2.4, 3.4), 2),
-                density_weld=round(rng.uniform(2.2, 3.2), 2),
+                density_weld=sub_views[0].density,
+                sub_views=sub_views,
             )
         )
         items_truth.append({
@@ -229,6 +314,8 @@ def synthesize_rt(seed: str, *, template: str | None = None, num_items: int | No
         })
 
     conclusion = "Reject - Repair Required" if any_fail else "Accept"
+    ug_val = f"0.0{rng.randint(10, 19)} in (<=0.020 in)"
+    dens_range = "2.0 - 4.0 H&D"
     truth = {
         "report_number": report_num,
         "report_date": rep_day.isoformat(),
@@ -261,6 +348,8 @@ def synthesize_rt(seed: str, *, template: str | None = None, num_items: int | No
         material_short=mat_short,
         densitometer_serial=f"DN-{rng.randint(10000, 99999)}",
         densitometer_cal_due=_format_date(cal_due, date_style),
+        ug_value=ug_val,
+        density_range=dens_range,
         rows=rows,
         truth=truth,
     )
@@ -307,83 +396,90 @@ def _render_matrix_sketch_form(spec: RtSpec, out_pdf: Path) -> None:
             pdf.set_xy(rx + w, y)
         y += 24
 
-    # Technical parameter block
-    y += 6
+    # Technical parameter block (includes Ug & 2.0-4.0 film density range)
+    y += 4
     tech = [
         ("Sample Description", t["sample_description"], "Radiographic Method", t["radiographic_method"]),
         ("Equipment Used", t["equipment_used"], "Film Type", t["film_type"]),
         ("Exposure Parameters", t["exposure_parameters"], "IQI / Penetrameter", t["image_quality_indicator"]),
+        ("Geom. Unsharpness Ug", spec.ug_value, "Film Density Range", spec.density_range),
     ]
     for l1, v1, l2, v2 in tech:
         pdf.set_xy(36, y)
-        pdf.set_font("Helvetica", "B", 7.5)
-        pdf.cell(100, 16, f" {l1}:", border=1)
-        pdf.set_font("Helvetica", "", 8)
-        pdf.cell(190, 16, _safe(f" {v1}"), border=1)
-        pdf.set_font("Helvetica", "B", 7.5)
-        pdf.cell(100, 16, f" {l2}:", border=1)
-        pdf.set_font("Helvetica", "", 8)
-        pdf.cell(150, 16, _safe(f" {v2}"), border=1)
-        y += 16
+        pdf.set_font("Helvetica", "B", 7.3)
+        pdf.cell(100, 14.5, f" {l1}:", border=1)
+        pdf.set_font("Helvetica", "", 7.8)
+        pdf.cell(190, 14.5, _safe(f" {v1}"), border=1)
+        pdf.set_font("Helvetica", "B", 7.3)
+        pdf.cell(100, 14.5, f" {l2}:", border=1)
+        pdf.set_font("Helvetica", "", 7.8)
+        pdf.cell(150, 14.5, _safe(f" {v2}"), border=1)
+        y += 14.5
 
-    # Technique sketches
-    y += 6
-    pdf.rect(36, y, 540, 46)
-    _draw_technique_sketches(pdf, 44, y + 1)
-    y += 50
+    # 8-diagram Technique Sketches (A-H)
+    y += 4
+    pdf.rect(36, y, 540, 80)
+    _draw_technique_sketches(pdf, 42, y + 1)
+    y += 83
 
     # Source checkboxes + Densitometer calibration due date (distractor!)
     ir_chk = "X" if "Ir-192" in t["radiographic_method"] else " "
     co_chk = "X" if "Co-60" in t["radiographic_method"] else " "
     xr_chk = "X" if "X-Ray" in t["radiographic_method"] else " "
     pdf.set_xy(36, y)
-    pdf.set_font("Helvetica", "B", 8)
-    pdf.cell(260, 18, f" SOURCE:  [{ir_chk}] Ir-192   [{co_chk}] Co-60   [{xr_chk}] X-Ray", border=1)
-    pdf.set_font("Helvetica", "", 8)
-    pdf.cell(145, 18, f" Densitometer S/N: {spec.densitometer_serial}", border=1)
-    pdf.cell(135, 18, f" Cal Due: {spec.densitometer_cal_due}", border=1)
-    y += 22
+    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.cell(260, 16, f" SOURCE:  [{ir_chk}] Ir-192   [{co_chk}] Co-60   [{xr_chk}] X-Ray", border=1)
+    pdf.set_font("Helvetica", "", 7.8)
+    pdf.cell(145, 16, f" Densitometer S/N: {spec.densitometer_serial}", border=1)
+    pdf.cell(135, 16, f" Cal Due: {spec.densitometer_cal_due}", border=1)
+    y += 19
 
     # Defect legend
-    pdf.set_font("Helvetica", "", 7)
+    pdf.set_font("Helvetica", "", 6.8)
     pdf.set_xy(36, y)
-    pdf.cell(540, 11, "LEGEND: C-Crack  SL-Slag Inclusion  P-Porosity  IP-Incomplete Penetration  IF-Lack of Fusion  IU-Internal Undercut  LI-Linear Indication")
-    y += 14
+    pdf.cell(540, 10, "LEGEND: C-Crack  SL-Slag Inclusion  P-Porosity  IP-Incomplete Penetration  IF-Lack of Fusion  IU-Internal Undercut  LI-Linear Indication")
+    y += 12
 
-    # Weld table
+    # Weld table with multi-view sub-rows (T-2, 2-3, 3-T)
     headers = [
-        ("Item / Weld ID", 64),
-        ("Description", 148),
-        ("View", 48),
-        ("Dens.", 40),
-        ("Pass / Fail", 52),
+        ("Item / Weld ID", 62),
+        ("Description", 150),
+        ("View", 42),
+        ("Dens.", 42),
+        ("Pass / Fail", 54),
         ("Discontinuity", 98),
-        ("Location", 90),
+        ("Location", 92),
     ]
     pdf.set_fill_color(232, 236, 242)
-    pdf.set_font("Helvetica", "B", 8)
+    pdf.set_font("Helvetica", "B", 7.8)
     pdf.set_xy(36, y)
     for h_txt, cw in headers:
-        pdf.cell(cw, 18, h_txt, border=1, align="C", fill=True)
-    y += 18
-    pdf.set_font("Helvetica", "", 8)
-    for r in spec.rows:
-        pdf.set_xy(36, y)
-        pdf.cell(64, 18, r.item_id, border=1, align="C")
-        pdf.cell(148, 18, _safe(f" {r.item_description}"), border=1)
-        pdf.cell(48, 18, r.view, border=1, align="C")
-        pdf.cell(40, 18, f"{r.density_weld:.2f}", border=1, align="C")
-        pdf.cell(52, 18, "Accept" if r.pass_fail == "Pass" else "Reject", border=1, align="C")
-        pdf.cell(98, 18, _safe(r.discontinuity), border=1, align="C")
-        pdf.cell(90, 18, _safe(r.disc_location), border=1, align="C")
-        y += 18
+        pdf.cell(cw, 16, h_txt, border=1, align="C", fill=True)
+    y += 16
 
-    # Blank filler rows
-    for _ in range(max(2, 8 - len(spec.rows))):
+    total_sub = sum(len(r.sub_views) for r in spec.rows)
+    row_h = min(14.0, max(10.5, 322.0 / max(1, total_sub)))
+    pdf.set_font("Helvetica", "", 7.4)
+    for r in spec.rows:
+        for sv_i, sv in enumerate(r.sub_views):
+            pdf.set_xy(36, y)
+            pdf.set_font("Helvetica", "B" if sv_i == 0 else "", 7.4)
+            pdf.cell(62, row_h, r.item_id if sv_i == 0 else "", border=1, align="C")
+            pdf.set_font("Helvetica", "", 7.3)
+            pdf.cell(150, row_h, _safe(f" {r.item_description}") if sv_i == 0 else "   (cont. exposure view)", border=1)
+            pdf.cell(42, row_h, sv.view_tag, border=1, align="C")
+            pdf.cell(42, row_h, f"{sv.density:.2f}", border=1, align="C")
+            pdf.cell(54, row_h, "Accept" if sv.pass_fail == "Pass" else "Reject", border=1, align="C")
+            pdf.cell(98, row_h, _safe(sv.discontinuity), border=1, align="C")
+            pdf.cell(92, row_h, _safe(sv.disc_location), border=1, align="C")
+            y += row_h
+
+    # Blank filler rows up to signoff box
+    while y + 14.0 <= 682:
         pdf.set_xy(36, y)
         for _h, cw in headers:
-            pdf.cell(cw, 17, "", border=1)
-        y += 17
+            pdf.cell(cw, 14.0, "", border=1)
+        y += 14.0
 
     # Inspector signoff
     y = 690
@@ -432,60 +528,72 @@ def _render_numbered_proc_in_code(spec: RtSpec, out_pdf: Path) -> None:
         pdf.cell(270, 16, _safe(f" {right_t}"), border=1)
         y += 16
 
-    # Procedure summary mini-table
+    # Procedure summary mini-table (includes Ug & 2.0-4.0 density range)
     y += 6
     pdf.set_fill_color(235, 238, 244)
-    pdf.set_font("Helvetica", "B", 7.5)
+    pdf.set_font("Helvetica", "B", 7.2)
     pdf.set_xy(36, y)
-    for lbl, cw in (("Proc #", 42), ("Material", 58), ("Dia.", 54), ("Wall", 54), ("Film", 66), ("IQI", 126), ("Densitometer Cal", 140)):
+    for lbl, cw in (("Proc #", 34), ("Mat/Dia", 62), ("Wall", 42), ("Film", 56), ("Ug", 92), ("Density Range", 76), ("IQI", 98), ("Densitometer", 80)):
         pdf.cell(cw, 15, lbl, border=1, align="C", fill=True)
     y += 15
-    pdf.set_font("Helvetica", "", 7.5)
+    pdf.set_font("Helvetica", "", 7)
     pdf.set_xy(36, y)
-    pdf.cell(42, 15, "7", border=1, align="C")
-    pdf.cell(58, 15, spec.material_short, border=1, align="C")
-    pdf.cell(54, 15, spec.pipe_dia, border=1, align="C")
-    pdf.cell(54, 15, spec.wall_thick, border=1, align="C")
-    pdf.cell(66, 15, t["film_type"], border=1, align="C")
-    pdf.cell(126, 15, _safe(t["image_quality_indicator"]), border=1, align="C")
-    pdf.cell(140, 15, f"{spec.densitometer_serial} (Exp {spec.densitometer_cal_due})", border=1, align="C")
+    pdf.cell(34, 15, "7", border=1, align="C")
+    pdf.cell(62, 15, f"{spec.material_short} {spec.pipe_dia}", border=1, align="C")
+    pdf.cell(42, 15, spec.wall_thick, border=1, align="C")
+    pdf.cell(56, 15, t["film_type"], border=1, align="C")
+    pdf.cell(92, 15, spec.ug_value, border=1, align="C")
+    pdf.cell(76, 15, spec.density_range, border=1, align="C")
+    pdf.cell(98, 15, _safe(t["image_quality_indicator"]), border=1, align="C")
+    pdf.cell(80, 15, f"{spec.densitometer_serial}", border=1, align="C")
+    y += 20
+
+    # Weld inspection table with multi-view sub-rows & IN CODE [Y | N] columns!
+    pdf.set_font("Helvetica", "B", 7.6)
+    pdf.set_xy(36, y)
+    pdf.cell(56, 22, "ITEM ID", border=1, align="C", fill=True)
+    pdf.cell(138, 22, "ITEM DESCRIPTION", border=1, align="C", fill=True)
+    pdf.cell(38, 22, "VIEW", border=1, align="C", fill=True)
+    pdf.cell(36, 22, "DENS.", border=1, align="C", fill=True)
+    pdf.cell(44, 11, "IN CODE", border=1, align="C", fill=True)
+    pdf.cell(98, 22, "DISCONTINUITY", border=1, align="C", fill=True)
+    pdf.cell(94, 22, "DISC. LOCATION", border=1, align="C", fill=True)
+    pdf.cell(36, 22, "PROC", border=1, align="C", fill=True)
+    pdf.set_xy(304, y + 11)
+    pdf.cell(22, 11, "Y", border=1, align="C", fill=True)
+    pdf.cell(22, 11, "N", border=1, align="C", fill=True)
     y += 22
 
-    # Weld inspection table with IN CODE [Y | N] columns!
-    pdf.set_font("Helvetica", "B", 8)
-    pdf.set_xy(36, y)
-    pdf.cell(64, 24, "ITEM ID", border=1, align="C", fill=True)
-    pdf.cell(154, 24, "ITEM DESCRIPTION", border=1, align="C", fill=True)
-    pdf.cell(48, 12, "IN CODE", border=1, align="C", fill=True)
-    pdf.cell(110, 24, "DISCONTINUITY", border=1, align="C", fill=True)
-    pdf.cell(114, 24, "DISC. LOCATION", border=1, align="C", fill=True)
-    pdf.cell(50, 24, "PROC #", border=1, align="C", fill=True)
-    pdf.set_xy(254, y + 12)
-    pdf.cell(24, 12, "Y", border=1, align="C", fill=True)
-    pdf.cell(24, 12, "N", border=1, align="C", fill=True)
-    y += 24
-
-    pdf.set_font("Helvetica", "", 8)
+    total_sub = sum(len(r.sub_views) for r in spec.rows)
+    row_h = min(15.5, max(11.0, 400.0 / max(1, total_sub)))
     for r in spec.rows:
-        pdf.set_xy(36, y)
-        pdf.set_text_color(150, 24, 34)
-        pdf.set_font("Helvetica", "B", 8.5)
-        pdf.cell(64, 19, r.item_id, border=1, align="C")
-        pdf.set_text_color(18, 22, 28)
-        pdf.set_font("Helvetica", "", 8)
-        pdf.cell(154, 19, _safe(f" {r.item_description}"), border=1)
-        pdf.cell(24, 19, "X" if r.pass_fail == "Pass" else "", border=1, align="C")
-        pdf.cell(24, 19, "X" if r.pass_fail == "Fail" else "", border=1, align="C")
-        pdf.cell(110, 19, _safe(r.discontinuity), border=1, align="C")
-        pdf.cell(114, 19, _safe(r.disc_location), border=1, align="C")
-        pdf.cell(50, 19, "7", border=1, align="C")
-        y += 19
+        for sv_i, sv in enumerate(r.sub_views):
+            pdf.set_xy(36, y)
+            if sv_i == 0:
+                pdf.set_text_color(150, 24, 34)
+                pdf.set_font("Helvetica", "B", 8)
+                pdf.cell(56, row_h, r.item_id, border=1, align="C")
+            else:
+                pdf.set_text_color(100, 106, 116)
+                pdf.set_font("Helvetica", "", 7.2)
+                pdf.cell(56, row_h, "", border=1, align="C")
+            pdf.set_text_color(18, 22, 28)
+            pdf.set_font("Helvetica", "", 7.3)
+            pdf.cell(138, row_h, _safe(f" {r.item_description}") if sv_i == 0 else "   (sub-view)", border=1)
+            pdf.cell(38, row_h, sv.view_tag, border=1, align="C")
+            pdf.cell(36, row_h, f"{sv.density:.2f}", border=1, align="C")
+            pdf.cell(22, row_h, "X" if sv.pass_fail == "Pass" else "", border=1, align="C")
+            pdf.cell(22, row_h, "X" if sv.pass_fail == "Fail" else "", border=1, align="C")
+            pdf.cell(98, row_h, _safe(sv.discontinuity), border=1, align="C")
+            pdf.cell(94, row_h, _safe(sv.disc_location), border=1, align="C")
+            pdf.cell(36, row_h, "7" if sv_i == 0 else "", border=1, align="C")
+            y += row_h
 
-    for _ in range(max(2, 9 - len(spec.rows))):
+    while y + 15.0 <= 638:
         pdf.set_xy(36, y)
-        for cw in (64, 154, 24, 24, 110, 114, 50):
-            pdf.cell(cw, 17, "", border=1)
-        y += 17
+        for cw in (56, 138, 38, 36, 22, 22, 98, 94, 36):
+            pdf.cell(cw, 15.0, "", border=1)
+        y += 15.0
 
     y += 12
     pdf.set_font("Helvetica", "", 7)
@@ -544,35 +652,42 @@ def _render_landscape_digital(spec: RtSpec, out_pdf: Path) -> None:
     # Left weld table (x=24..568), right sidebar (x=576..768)
     y = 84
     pdf.set_fill_color(236, 239, 245)
-    pdf.set_font("Helvetica", "B", 8)
+    pdf.set_font("Helvetica", "B", 7.8)
     pdf.set_xy(24, y)
     cols = [
-        ("Weld / Item ID", 72),
-        ("Description", 168),
-        ("Pass/Fail", 56),
-        ("Discontinuity", 118),
-        ("Location in Weld", 130),
+        ("Weld / Item ID", 62),
+        ("Description", 142),
+        ("View", 38),
+        ("Dens.", 38),
+        ("Pass/Fail", 48),
+        ("Discontinuity", 104),
+        ("Location in Weld", 112),
     ]
     for lbl, cw in cols:
-        pdf.cell(cw, 18, lbl, border=1, align="C", fill=True)
-    y += 18
+        pdf.cell(cw, 17, lbl, border=1, align="C", fill=True)
+    y += 17
+    total_sub = sum(len(r.sub_views) for r in spec.rows)
+    row_h = min(18.0, max(12.0, 408.0 / max(1, total_sub)))
     for r in spec.rows:
-        pdf.set_xy(24, y)
-        pdf.set_font("Helvetica", "B", 8.5)
-        pdf.cell(72, 24, r.item_id, border=1, align="C")
-        pdf.set_font("Helvetica", "", 8)
-        pdf.cell(168, 24, _safe(f" {r.item_description}"), border=1)
-        if r.pass_fail == "Fail":
-            pdf.set_text_color(185, 24, 34)
-            pdf.set_font("Helvetica", "B", 8.5)
-        pdf.cell(56, 24, r.pass_fail, border=1, align="C")
-        pdf.set_text_color(20, 24, 32)
-        pdf.set_font("Helvetica", "", 8)
-        pdf.cell(118, 24, _safe(r.discontinuity), border=1, align="C")
-        pdf.cell(130, 24, _safe(r.disc_location), border=1, align="C")
-        y += 24
+        for sv_i, sv in enumerate(r.sub_views):
+            pdf.set_xy(24, y)
+            pdf.set_font("Helvetica", "B" if sv_i == 0 else "", 7.8)
+            pdf.cell(62, row_h, r.item_id if sv_i == 0 else "", border=1, align="C")
+            pdf.set_font("Helvetica", "", 7.4)
+            pdf.cell(142, row_h, _safe(f" {r.item_description}") if sv_i == 0 else "   (exposure view)", border=1)
+            pdf.cell(38, row_h, sv.view_tag, border=1, align="C")
+            pdf.cell(38, row_h, f"{sv.density:.2f}", border=1, align="C")
+            if sv.pass_fail == "Fail":
+                pdf.set_text_color(185, 24, 34)
+                pdf.set_font("Helvetica", "B", 7.8)
+            pdf.cell(48, row_h, sv.pass_fail, border=1, align="C")
+            pdf.set_text_color(20, 24, 32)
+            pdf.set_font("Helvetica", "", 7.4)
+            pdf.cell(104, row_h, _safe(sv.discontinuity), border=1, align="C")
+            pdf.cell(112, row_h, _safe(sv.disc_location), border=1, align="C")
+            y += row_h
 
-    # Right technique sidebar
+    # Right technique sidebar (includes Ug & 2.0-4.0 density range)
     sy = 84
     sidebar_items = [
         ("NDE COMPANY", spec.nde_company),
@@ -580,21 +695,21 @@ def _render_landscape_digital(spec: RtSpec, out_pdf: Path) -> None:
         ("EQUIPMENT USED", t["equipment_used"]),
         ("FILM / DETECTOR", t["film_type"]),
         ("EXPOSURE PARAMETERS", t["exposure_parameters"]),
+        ("GEOM. UNSHARPNESS (Ug)", spec.ug_value),
+        ("FILM DENSITY RANGE", spec.density_range),
         ("IMAGE QUALITY INDICATOR", t["image_quality_indicator"]),
-        ("RADIOGRAPH NUMBER", t["radiograph_number"]),
         ("ACCEPTANCE CRITERIA", t["acceptance_criteria"]),
-        ("DENSITOMETER S/N", spec.densitometer_serial),
-        ("DENSITOMETER CAL DUE", spec.densitometer_cal_due),
+        ("DENSITOMETER S/N & CAL DUE", f"{spec.densitometer_serial}  (Due {spec.densitometer_cal_due})"),
     ]
     for lbl, val in sidebar_items:
-        pdf.rect(576, sy, 192, 36)
+        pdf.rect(576, sy, 192, 42)
         pdf.set_font("Helvetica", "B", 6.5)
         pdf.set_xy(580, sy + 2)
         pdf.cell(184, 9, lbl)
-        pdf.set_font("Helvetica", "", 7.5)
+        pdf.set_font("Helvetica", "", 7.3)
         pdf.set_xy(580, sy + 12)
-        pdf.multi_cell(184, 10, _safe(val))
-        sy += 36
+        pdf.multi_cell(184, 9.5, _safe(val))
+        sy += 42
 
     # Footer technician bar
     pdf.rect(24, 520, 744, 62)
@@ -625,6 +740,11 @@ def generate_rt_document(
     template: str | None = None,
     num_items: int | None = None,
     save_png: bool = True,
+    bilevel_fax: bool = False,
+    camera_photo: bool = False,
+    qc_annotations: bool = False,
+    multi_gen_copy: bool = False,
+    misoriented_scan: str | None = None,
 ) -> dict[str, Any]:
     lvl = parse_level(level)
     level_name = LEVEL_NAMES[lvl]
@@ -638,8 +758,19 @@ def generate_rt_document(
 
     final_pdf = out_root / f"{safe_seed}_L{lvl}_{level_name}.pdf"
     png_dir = out_root / "png" if save_png else None
-    deg = degrade_pdf(clean_pdf, final_pdf, seed=seed, level=lvl, png_dir=png_dir)
-    if lvl > 0 and clean_pdf.exists():
+    deg = degrade_pdf(
+        clean_pdf,
+        final_pdf,
+        seed=seed,
+        level=lvl,
+        png_dir=png_dir,
+        bilevel_fax=bilevel_fax,
+        camera_photo=camera_photo,
+        qc_annotations=qc_annotations,
+        multi_gen_copy=multi_gen_copy,
+        misoriented_scan=misoriented_scan,
+    )
+    if (lvl > 0 or deg.applied_artifacts) and clean_pdf.exists():
         clean_pdf.unlink()
 
     truth_path = out_root / f"{safe_seed}_L{lvl}_{level_name}.truth.json"
@@ -670,6 +801,7 @@ def main() -> None:
     p.add_argument("--template", default=None, choices=TEMPLATES)
     p.add_argument("--num-items", type=int, default=None, help="Override items_inspected row count (1..8)")
     p.add_argument("--no-png", action="store_true")
+    add_empirical_degrade_cli_args(p)
     args = p.parse_args()
     meta = generate_rt_document(
         args.seed,
@@ -678,6 +810,11 @@ def main() -> None:
         template=args.template,
         num_items=args.num_items,
         save_png=not args.no_png,
+        bilevel_fax=args.bilevel_fax,
+        camera_photo=args.camera_photo,
+        qc_annotations=args.qc_annotations,
+        multi_gen_copy=args.multi_gen_copy,
+        misoriented_scan=args.misoriented_scan,
     )
     print(json.dumps({"pdf": meta["pdf_path"], "truth": meta["truth_path"], "template": meta["template"]}))
 

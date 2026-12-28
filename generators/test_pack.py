@@ -5,10 +5,25 @@ import tempfile
 import unittest
 import zipfile
 
-from generators.pack import build_pack, validate_seed_prefix
+from generators.pack import DOC_TYPES, build_pack, validate_seed_prefix
 
 
 class PackBundlerTests(unittest.TestCase):
+    def test_all_ten_qvd_doc_types_registered(self):
+        expected = {
+            "calibration",
+            "mtr",
+            "rt",
+            "wps",
+            "pwht",
+            "ut",
+            "pt_mt",
+            "pmi",
+            "hardness_ferrite",
+            "hydro_vt",
+        }
+        self.assertEqual(set(DOC_TYPES.keys()), expected)
+
     def test_seed_hygiene_blocks_holdout_and_requires_practice_by_default(self):
         with self.assertRaises(ValueError):
             validate_seed_prefix("holdout-v1.0-mtr")
@@ -42,6 +57,31 @@ class PackBundlerTests(unittest.TestCase):
                     self.assertTrue(len(item["input_pngs"]) >= 1)
                 levels = [item["quality_level"] for item in manifest["items"]]
                 self.assertEqual(levels, ["digital-clean", "raster-clean", "scan-light", "scan-bad"])
+
+    def test_build_pack_new_nde_types_and_empirical_mix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for dt in ("ut", "pt_mt", "pmi", "hardness_ferrite", "hydro_vt"):
+                zpath = Path(tmp) / f"practice-{dt}.zip"
+                res = build_pack(dt, zpath, count=2, include_pngs=False)
+                self.assertEqual(res["count"], 2)
+                with zipfile.ZipFile(zpath, "r") as zf:
+                    manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+                    self.assertEqual(len(manifest["items"]), 2)
+
+            emp_zip = Path(tmp) / "practice-ut-empirical.zip"
+            build_pack("ut", emp_zip, count=20, empirical_mix=True, include_pngs=False)
+            with zipfile.ZipFile(emp_zip, "r") as zf:
+                truth_manifest = json.loads(zf.read("truth/truth_manifest.json").decode("utf-8"))
+                items = truth_manifest["items"]
+                self.assertEqual(len(items), 20)
+                all_artifacts = {a for it in items for a in it["applied_artifacts"]}
+                self.assertIn("qc_annotations", all_artifacts)
+                self.assertIn("bilevel_fax", all_artifacts)
+                self.assertIn("multi_gen_copy", all_artifacts)
+                self.assertIn("camera_photo", all_artifacts)
+                self.assertIn("misoriented_scan:rot90", all_artifacts)
+                # 15% clean L0 (3/20)
+                self.assertEqual(sum(1 for it in items if it["quality_level"] == 0), 3)
 
 
 if __name__ == "__main__":

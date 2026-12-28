@@ -1,0 +1,34 @@
+{
+  "schema_id": "weldpoint.ut.v1",
+  "track": "ut-extract",
+  "title": "Ultrasonic Testing (UT / UTT / PAUT) Report",
+  "fields": {
+    "report_number": "string - Unique identifier or number of the NDE Ultrasonic Testing report",
+    "report_date": "string - Date the examination report was issued in YYYY-MM-DD format",
+    "examination_type": "string - Ultrasonic examination method applied (UTT, UT-Shear, or PAUT)",
+    "client_name": "string - Name of the client or company requesting the ultrasonic inspection",
+    "project_name": "string - Name or title of the project related to the inspection",
+    "location": "string - Physical location or site where the examination was performed",
+    "line_or_drawing_number": "string - Primary piping line number or isometric drawing reference",
+    "inspector_name": "string - Full name of the certified inspector who conducted the examination",
+    "inspector_certification_number": "string - Certification or license number of the inspector",
+    "test_procedure_standard": "string - Reference to the standard procedure followed (e.g., ASME Sec. V Art. 4/5)",
+    "acceptance_criteria": "string - Code or specification used to accept or reject results (e.g., ASME B31.3)",
+    "instrument_model_serial": "string - Ultrasonic instrument make, model, and serial number",
+    "transducer_spec": "string - Transducer/probe frequency, element size or diameter, and beam angle",
+    "calibration_block": "string - Calibration block type, material, serial number, and thickness range",
+    "couplant": "string - Acoustic couplant material and batch/grade used during examination",
+    "material_velocity": "string - Calibrated acoustic velocity for the tested material (e.g., 0.2330 in/us)",
+    "readings_or_indications": [
+      {
+        "item_id": "string - CML identifier or weld ID inspected",
+        "component_description": "string - Component, line, or weld description",
+        "nominal_thickness_in": "number or null - Nominal pipe or component wall thickness in inches",
+        "measured_value": "string - Summary of measured thickness quadrants (T/N/B/S) or shear/PAUT indication metrics",
+        "pass_fail": "string - Pass or Fail",
+        "remarks": "string - Evaluation notes, discontinuity characterization, or wall-loss remarks"
+      }
+    ],
+    "conclusion": "string - Overall examination conclusion (Accept or Reject - Repair Required)"
+  }
+}

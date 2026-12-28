@@ -21,7 +21,7 @@ from typing import Any
 
 from fpdf import FPDF
 
-from generators.degrade import LEVEL_NAMES, degrade_pdf, parse_level
+from generators.degrade import LEVEL_NAMES, add_empirical_degrade_cli_args, degrade_pdf, parse_level
 
 TEMPLATES = ("strip_chart_packet", "heat_treat_cert_with_plot")
 
@@ -66,6 +66,51 @@ def _safe(text: str) -> str:
     return text.replace("\u2014", "-").replace("\u2013", "-").replace("\u00b0", " deg ")
 
 
+TC_COLORS = [
+    (182, 34, 46),   # #10 Crimson
+    (28, 78, 178),   # #11 Cobalt Blue
+    (26, 134, 62),   # #12 Forest Green
+    (212, 108, 18),  # #13 Burnt Orange
+    (124, 42, 156),  # #14 Deep Violet
+    (18, 136, 148),  # #15 Teal
+    (184, 38, 118),  # #16 Magenta
+    (118, 74, 34),   # #17 Dark Brown
+]
+
+
+@dataclass
+class TcChannel:
+    channel_id: str
+    weld_id: str
+    rgb: tuple[int, int, int]
+    temp_offset: float
+    spike_u: float | None
+    spike_delta: float
+
+
+def _build_tc_channels(seed: str, weld_numbers: list[str], units: str) -> list[TcChannel]:
+    """Deterministically generate 4-8 multi-color thermocouple channels (#10..#17) with occasional spikes."""
+    rng = _rng_for_seed(f"{seed}|tc_channels")
+    n_tc = rng.randint(4, 8)
+    max_off = 18.0 if units == "Fahrenheit" else 10.0
+    spike_mag_lo, spike_mag_hi = (110.0, 230.0) if units == "Fahrenheit" else (60.0, 130.0)
+    spike_indices = set(rng.sample(range(n_tc), k=rng.choice([1, 2])))
+    channels: list[TcChannel] = []
+    for idx in range(n_tc):
+        ch_id = f"#{10 + idx}"
+        weld_id = weld_numbers[idx % len(weld_numbers)]
+        rgb = TC_COLORS[idx % len(TC_COLORS)]
+        offset = round(rng.uniform(-max_off, max_off), 1)
+        if idx in spike_indices:
+            spike_u = round(rng.uniform(0.18, 0.84), 3)
+            spike_delta = round(rng.choice([-1.0, 1.0]) * rng.uniform(spike_mag_lo, spike_mag_hi), 1)
+        else:
+            spike_u = None
+            spike_delta = 0.0
+        channels.append(TcChannel(ch_id, weld_id, rgb, offset, spike_u, spike_delta))
+    return channels
+
+
 def _draw_thermal_plot(
     pdf: FPDF,
     x: float,
@@ -75,10 +120,37 @@ def _draw_thermal_plot(
     curve: list[dict[str, Any]],
     units: str,
     soak_temp: int,
+    *,
+    tc_channels: list[TcChannel] | None = None,
+    legend_x: float | None = None,
+    legend_w: float = 82.0,
+    seed_str: str = "pwht",
 ) -> None:
-    """Draw a vector time-vs-temperature strip chart with gridlines and red trace."""
+    """Draw a vector time-vs-temperature strip chart with 4-8 multi-color TC traces & left-margin legend."""
     max_y = 2000 if units == "Fahrenheit" else 1000
     step_y = 200 if units == "Fahrenheit" else 100
+
+    # Left-margin TC legend (if provided)
+    if tc_channels and legend_x is not None:
+        leg_h = min(h, 20.0 + len(tc_channels) * 14.5 + 8.0)
+        pdf.set_draw_color(120, 128, 140)
+        pdf.set_fill_color(250, 251, 253)
+        pdf.set_line_width(0.6)
+        pdf.rect(legend_x, y, legend_w, leg_h, style="DF")
+        pdf.set_font("Helvetica", "B", 6.8)
+        pdf.set_text_color(30, 36, 46)
+        pdf.set_xy(legend_x + 3, y + 4)
+        pdf.cell(legend_w - 6, 10, "TC CHANNELS", align="C")
+        ly = y + 17.5
+        for ch in tc_channels:
+            pdf.set_draw_color(*ch.rgb)
+            pdf.set_line_width(1.6)
+            pdf.line(legend_x + 5, ly + 4, legend_x + 17, ly + 4)
+            pdf.set_font("Helvetica", "", 6.6)
+            pdf.set_text_color(28, 34, 44)
+            pdf.set_xy(legend_x + 20, ly)
+            pdf.cell(legend_w - 23, 9, _safe(f"{ch.channel_id} {ch.weld_id}"))
+            ly += 14.5
 
     # Chart frame & subtle grid
     pdf.set_draw_color(210, 216, 224)
@@ -88,8 +160,8 @@ def _draw_thermal_plot(
         pdf.line(x, py, x + w, py)
         pdf.set_font("Helvetica", "", 7)
         pdf.set_text_color(70, 76, 86)
-        pdf.set_xy(x - 36, py - 4)
-        pdf.cell(32, 8, f"{temp:,}", align="R")
+        pdf.set_xy(x - 34, py - 4)
+        pdf.cell(30, 8, f"{temp:,}", align="R")
 
     n = len(curve)
     for idx, pt in enumerate(curve):
@@ -106,18 +178,42 @@ def _draw_thermal_plot(
     pdf.line(x, y, x, y + h)
     pdf.line(x, y + h, x + w, y + h)
 
-    # Red thermal trace
-    pdf.set_draw_color(182, 42, 54)
-    pdf.set_line_width(1.6)
-    coords = [
-        (x + (i / max(1, n - 1)) * w, y + h - (pt["temperature"] / max_y) * h)
-        for i, pt in enumerate(curve)
-    ]
-    for (x1, y1), (x2, y2) in zip(coords, coords[1:]):
-        pdf.line(x1, y1, x2, y2)
-    # Mark checkpoint dots
-    pdf.set_fill_color(182, 42, 54)
-    for cx, cy in coords:
+    # Helper to interpolate base curve temperature at u in [0, 1]
+    def _interp_base(u: float) -> float:
+        pos = u * (n - 1)
+        i0 = min(n - 2, max(0, int(pos)))
+        frac = pos - i0
+        t0_v = float(curve[i0]["temperature"])
+        t1_v = float(curve[i0 + 1]["temperature"])
+        return t0_v + (t1_v - t0_v) * frac
+
+    # Multi-color overlapping thermocouple traces (#10..#17) with occasional sharp TC noise spikes
+    channels = tc_channels or [TcChannel("#10", "", (182, 42, 54), 0.0, None, 0.0)]
+    jitter_amp = 4.5 if units == "Fahrenheit" else 2.5
+    n_samples = 72
+    for ch_idx, ch in enumerate(channels):
+        crng = _rng_for_seed(f"{seed_str}|trace|{ch.channel_id}")
+        pdf.set_draw_color(*ch.rgb)
+        pdf.set_line_width(1.15 if ch_idx > 0 else 1.45)
+        pts: list[tuple[float, float]] = []
+        for s in range(n_samples + 1):
+            u = s / float(n_samples)
+            base_t = _interp_base(u)
+            # Ramp/soak envelope so endpoints start near ambient
+            env = min(1.0, u * 4.0) * min(1.0, (1.0 - u) * 5.0 + 0.35)
+            temp_v = base_t + ch.temp_offset * env + crng.uniform(-jitter_amp, jitter_amp)
+            if ch.spike_u is not None and abs(u - ch.spike_u) < (0.8 / n_samples):
+                temp_v += ch.spike_delta
+            temp_v = max(0.0, min(float(max_y), temp_v))
+            pts.append((x + u * w, y + h - (temp_v / max_y) * h))
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            pdf.line(x1, y1, x2, y2)
+
+    # Mark nominal checkpoint dots on primary trace
+    pdf.set_fill_color(182, 34, 46)
+    for i, pt in enumerate(curve):
+        cx = x + (i / max(1, n - 1)) * w
+        cy = y + h - (pt["temperature"] / max_y) * h
         pdf.ellipse(cx - 2, cy - 2, 4, 4, style="F")
 
     # Prominent red soak callout box (like real PWHT strip charts!)
@@ -145,6 +241,7 @@ class PwhtSpec:
     material_desc: str
     line_iso: str
     chart_id: str
+    tc_channels: list[TcChannel]
     truth: dict[str, Any]
 
 
@@ -235,6 +332,7 @@ def synthesize_pwht(seed: str, *, template: str | None = None) -> PwhtSpec:
         material_desc=mat,
         line_iso=line_iso,
         chart_id=chart_id,
+        tc_channels=_build_tc_channels(seed, weld_nums, units),
         truth=truth,
     )
 
@@ -270,19 +368,37 @@ def _render_strip_chart_packet(spec: PwhtSpec, out_pdf: Path) -> None:
     pdf.line(32, 68, 760, 68)
 
     _draw_thermal_plot(
-        pdf, 74, 88, 675, 455,
+        pdf, 152, 84, 600, 424,
         ht["temperature_curve"], ht["temperature_units"], ht["temperature"],
+        tc_channels=spec.tc_channels,
+        legend_x=28,
+        legend_w=86,
+        seed_str=spec.seed,
     )
 
-    pdf.set_font("Helvetica", "", 8)
-    pdf.set_xy(74, 566)
+    # Notes box on strip chart with comma-separated multi-weld list
+    pdf.rect(28, 530, 728, 52)
+    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.set_xy(34, 534)
     pdf.cell(
-        675, 13,
+        716, 12,
+        _safe(
+            f"CHART NOTES & TREATED WELDS ({len(spec.tc_channels)} TCs: "
+            f"{spec.tc_channels[0].channel_id}..{spec.tc_channels[-1].channel_id}): "
+            f"{', '.join(t['weld_numbers'])}"
+        ),
+    )
+    pdf.set_font("Helvetica", "", 7.8)
+    pdf.set_xy(34, 548)
+    pdf.cell(
+        716, 12,
         _safe(
             f"Soak: {ht['temperature']} {ht['temperature_units']} for {ht['duration']}  |  "
             f"Heat Rate: {ht['heating_rate']}  |  Cool Rate: {ht['cooling_rate']}  |  Page 1 of 2"
         ),
     )
+    pdf.set_xy(34, 562)
+    pdf.cell(716, 12, _safe(f"Remarks: {t['remarks']}"))
 
     # --- PAGE 2: PORTRAIT PWHT CERTIFICATE & EQUIPMENT LOG ---
     pdf.add_page(orientation="P", format="letter")
@@ -370,14 +486,17 @@ def _render_strip_chart_packet(spec: PwhtSpec, out_pdf: Path) -> None:
         pdf.cell(110, 17, eq["calibration_status"], border=1, align="C")
         y += 17
 
-    y += 18
-    pdf.rect(38, y, 536, 48)
+    y += 16
+    pdf.rect(38, y, 536, 56)
     pdf.set_font("Helvetica", "B", 8)
     pdf.set_xy(44, y + 4)
-    pdf.cell(120, 12, "REMARKS:")
-    pdf.set_font("Helvetica", "", 8.5)
+    pdf.cell(524, 12, _safe(f"NOTES / REMARKS (WELDS: {', '.join(t['weld_numbers'])}):"))
+    pdf.set_font("Helvetica", "", 8.3)
     pdf.set_xy(44, y + 18)
-    pdf.multi_cell(524, 13, _safe(t["remarks"]))
+    pdf.multi_cell(
+        524, 12.5,
+        _safe(f"{t['remarks']}  TC Channels: {', '.join(ch.channel_id for ch in spec.tc_channels)}."),
+    )
 
     y = 695
     pdf.line(38, y, 270, y)
@@ -441,14 +560,18 @@ def _render_heat_treat_cert_with_plot(spec: PwhtSpec, out_pdf: Path) -> None:
         border=1, fill=True,
     )
 
-    # Embedded thermal plot
+    # Embedded thermal plot with left-margin TC legend
     _draw_thermal_plot(
-        pdf, 74, y + 32, 492, 220,
+        pdf, 148, y + 30, 424, 214,
         ht["temperature_curve"], ht["temperature_units"], ht["temperature"],
+        tc_channels=spec.tc_channels,
+        legend_x=36,
+        legend_w=76,
+        seed_str=spec.seed,
     )
 
     # Compact time/temp log row
-    y_log = y + 274
+    y_log = y + 266
     pdf.set_font("Helvetica", "B", 7.5)
     pdf.set_xy(36, y_log)
     pdf.cell(540, 12, "RECORDED CYCLE POINTS:")
@@ -459,7 +582,7 @@ def _render_heat_treat_cert_with_plot(spec: PwhtSpec, out_pdf: Path) -> None:
     pdf.cell(540, 16, pts_str, border=1, align="C")
 
     # Equipment table
-    y_eq = y_log + 24
+    y_eq = y_log + 22
     pdf.set_xy(36, y_eq)
     pdf.set_fill_color(235, 239, 246)
     pdf.set_font("Helvetica", "B", 8)
@@ -475,10 +598,17 @@ def _render_heat_treat_cert_with_plot(spec: PwhtSpec, out_pdf: Path) -> None:
         pdf.cell(110, 16, eq["calibration_status"], border=1, align="C")
         y_eq += 16
 
-    y_rem = y_eq + 14
-    pdf.set_font("Helvetica", "", 8.2)
-    pdf.set_xy(36, y_rem)
-    pdf.multi_cell(540, 12, _safe(f"Remarks: {t['remarks']}"))
+    y_rem = y_eq + 10
+    pdf.rect(36, y_rem, 540, 46)
+    pdf.set_font("Helvetica", "B", 7.8)
+    pdf.set_xy(42, y_rem + 4)
+    pdf.cell(528, 11, _safe(f"NOTES / TREATED WELDS: {', '.join(t['weld_numbers'])}"))
+    pdf.set_font("Helvetica", "", 8)
+    pdf.set_xy(42, y_rem + 17)
+    pdf.multi_cell(
+        528, 11.5,
+        _safe(f"Remarks: {t['remarks']}  TCs: {', '.join(ch.channel_id for ch in spec.tc_channels)}."),
+    )
 
     pdf.set_font("Helvetica", "B", 8.5)
     pdf.set_xy(36, 725)
@@ -502,6 +632,11 @@ def generate_pwht_document(
     level: int | str = 0,
     template: str | None = None,
     save_png: bool = True,
+    bilevel_fax: bool = False,
+    camera_photo: bool = False,
+    qc_annotations: bool = False,
+    multi_gen_copy: bool = False,
+    misoriented_scan: str | None = None,
 ) -> dict[str, Any]:
     lvl = parse_level(level)
     level_name = LEVEL_NAMES[lvl]
@@ -515,8 +650,19 @@ def generate_pwht_document(
 
     final_pdf = out_root / f"{safe_seed}_L{lvl}_{level_name}.pdf"
     png_dir = out_root / "png" if save_png else None
-    deg = degrade_pdf(clean_pdf, final_pdf, seed=seed, level=lvl, png_dir=png_dir)
-    if lvl > 0 and clean_pdf.exists():
+    deg = degrade_pdf(
+        clean_pdf,
+        final_pdf,
+        seed=seed,
+        level=lvl,
+        png_dir=png_dir,
+        bilevel_fax=bilevel_fax,
+        camera_photo=camera_photo,
+        qc_annotations=qc_annotations,
+        multi_gen_copy=multi_gen_copy,
+        misoriented_scan=misoriented_scan,
+    )
+    if (lvl > 0 or deg.applied_artifacts) and clean_pdf.exists():
         clean_pdf.unlink()
 
     truth_path = out_root / f"{safe_seed}_L{lvl}_{level_name}.truth.json"
@@ -545,8 +691,20 @@ def main() -> None:
     p.add_argument("--level", default="0")
     p.add_argument("--template", default=None, choices=TEMPLATES)
     p.add_argument("--no-png", action="store_true")
+    add_empirical_degrade_cli_args(p)
     args = p.parse_args()
-    meta = generate_pwht_document(args.seed, args.out_dir, level=args.level, template=args.template, save_png=not args.no_png)
+    meta = generate_pwht_document(
+        args.seed,
+        args.out_dir,
+        level=args.level,
+        template=args.template,
+        save_png=not args.no_png,
+        bilevel_fax=args.bilevel_fax,
+        camera_photo=args.camera_photo,
+        qc_annotations=args.qc_annotations,
+        multi_gen_copy=args.multi_gen_copy,
+        misoriented_scan=args.misoriented_scan,
+    )
     print(json.dumps({"pdf": meta["pdf_path"], "truth": meta["truth_path"], "template": meta["template"]}))
 
 

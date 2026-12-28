@@ -1,0 +1,33 @@
+{
+  "schema_id": "weldpoint.pt_mt.v1",
+  "track": "pt-mt-extract",
+  "title": "Liquid Penetrant (PT) / Magnetic Particle (MT) Examination Report",
+  "fields": {
+    "report_number": "string - Unique identifier or number of the PT or MT examination report",
+    "report_date": "string - Date the report was issued in YYYY-MM-DD format",
+    "nde_method": "string - Surface NDE method performed (PT or MT)",
+    "technique_summary": "string - Summary of technique options selected (e.g., Visible Solvent Removable or Wet Visible AC Yoke Continuous)",
+    "client_name": "string - Name of the client or company requesting the inspection",
+    "project_name": "string - Name or title of the project related to the inspection",
+    "location": "string - Physical location or site where the inspection was performed",
+    "inspector_name": "string - Full name of the certified inspector who conducted the examination",
+    "inspector_certification_number": "string - Certification or license number of the inspector",
+    "test_procedure_standard": "string - Reference to the NDE procedure and governing standard (e.g., ASME Sec. V Art. 6/7)",
+    "acceptance_criteria": "string - Acceptance criteria applied (e.g., ASME B31.3, AWS D1.1)",
+    "surface_temperature_f": "integer - Measured test surface temperature in degrees Fahrenheit",
+    "light_intensity_fc": "integer - Measured white-light intensity at the test surface in foot-candles",
+    "light_meter_serial": "string - Serial number of the calibrated light meter used",
+    "consumables_or_equipment": "string - Summary of PT 4-stage consumable batch numbers or MT yoke/gauss/lift check details",
+    "welds_inspected": [
+      {
+        "drawing_number": "string - Isometric or fabrication drawing number",
+        "weld_id": "string - Unique weld identifier",
+        "size_schedule": "string - Pipe diameter and schedule or weld size",
+        "welder_id": "string - Welder stamp or stencil identifier",
+        "pass_fail": "string - Pass or Fail",
+        "indication_remarks": "string - Observed indication description or None"
+      }
+    ],
+    "conclusion": "string - Overall examination conclusion (Accept or Reject - Repair Required)"
+  }
+}

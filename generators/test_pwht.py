@@ -51,6 +51,57 @@ class PwhtGeneratorTests(unittest.TestCase):
             finally:
                 doc_bad.close()
 
+    def test_multi_tc_traces_legend_notes_and_degrade_flags(self):
+        spec = synthesize_pwht("practice-pwht-tc-01", template="strip_chart_packet")
+        self.assertTrue(4 <= len(spec.tc_channels) <= 8)
+        self.assertEqual(spec.tc_channels[0].channel_id, "#10")
+        self.assertTrue(any(ch.spike_u is not None for ch in spec.tc_channels))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            meta = generate_pwht_document(
+                "practice-pwht-tc-01",
+                root / "clean",
+                level="digital-clean",
+                template="strip_chart_packet",
+            )
+            truth = json.loads(Path(meta["truth_path"]).read_text(encoding="utf-8"))
+            doc = fitz.open(meta["pdf_path"])
+            try:
+                p1_text = doc[0].get_text()
+                p2_text = doc[1].get_text()
+            finally:
+                doc.close()
+
+            # Left-margin TC legend and comma-separated multi-weld list in notes box
+            self.assertIn("TC CHANNELS", p1_text)
+            self.assertIn("#10", p1_text)
+            self.assertIn("#13", p1_text)
+            comma_welds = ", ".join(truth["weld_numbers"])
+            self.assertIn(comma_welds, p1_text)
+            self.assertIn(comma_welds, p2_text)
+
+            # Verify forwarding of the 5 empirical degrade flags
+            meta_deg = generate_pwht_document(
+                "practice-pwht-tc-deg",
+                root / "deg",
+                level="digital-clean",
+                template="heat_treat_cert_with_plot",
+                qc_annotations=True,
+                multi_gen_copy=True,
+                misoriented_scan="rot270",
+            )
+            applied = meta_deg["degradation"]["applied_artifacts"]
+            self.assertIn("qc_annotations", applied)
+            self.assertIn("multi_gen_copy", applied)
+            self.assertIn("misoriented_scan:rot270", applied)
+            doc_deg = fitz.open(meta_deg["pdf_path"])
+            try:
+                self.assertEqual(doc_deg[0].get_text().strip(), "")
+                self.assertGreater(doc_deg[0].rect.width, doc_deg[0].rect.height)
+            finally:
+                doc_deg.close()
+
 
 if __name__ == "__main__":
     unittest.main()

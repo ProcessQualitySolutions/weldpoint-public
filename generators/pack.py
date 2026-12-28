@@ -18,10 +18,20 @@ import tempfile
 import zipfile
 
 from generators.calibration import generate_calibration_document
-from generators.degrade import LEVEL_NAMES
+from generators.degrade import (
+    LEVEL_NAMES,
+    MISORIENTED_SCAN_MODES,
+    add_empirical_degrade_cli_args,
+    parse_misoriented_scan,
+)
+from generators.hardness_ferrite import generate_hardness_ferrite_document
+from generators.hydro_vt import generate_hydro_vt_document
 from generators.mtr import generate_mtr_document
+from generators.pmi import generate_pmi_document
+from generators.pt_mt import generate_pt_mt_document
 from generators.pwht import generate_pwht_document
 from generators.rt import generate_rt_document
+from generators.ut import generate_ut_document
 from generators.wps import generate_wps_document
 
 SCHEMAS_DIR = Path(__file__).resolve().parent / "schemas"
@@ -52,7 +62,69 @@ DOC_TYPES = {
         "schema_file": "pwht.schema.json",
         "fn": generate_pwht_document,
     },
+    "ut": {
+        "track": "ut-extract",
+        "schema_file": "ut.schema.json",
+        "fn": generate_ut_document,
+    },
+    "pt_mt": {
+        "track": "pt-mt-extract",
+        "schema_file": "pt_mt.schema.json",
+        "fn": generate_pt_mt_document,
+    },
+    "pmi": {
+        "track": "pmi-extract",
+        "schema_file": "pmi.schema.json",
+        "fn": generate_pmi_document,
+    },
+    "hardness_ferrite": {
+        "track": "ht-ft-extract",
+        "schema_file": "hardness_ferrite.schema.json",
+        "fn": generate_hardness_ferrite_document,
+    },
+    "hydro_vt": {
+        "track": "hydro-vt-extract",
+        "schema_file": "hydro_vt.schema.json",
+        "fn": generate_hydro_vt_document,
+    },
 }
+
+# Interleaved 20-slot empirical calibration mix derived from real-world QC corpus audit:
+#   3/20 (15%) digital-clean (L0)
+#   6/20 (30%) raster-clean (L1)
+#   6/20 (30%) scan-light (L2, half with qc_annotations)
+#   5/20 (25%) stress-test tail (scan-bad, bilevel_fax, multi_gen_copy+qc, camera_photo, misoriented_scan)
+_EMPIRICAL_MIX_SCHEDULE: tuple[tuple[int, dict[str, object]], ...] = (
+    (0, {}),
+    (1, {}),
+    (2, {}),
+    (3, {}),
+    (1, {}),
+    (2, {"qc_annotations": True}),
+    (1, {"bilevel_fax": True}),
+    (0, {}),
+    (1, {}),
+    (2, {}),
+    (2, {"multi_gen_copy": True, "qc_annotations": True}),
+    (1, {}),
+    (2, {"qc_annotations": True}),
+    (1, {"camera_photo": True}),
+    (0, {}),
+    (1, {}),
+    (2, {}),
+    (2, {"misoriented_scan": "CYCLE"}),
+    (1, {}),
+    (2, {"qc_annotations": True}),
+)
+
+
+def _empirical_profile_for_index(idx: int) -> tuple[int, dict[str, object]]:
+    lvl, raw = _EMPIRICAL_MIX_SCHEDULE[idx % len(_EMPIRICAL_MIX_SCHEDULE)]
+    flags = dict(raw)
+    if flags.get("misoriented_scan") == "CYCLE":
+        cycle_idx = idx // len(_EMPIRICAL_MIX_SCHEDULE)
+        flags["misoriented_scan"] = MISORIENTED_SCAN_MODES[cycle_idx % len(MISORIENTED_SCAN_MODES)]
+    return lvl, flags
 
 
 def validate_seed_prefix(seed_prefix: str, *, allow_non_practice: bool = False) -> None:
@@ -77,6 +149,12 @@ def build_pack(
     levels: tuple[int, ...] = (0, 1, 2, 3),
     include_pngs: bool = False,
     allow_non_practice: bool = False,
+    empirical_mix: bool = False,
+    bilevel_fax: bool = False,
+    camera_photo: bool = False,
+    qc_annotations: bool = False,
+    multi_gen_copy: bool = False,
+    misoriented_scan: str | None = None,
 ) -> dict:
     """Build a deterministic ZIP pack containing inputs/, truth/, schema.json, and manifest.json."""
     if doc_type not in DOC_TYPES:
@@ -84,6 +162,7 @@ def build_pack(
     if count < 1 or count > 2000:
         raise ValueError("count must be between 1 and 2000")
 
+    explicit_misorient = parse_misoriented_scan(misoriented_scan)
     cfg = DOC_TYPES[doc_type]
     prefix = seed_prefix or f"practice-{doc_type}"
     validate_seed_prefix(prefix, allow_non_practice=allow_non_practice)
@@ -99,10 +178,31 @@ def build_pack(
         with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("schema.json", schema_bytes)
             for idx in range(count):
-                lvl = levels[idx % len(levels)]
+                if empirical_mix:
+                    lvl, item_flags = _empirical_profile_for_index(idx)
+                else:
+                    lvl = levels[idx % len(levels)]
+                    item_flags = {}
+
+                eff_bilevel = bool(bilevel_fax or item_flags.get("bilevel_fax", False))
+                eff_camera = bool(camera_photo or item_flags.get("camera_photo", False))
+                eff_qc = bool(qc_annotations or item_flags.get("qc_annotations", False))
+                eff_multigen = bool(multi_gen_copy or item_flags.get("multi_gen_copy", False))
+                eff_misorient = explicit_misorient or item_flags.get("misoriented_scan")
+
                 seed = f"{prefix}-{idx + 1:04d}"
                 doc_id = f"{seed}_L{lvl}_{LEVEL_NAMES[lvl]}"
-                meta = cfg["fn"](seed, work / doc_id, level=lvl, save_png=include_pngs)
+                meta = cfg["fn"](
+                    seed,
+                    work / doc_id,
+                    level=lvl,
+                    save_png=include_pngs,
+                    bilevel_fax=eff_bilevel,
+                    camera_photo=eff_camera,
+                    qc_annotations=eff_qc,
+                    multi_gen_copy=eff_multigen,
+                    misoriented_scan=eff_misorient,
+                )
 
                 pdf_src = Path(meta["pdf_path"])
                 truth_src = Path(meta["truth_path"])
@@ -128,6 +228,7 @@ def build_pack(
                     "template": meta["template"],
                     "quality_level": lvl,
                     "quality_level_name": LEVEL_NAMES[lvl],
+                    "applied_artifacts": list(meta["degradation"].get("applied_artifacts", [])),
                     "input_pdf": pdf_arc,
                     "input_pngs": png_arcs,
                     "truth_json": truth_arc,
@@ -184,6 +285,12 @@ def main() -> None:
     p.add_argument("--seed-prefix", default=None, help="Must start with 'practice-' for public packs")
     p.add_argument("--include-pngs", action="store_true", help="Also bundle per-page PNG renders in inputs_png/")
     p.add_argument("--allow-non-practice", action="store_true", help="Allow train-* prefix for private training")
+    p.add_argument(
+        "--empirical-mix",
+        action="store_true",
+        help="Use empirical 15/30/30/25 quality & stress-test stratification (digital/raster/scan+qc/stress tail)",
+    )
+    add_empirical_degrade_cli_args(p)
     args = p.parse_args()
     res = build_pack(
         args.doc_type,
@@ -192,6 +299,12 @@ def main() -> None:
         seed_prefix=args.seed_prefix,
         include_pngs=args.include_pngs,
         allow_non_practice=args.allow_non_practice,
+        empirical_mix=args.empirical_mix,
+        bilevel_fax=args.bilevel_fax,
+        camera_photo=args.camera_photo,
+        qc_annotations=args.qc_annotations,
+        multi_gen_copy=args.multi_gen_copy,
+        misoriented_scan=args.misoriented_scan,
     )
     print(json.dumps(res, indent=2))
 
