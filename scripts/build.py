@@ -79,7 +79,29 @@ tr.is-dimmed{opacity:.55}
 .under{margin-top:12px!important;font-size:.84rem!important}.under strong{color:var(--ink)}
 .runline{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);margin-top:10px!important;font-size:.82rem!important}
 .pin-note{color:var(--blue);font-weight:600;margin-left:8px;cursor:pointer;text-decoration:underline;background:none;border:none;font-size:inherit;padding:0}
-footer{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid var(--line);margin-top:26px;padding:20px 0 32px;color:var(--muted);font-size:.84rem}footer h3{margin:0 0 6px;color:var(--ink);font-size:.86rem}footer p{margin:0}footer a{font-weight:700;color:var(--blue);text-decoration:none}
+.doc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.doc-item{background:#f8f9fc;border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.doc-item h3{margin:0;font:700 1.02rem/1.22 Georgia,serif;color:var(--ink)}
+.doc-item p{margin:0;font-size:.86rem;color:var(--muted)}
+.doc-item ul{margin:2px 0 0;padding-left:18px;color:var(--muted);font-size:.83rem;line-height:1.45}
+.doc-item a.doc-filter-link{margin-top:auto;padding-top:6px;font-size:.82rem;font-weight:700;color:var(--blue);text-decoration:none}
+.doc-item a.doc-filter-link:hover{text-decoration:underline;text-underline-offset:3px}
+.method-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;margin-top:14px}
+.method-block h3{margin:0 0 6px;color:var(--ink);font-size:.92rem;font-weight:700}
+.method-block p{margin:0;color:var(--muted);font-size:.87rem;line-height:1.58}
+.method-block p+p{margin-top:8px}
+.method-block a{font-weight:700;color:var(--blue);text-decoration:none}
+.method-block a:hover{text-decoration:underline;text-underline-offset:3px}
+.method-block code{font-size:.9em;color:var(--ink);background:#f1f4f9;padding:1px 4px;border-radius:3px}
+.method-safety{margin-top:10px;padding:10px 12px;background:#f8f9fc;border:1px solid var(--line);border-left:3px solid var(--wine);border-radius:4px;font-size:.84rem;color:var(--muted)}
+.method-safety strong{color:var(--ink)}
+footer.site-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;border-top:1px solid var(--line);margin-top:24px;padding:18px 0 32px;color:var(--muted);font-size:.84rem}
+footer.site-foot b{color:var(--ink)}
+footer.site-foot p{margin:0}
+footer.site-foot p a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.foot-links{margin-left:auto;display:flex;flex-wrap:wrap;gap:14px}
+.foot-links a{font-weight:700;color:var(--blue);text-decoration:none}
+.foot-links a:hover{text-decoration:underline;text-underline-offset:3px}
 /* Comparison Modal */
 dialog.compare-modal{border:1px solid var(--line);border-radius:10px;padding:0;width:min(760px,94vw);max-height:85vh;background:#fff;color:var(--ink);box-shadow:0 22px 60px rgba(15,23,42,.22)}
 dialog.compare-modal::backdrop{background:rgba(15,23,42,.45)}
@@ -102,20 +124,20 @@ table.matrix input[type=checkbox]{width:15px;height:15px;accent-color:var(--ink)
 .modal-foot{display:flex;align-items:center;justify-content:space-between;padding:11px 18px;border-top:1px solid var(--line);background:#f8f9fc;font-size:12.5px;color:var(--muted)}
 .modal-done{appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:6px 16px;font:600 12.5px Arial;cursor:pointer}
 .mobile-name-row{display:none}
-@media (max-width:850px){.nav,.wrap{padding:0 22px}}
-@media (max-width:640px){.nav,.wrap{padding:0 16px}.hero{padding:20px 0 14px}.hero p{font-size:.94rem}.card{padding:16px 14px}footer{grid-template-columns:1fr;gap:16px}.plot text{font-size:14px}.plot text.axis{font-size:12px}.skill-stats{grid-template-columns:1fr;gap:8px}.skill-plot text.sp-model{font-size:13px}.filter-bar{padding:10px 12px}thead th:nth-child(1),tr.data-row td:nth-child(1){display:none}thead th:nth-child(2),tr.data-row td:nth-child(2){width:34%;padding-right:10px}thead th:nth-child(3),tr.data-row td:nth-child(3){width:34%;padding-left:4px;padding-right:10px}thead th:nth-child(4),tr.data-row td:nth-child(4){width:32%;padding-left:4px}.mobile-name-row{display:table-row;cursor:pointer}.mobile-name-row td{display:table-cell;width:auto;padding:9px 0 2px;border-bottom:none}.mobile-name-row+tr.data-row td{padding-top:3px;padding-bottom:9px}}
+@media (max-width:850px){.nav,.wrap{padding:0 22px}.doc-grid,.method-grid{grid-template-columns:1fr}}
+@media (max-width:640px){.nav,.wrap{padding:0 16px}.hero{padding:20px 0 14px}.hero p{font-size:.94rem}.card{padding:16px 14px}.foot-links{margin-left:0}.plot text{font-size:14px}.plot text.axis{font-size:12px}.skill-stats{grid-template-columns:1fr;gap:8px}.skill-plot text.sp-model{font-size:13px}.filter-bar{padding:10px 12px}thead th:nth-child(1),tr.data-row td:nth-child(1){display:none}thead th:nth-child(2),tr.data-row td:nth-child(2){width:34%;padding-right:10px}thead th:nth-child(3),tr.data-row td:nth-child(3){width:34%;padding-left:4px;padding-right:10px}thead th:nth-child(4),tr.data-row td:nth-child(4){width:32%;padding-left:4px}.mobile-name-row{display:table-row;cursor:pointer}.mobile-name-row td{display:table-cell;width:auto;padding:9px 0 2px;border-bottom:none}.mobile-name-row+tr.data-row td{padding-top:3px;padding-bottom:9px}}
 """.strip()
 
 
-def site_header(active="benchmarks"):
+def site_header(active="weldbench"):
     links = [
         ("/", "Home", "home"),
-        ("/benchmarks/", "Benchmarks", "benchmarks"),
-        ("/generators/", "Generators", "generators"),
+        ("/weldbench/", "WeldBench", "weldbench"),
+        ("/qvdbench/", "QVDBench", "qvdbench"),
     ]
     nav_items = []
     for href, label, key in links:
-        attr = ' aria-current="location"' if key == active else ""
+        attr = ' aria-current="page"' if key == active else ""
         nav_items.append(f'<a href="{href}"{attr}>{label}</a>')
     return (
         '<header class="site-header"><div class="nav">'
@@ -532,7 +554,7 @@ function renderSkillChart(pool){{
   if(!rows.length){{
     if(statsEl)statsEl.innerHTML='';
     if(keyEl)keyEl.innerHTML='';
-    plotEl.innerHTML='<p class="under">Need at least two methods per model to compare skills.</p>';
+    plotEl.innerHTML='<p class="under">Need at least two evaluation methods per model to compare harnesses.</p>';
     if(noteEl)noteEl.textContent='';
     return;
   }}
@@ -586,7 +608,7 @@ function renderSkillChart(pool){{
     s.push(`<text x="${{x.toFixed(1)}}" y="${{T-12}}" text-anchor="middle" class="sp-axis">${{pct}}%</text>`);
   }}
   s.push(`<text x="${{(L+W/2).toFixed(1)}}" y="${{H-6}}" text-anchor="middle" class="sp-axis">FULL-RECORD F1 (%) — HIGHER IS BETTER</text>`);
-  s.push(`<text x="${{(R+44).toFixed(1)}}" y="${{T-12}}" text-anchor="middle" class="sp-axis">SKILL LIFT</text>`);
+  s.push(`<text x="${{(R+44).toFixed(1)}}" y="${{T-12}}" text-anchor="middle" class="sp-axis">METHOD LIFT</text>`);
 
   // Subtle vertical average reference lines
   if(aOS!==null)s.push(`<line x1="${{xOf(aOS).toFixed(1)}}" y1="${{T-4}}" x2="${{xOf(aOS).toFixed(1)}}" y2="${{T+rows.length*RH}}" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1" opacity=".7"/>`);
@@ -638,9 +660,9 @@ function renderSkillChart(pool){{
     s.push(`</g>`);
   }});
 
-  plotEl.innerHTML=`<svg viewBox="0 0 960 ${{H}}" role="img" aria-label="Skill separation across models">${{s.join('')}}</svg>`;
+  plotEl.innerHTML=`<svg viewBox="0 0 960 ${{H}}" role="img" aria-label="Evaluation harness separation across models">${{s.join('')}}</svg>`;
   if(noteEl){{
-    noteEl.innerHTML=`<strong>Skill leader count (${{rows.length}} models):</strong> MapFlashCard leads on ${{fcWins}}, MapLoupe leads on ${{mlWins}}${{osWins?`, OneShot leads on ${{osWins}}`:''}}. Frontier models peak on MapFlashCard; smaller models often gain more from MapLoupe's tight zoom crops.`;
+    noteEl.innerHTML=`<strong>Evaluation harness leader count (${{rows.length}} models):</strong> MapFlashCard leads on ${{fcWins}}, MapLoupe leads on ${{mlWins}}${{osWins?`, OneShot leads on ${{osWins}}`:''}}. Frontier models peak on MapFlashCard; smaller models often gain more from MapLoupe's tight zoom crops.`;
   }}
 }}
 
@@ -842,39 +864,70 @@ update();
         if is_weld
         else "document headers, tables, heat/weld numbers, and pass/fail or calibration ranges."
     )
+    eyebrow_text = (
+        "Piping Isometrics · Benchmark v1.0"
+        if is_weld
+        else "Quality Verification Documents · Planned"
+    )
     page_index_items = (
-        '<li><a href="#compare">Chart and table</a></li><li><a href="#skills">Skill comparison</a></li><li><a href="#methods">Methodology</a></li>'
+        '<li><a href="#compare">Chart and table</a></li><li><a href="#skills">Evaluation methods</a></li><li><a href="#methods">Methodology</a></li>'
         if is_weld
-        else '<li><a href="#compare">Chart and table</a></li><li><a href="#methods">Methodology</a></li>'
+        else '<li><a href="#compare">Chart and table</a></li><li><a href="#doc-types">Document types</a></li><li><a href="#methods">Methodology</a></li>'
     )
-    skill_card_html = (
-        '<section class="card" id="skills">'
-        '<div class="headflex"><div><div class="smallcaps">03 / Skill comparison</div>'
-        '<h2>How much do skills help?</h2>'
-        '<p>Same model tested across OneShot (no tools), MapLoupe (zoom crops), and MapFlashCard (visual flash cards). Each bar spans a model\'s lowest to highest score.</p>'
-        '</div></div>'
-        '<div class="skill-stats" id="skill-stats"></div>'
-        '<div class="key" id="skill-key"></div>'
-        '<div class="skill-plot" id="skill-plot"></div>'
-        '<p class="under" id="skill-note"></p>'
-        '</section>'
-        if is_weld
-        else ""
-    )
+    if is_weld:
+        third_card_html = (
+            '<section class="card" id="skills">'
+            '<div class="headflex"><div><div class="smallcaps">03 / Evaluation methods</div>'
+            '<h2>How much do agentic evaluation harnesses help?</h2>'
+            '<p>Same model tested across three evaluation methods on the identical 60-sheet isometric set: OneShot (single call, zero tools), MapLoupe (crop-and-zoom loupe tiles), and MapFlashCard (12 synthetic reference cards with side-by-side verification). Each bar spans a model\'s lowest to highest score.</p>'
+            '</div></div>'
+            '<div class="skill-stats" id="skill-stats"></div>'
+            '<div class="key" id="skill-key"></div>'
+            '<div class="skill-plot" id="skill-plot"></div>'
+            '<p class="under" id="skill-note"></p>'
+            '</section>'
+        )
+    else:
+        doc_cards = []
+        for t in suite_tracks:
+            fields_li = "".join(f"<li>{escape(f)}</li>" for f in t["scored_fields"])
+            doc_cards.append(
+                '<article class="doc-item">'
+                f'<h3>{escape(t["filter_label"])}</h3>'
+                f'<p>{escape(t["summary"])}</p>'
+                f'<ul>{fields_li}</ul>'
+                f'<a class="doc-filter-link" href="/qvdbench/?doc={escape(t["filter_key"])}#compare">Filter {escape(t["filter_label"])} results &rarr;</a>'
+                '</article>'
+            )
+        third_card_html = (
+            '<section class="card" id="doc-types">'
+            '<div class="headflex"><div><div class="smallcaps">03 / Document types &amp; schemas</div>'
+            '<h2>Five construction quality record families</h2>'
+            '<p>Each record type uses a strict JSON extraction schema across multiple synthetic vendor and lab templates, tested from clean digital PDFs (L0) to rough jobsite scans (L3).</p>'
+            '</div></div>'
+            f'<div class="doc-grid">{"".join(doc_cards)}</div>'
+            '</section>'
+        )
+
+    other_href = "/qvdbench/" if is_weld else "/weldbench/"
+    other_label = "QVDBench" if is_weld else "WeldBench"
+    synth_heading = "Synthetic isometrics (SpoolLab + pcf2iso)" if is_weld else "Synthetic QVD packets &amp; scan levels"
+    canonical_url = f"https://weldpoint.ai/{suite_slug}/"
 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="{escape(suite_cfg['summary'])}">
+<link rel="canonical" href="{escape(canonical_url)}">
 <link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg">
-<title>{escape(suite_cfg['title'])} | WeldPoint Benchmarks</title>
+<title>{escape(suite_cfg['title'])} | WeldPoint</title>
 <style>{TRACK_CSS}</style>
 <link rel="stylesheet" href="/assets/navigation.css"></head>
 <body>
-{site_header("benchmarks")}
+{site_header(suite_slug)}
 <nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul>{page_index_items}</ul></div></nav>
 <main class="wrap" id="top">
 <section class="hero">
-<div class="eyebrow"><a href="/benchmarks/">Benchmarks</a> / {escape(suite_cfg['suite_label'])}</div>
+<div class="eyebrow">{eyebrow_text}</div>
 <h1>{escape(suite_cfg['title'])}</h1>
 <p>{escape(suite_cfg['summary'])}</p>
 </section>
@@ -907,9 +960,19 @@ update();
 <p class="under"><strong>Scored fields:</strong> {escape(scored_summary)}</p>
 <p class="runline" id="runline"></p>
 </section>
-{skill_card_html}
+{third_card_html}
+<section class="card method-card" id="methods">
+<div class="smallcaps">04 / Methodology</div>
+<h2>How {escape(suite_cfg['title'])} runs</h2>
+<div class="method-grid">
+<div class="method-block"><h3>Evaluation protocol</h3><p>{suite_cfg['method_config']}</p></div>
+<div class="method-block"><h3>{synth_heading}</h3><p>{suite_cfg['method_synthetic']}</p><p class="method-safety"><strong>Why generators are not distributed:</strong> {suite_cfg['method_safety']}</p></div>
+<div class="method-block"><h3>Cost, speed &amp; local models</h3><p>{suite_cfg['method_cost']}</p></div>
+<div class="method-block"><h3>Data &amp; shared standards</h3><p>Download aggregate results as <a href="/{escape(suite_slug)}/results.json">results.json</a> or review our cross-benchmark testing standards on the <a href="/#methodology">Home methodology section</a>.</p></div>
 </div>
-<footer id="methods"><div><h3>Configuration</h3><p>{suite_cfg['method_config']}</p></div><div><h3>Cost accounting</h3><p>{suite_cfg['method_cost']}</p><p style="margin-top:8px">Synthetic source: <a href="{escape(suite_cfg['generator_href'])}">{escape(suite_cfg['generator_label'])}</a></p></div></footer>
+</section>
+</div>
+<footer class="site-foot"><b>WeldPoint</b><p>By the <a href="https://qcdatabase.ai/">qcdatabase.ai</a> team.</p><span class="foot-links"><a href="/">Home</a><a href="{other_href}">{other_label}</a><a href="/{escape(suite_slug)}/results.json">JSON feed</a></span></footer>
 </main>
 <dialog id="model-modal" class="compare-modal" aria-labelledby="modal-title">
 <div class="modal-head"><h2 id="modal-title">Compare models &amp; benchmarks</h2><button type="button" id="close-modal" class="modal-close" aria-label="Close">×</button></div>
@@ -946,6 +1009,43 @@ def render_redirect_page(title, target_href, extra_script=""):
 """
 
 
+def write_feeds(site_origin="https://weldpoint.ai"):
+    sitemap_urls = [
+        f"{site_origin}/",
+        f"{site_origin}/weldbench/",
+        f"{site_origin}/qvdbench/",
+    ]
+    sitemap_entries = "".join(f"  <url><loc>{u}</loc></url>\n" for u in sitemap_urls)
+    (ROOT / "dist/sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{sitemap_entries}"
+        "</urlset>\n",
+        encoding="utf-8",
+    )
+    (ROOT / "dist/robots.txt").write_text(
+        "User-agent: *\n"
+        "Allow: /\n"
+        f"Sitemap: {site_origin}/sitemap.xml\n",
+        encoding="utf-8",
+    )
+    (ROOT / "dist/llms.txt").write_text(
+        "# WeldPoint\n\n"
+        "> Independent accuracy, cost, and speed benchmarks for AI models on piping isometric weld mapping (WeldBench) and construction quality verification document extraction (QVDBench), built by qcdatabase.ai using zero client data.\n\n"
+        "## Pages\n\n"
+        f"- [Home]({site_origin}/): Overview, benchmark summaries, and shared synthetic-data testing standards.\n"
+        f"- [WeldBench]({site_origin}/weldbench/): Interactive piping isometric weld-mapping benchmark comparing OneShot, MapLoupe, MapFlashCard, and Grounding.\n"
+        f"- [QVDBench]({site_origin}/qvdbench/): Interactive quality verification document extraction benchmark covering MTR, WPS, RT, PWHT, and Calibration records.\n\n"
+        "## JSON Data Feeds\n\n"
+        f"- [WeldBench Results JSON]({site_origin}/weldbench/results.json)\n"
+        f"- [QVDBench Results JSON]({site_origin}/qvdbench/results.json)\n\n"
+        "## Notes\n\n"
+        "- All benchmarks use private synthetic drawings and documents with zero client data.\n"
+        "- Synthetic data generators are held back from public release to prevent synthetic drawings or QC records from entering live construction projects.\n",
+        encoding="utf-8",
+    )
+
+
 def main():
     track_rows_map = {}
     for track in TRACKS:
@@ -957,7 +1057,7 @@ def main():
             track_rows_map[track["slug"]] = rows
             (out_dir / "results.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
             if track["slug"] == "weldbench-maploupe":
-                for legacy_dir in (ROOT / "dist/weldbench/agents", ROOT / "dist/weldbench", ROOT / "dist/benchmarks/weldbench-agents"):
+                for legacy_dir in (ROOT / "dist/weldbench/agents", ROOT / "dist/benchmarks/weldbench-agents"):
                     legacy_dir.mkdir(parents=True, exist_ok=True)
                     (legacy_dir / "results.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         else:
@@ -987,8 +1087,6 @@ def main():
                 "title": t["title"],
                 "summary": t["summary"],
                 "scored_fields": t["scored_fields"],
-                "generator_href": t["generator_href"],
-                "generator_label": t["generator_label"],
                 "count": len(rows),
             })
             for r in rows:
@@ -999,70 +1097,90 @@ def main():
                     "filter_label": t["filter_label"],
                 })
 
-        suite_dir = ROOT / "dist/benchmarks" / suite_slug
-        suite_dir.mkdir(parents=True, exist_ok=True)
-        html = render_unified_suite_page(suite_cfg, suite_tracks, combined_rows, tracks_meta)
-        (suite_dir / "index.html").write_text(html, encoding="utf-8")
-        (suite_dir / "results.json").write_text(
-            json.dumps({
-                "schema_version": 2,
-                "suite": suite_slug,
-                "unit": suite_cfg["unit"],
-                "metric": suite_cfg["primary_metric_label"],
-                "tracks": [t["slug"] for t in suite_tracks],
-                "rows": combined_rows,
-            }, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        suite_feed = json.dumps({
+            "schema_version": 2,
+            "suite": suite_slug,
+            "unit": suite_cfg["unit"],
+            "metric": suite_cfg["primary_metric_label"],
+            "tracks": [t["slug"] for t in suite_tracks],
+            "rows": combined_rows,
+        }, indent=2) + "\n"
 
-    run_example_dir = ROOT / "dist/benchmarks/weldbench-agents/runs/example"
-    run_example_dir.mkdir(parents=True, exist_ok=True)
-    run_example_html = (ROOT / "src/weldbench-run-example.html").read_text(encoding="utf-8")
-    (run_example_dir / "index.html").write_text(run_example_html, encoding="utf-8")
+        canonical_dir = ROOT / "dist" / suite_slug
+        canonical_dir.mkdir(parents=True, exist_ok=True)
+        html = render_unified_suite_page(suite_cfg, suite_tracks, combined_rows, tracks_meta)
+        (canonical_dir / "index.html").write_text(html, encoding="utf-8")
+        (canonical_dir / "results.json").write_text(suite_feed, encoding="utf-8")
+
+        legacy_suite_dir = ROOT / "dist/benchmarks" / suite_slug
+        legacy_suite_dir.mkdir(parents=True, exist_ok=True)
+        (legacy_suite_dir / "results.json").write_text(suite_feed, encoding="utf-8")
+
+    benchmarks_index_script = (
+        '<script>'
+        'var m={"#standards":"/#methodology","#weld-mapping":"/weldbench/","#document-extraction":"/qvdbench/"};'
+        'location.replace(m[location.hash]||"/#benchmarks");'
+        '</script>'
+    )
 
     redirects = [
-        (ROOT / "dist/weldbench/index.html", "WeldBench moved", "/benchmarks/weldbench/",
-         '<script src="/assets/legacy-weldbench-links.js"></script>'),
-        (ROOT / "dist/weldbench/agents/index.html", "WeldBench-MapLoupe moved", "/benchmarks/weldbench/?benchmark=maploupe",
-         '<script>location.replace("/benchmarks/weldbench/?benchmark=maploupe" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/weldbench-agents/index.html", "WeldBench-MapLoupe moved", "/benchmarks/weldbench/?benchmark=maploupe",
-         '<script>location.replace("/benchmarks/weldbench/?benchmark=maploupe" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/weldbench-mapflashcard/index.html", "WeldBench-MapFlashCard", "/benchmarks/weldbench/?benchmark=mapflashcard",
-         '<script>location.replace("/benchmarks/weldbench/?benchmark=mapflashcard" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/weldbench-maploupe/index.html", "WeldBench-MapLoupe", "/benchmarks/weldbench/?benchmark=maploupe",
-         '<script>location.replace("/benchmarks/weldbench/?benchmark=maploupe" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/weldbench-oneshot/index.html", "WeldBench-OneShot", "/benchmarks/weldbench/?benchmark=oneshot",
-         '<script>location.replace("/benchmarks/weldbench/?benchmark=oneshot" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/weldbench-grounding/index.html", "WeldBench-Grounding", "/benchmarks/weldbench/?benchmark=grounding",
-         '<script>location.replace("/benchmarks/weldbench/?benchmark=grounding" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/qvdbench-mtr/index.html", "QVDBench-MTR", "/benchmarks/qvdbench/?doc=mtr",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=mtr" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/qvdbench-wps/index.html", "QVDBench-WPS", "/benchmarks/qvdbench/?doc=wps",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=wps" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/qvdbench-rt/index.html", "QVDBench-RT", "/benchmarks/qvdbench/?doc=rt",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=rt" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/qvdbench-pwht/index.html", "QVDBench-PWHT", "/benchmarks/qvdbench/?doc=pwht",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=pwht" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/qvdbench-cal/index.html", "QVDBench-Cal", "/benchmarks/qvdbench/?doc=cal",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=cal" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/mtr-extract/index.html", "MTR-Extract moved to QVDBench", "/benchmarks/qvdbench/?doc=mtr",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=mtr" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/wps-extract/index.html", "WPS-Extract moved to QVDBench", "/benchmarks/qvdbench/?doc=wps",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=wps" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/rt-extract/index.html", "RT-Extract moved to QVDBench", "/benchmarks/qvdbench/?doc=rt",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=rt" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/pwht-extract/index.html", "PWHT-Extract moved to QVDBench", "/benchmarks/qvdbench/?doc=pwht",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=pwht" + location.hash);</script>'),
-        (ROOT / "dist/benchmarks/cal-extract/index.html", "Cal-Extract moved to QVDBench", "/benchmarks/qvdbench/?doc=cal",
-         '<script>location.replace("/benchmarks/qvdbench/?doc=cal" + location.hash);</script>'),
-        (ROOT / "dist/spoollab/index.html", "SpoolLab moved to Generators", "/generators/spoollab/",
-         '<script>location.replace("/generators/spoollab/" + location.hash);</script>'),
-        (ROOT / "dist/renderer/index.html", "pcf2iso Renderer moved to Generators", "/generators/pcf2iso/",
-         '<script>location.replace("/generators/pcf2iso/" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/index.html", "Benchmarks moved", "/", benchmarks_index_script),
+        (ROOT / "dist/benchmarks/weldbench/index.html", "WeldBench moved", "/weldbench/",
+         '<script>location.replace("/weldbench/" + location.search + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/qvdbench/index.html", "QVDBench moved", "/qvdbench/",
+         '<script>location.replace("/qvdbench/" + location.search + location.hash);</script>'),
+        (ROOT / "dist/weldbench/agents/index.html", "WeldBench-MapLoupe moved", "/weldbench/?benchmark=maploupe",
+         '<script>location.replace("/weldbench/?benchmark=maploupe" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/weldbench-agents/index.html", "WeldBench-MapLoupe moved", "/weldbench/?benchmark=maploupe",
+         '<script>location.replace("/weldbench/?benchmark=maploupe" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/weldbench-agents/runs/example/index.html", "WeldBench moved", "/weldbench/",
+         '<script>location.replace("/weldbench/");</script>'),
+        (ROOT / "dist/benchmarks/weldbench-mapflashcard/index.html", "WeldBench-MapFlashCard", "/weldbench/?benchmark=mapflashcard",
+         '<script>location.replace("/weldbench/?benchmark=mapflashcard" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/weldbench-maploupe/index.html", "WeldBench-MapLoupe", "/weldbench/?benchmark=maploupe",
+         '<script>location.replace("/weldbench/?benchmark=maploupe" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/weldbench-oneshot/index.html", "WeldBench-OneShot", "/weldbench/?benchmark=oneshot",
+         '<script>location.replace("/weldbench/?benchmark=oneshot" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/weldbench-grounding/index.html", "WeldBench-Grounding", "/weldbench/?benchmark=grounding",
+         '<script>location.replace("/weldbench/?benchmark=grounding" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/qvdbench-mtr/index.html", "QVDBench-MTR", "/qvdbench/?doc=mtr",
+         '<script>location.replace("/qvdbench/?doc=mtr" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/qvdbench-wps/index.html", "QVDBench-WPS", "/qvdbench/?doc=wps",
+         '<script>location.replace("/qvdbench/?doc=wps" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/qvdbench-rt/index.html", "QVDBench-RT", "/qvdbench/?doc=rt",
+         '<script>location.replace("/qvdbench/?doc=rt" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/qvdbench-pwht/index.html", "QVDBench-PWHT", "/qvdbench/?doc=pwht",
+         '<script>location.replace("/qvdbench/?doc=pwht" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/qvdbench-cal/index.html", "QVDBench-Cal", "/qvdbench/?doc=cal",
+         '<script>location.replace("/qvdbench/?doc=cal" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/mtr-extract/index.html", "MTR-Extract moved to QVDBench", "/qvdbench/?doc=mtr",
+         '<script>location.replace("/qvdbench/?doc=mtr" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/wps-extract/index.html", "WPS-Extract moved to QVDBench", "/qvdbench/?doc=wps",
+         '<script>location.replace("/qvdbench/?doc=wps" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/rt-extract/index.html", "RT-Extract moved to QVDBench", "/qvdbench/?doc=rt",
+         '<script>location.replace("/qvdbench/?doc=rt" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/pwht-extract/index.html", "PWHT-Extract moved to QVDBench", "/qvdbench/?doc=pwht",
+         '<script>location.replace("/qvdbench/?doc=pwht" + location.hash);</script>'),
+        (ROOT / "dist/benchmarks/cal-extract/index.html", "Cal-Extract moved to QVDBench", "/qvdbench/?doc=cal",
+         '<script>location.replace("/qvdbench/?doc=cal" + location.hash);</script>'),
+        (ROOT / "dist/generators/index.html", "Methodology moved", "/#methodology",
+         '<script>location.replace("/#methodology");</script>'),
+        (ROOT / "dist/generators/spoollab/index.html", "WeldBench methodology", "/weldbench/#methods",
+         '<script>location.replace("/weldbench/#methods");</script>'),
+        (ROOT / "dist/generators/pcf2iso/index.html", "WeldBench methodology", "/weldbench/#methods",
+         '<script>location.replace("/weldbench/#methods");</script>'),
+        (ROOT / "dist/generators/documents/index.html", "QVDBench methodology", "/qvdbench/#methods",
+         '<script>location.replace("/qvdbench/#methods");</script>'),
+        (ROOT / "dist/spoollab/index.html", "WeldBench methodology", "/weldbench/#methods",
+         '<script>location.replace("/weldbench/#methods");</script>'),
+        (ROOT / "dist/renderer/index.html", "WeldBench methodology", "/weldbench/#methods",
+         '<script>location.replace("/weldbench/#methods");</script>'),
     ]
     for path, title, target, script in redirects:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(render_redirect_page(title, target, script), encoding="utf-8")
+
+    write_feeds()
 
 
 if __name__ == "__main__":

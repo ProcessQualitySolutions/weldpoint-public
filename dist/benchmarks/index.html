@@ -1,48 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Side-by-side accuracy, cost, and speed results for AI models reading piping isometrics and quality verification documents.">
-<title>Benchmarks | WeldPoint</title><link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head>
-<body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/" aria-current="page">Benchmarks</a><a href="/generators/">Generators</a></nav></div></header><nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#weld-mapping">WeldBench</a></li><li><a href="#document-extraction">QVDBench</a></li><li><a href="#standards">How we test</a></li></ul></div></nav>
-<main class="wrap">
-<section class="renderer-intro"><p class="kicker">Benchmarks</p><h1>Benchmarks</h1><p>Independent accuracy, cost, and speed scores for AI models used on piping drawings and quality verification documents.</p></section>
-
-<section class="system" id="weld-mapping" aria-labelledby="weld-mapping-title">
-<p class="kicker">Piping Isometrics</p>
-<h2 id="weld-mapping-title"><a href="/benchmarks/weldbench/" class="inline">WeldBench</a></h2>
-<p>Scores how accurately AI finds and labels welds on synthetic piping isometric drawings, from clean CAD PDFs to rough, tilted jobsite scans. Compare all methods on one page or isolate a single model across benchmarks.</p>
-<ul class="link-list">
-<li><a href="/benchmarks/weldbench/">Open WeldBench (all methods &amp; filters)</a> <span class="tag">Live v1.0</span></li>
-<li><a href="/benchmarks/weldbench/?benchmark=mapflashcard">WeldBench · MapFlashCard</a> <span class="tag">14 models live</span> <span class="desc">— Visual exemplar cards with side-by-side self-verification (default view).</span></li>
-<li><a href="/benchmarks/weldbench/?benchmark=maploupe">WeldBench · MapLoupe</a> <span class="tag">15 models live</span> <span class="desc">— Multi-step agents inspecting drawings with zoomed loupe crops.</span></li>
-<li><a href="/benchmarks/weldbench/?benchmark=oneshot">WeldBench · OneShot</a> <span class="tag">14 models live</span> <span class="desc">— Single-pass reading with one API call and zero tools.</span></li>
-<li><a href="/benchmarks/weldbench/?benchmark=grounding">WeldBench · Grounding</a> <span class="tag muted">Planned</span> <span class="desc">— Pinpointing weld spots directly for fast, small specialist models.</span></li>
-</ul>
-</section>
-
-<section class="system" id="document-extraction" aria-labelledby="doc-extract-title">
-<p class="kicker">Quality Verification Documents</p>
-<h2 id="doc-extract-title"><a href="/benchmarks/qvdbench/" class="inline">QVDBench</a></h2>
-<p>Scores how accurately AI pulls structured data out of common construction quality records, informing <a href="https://qcdatabase.ai/" class="inline">qcdatabase.ai</a>. Filter by document type or isolate one model across all five record types.</p>
-<ul class="link-list">
-<li><a href="/benchmarks/qvdbench/">Open QVDBench (all doc types &amp; filters)</a> <span class="tag muted">Planned</span></li>
-<li><a href="/benchmarks/qvdbench/?doc=mtr">QVDBench · MTR</a> <span class="desc">— Mill Test Reports: manufacturers, heat numbers, grades, and test results.</span></li>
-<li><a href="/benchmarks/qvdbench/?doc=wps">QVDBench · WPS</a> <span class="desc">— Welding Procedure Specifications: codes, base/filler metals, P/F numbers, and thermal limits.</span></li>
-<li><a href="/benchmarks/qvdbench/?doc=rt">QVDBench · RT</a> <span class="desc">— Radiographic Testing reports: NDE technique details and weld-by-weld pass/fail results.</span></li>
-<li><a href="/benchmarks/qvdbench/?doc=pwht">QVDBench · PWHT</a> <span class="desc">— Post-Weld Heat Treatment packets: soak temperatures, hold times, strip charts, and treated welds.</span></li>
-<li><a href="/benchmarks/qvdbench/?doc=cal">QVDBench · Calibration</a> <span class="desc">— Equipment Calibration Certificates: cert numbers, dates, serial numbers, and calibrated ranges.</span></li>
-</ul>
-</section>
-
-<section class="system" id="standards" aria-labelledby="standards-title">
-<p class="kicker">Methodology</p>
-<h2 id="standards-title">How we test</h2>
-<div class="prose">
-<p><strong>Synthetic test files only.</strong> Every drawing and quality record is generated from scratch with built-in answer keys. No real client files are ever used, and our test sets stay private and separate from public practice files so models cannot memorize the answers.</p>
-<p><strong>Real-world scan conditions.</strong> We used AI to help build the degradation flags in our generators so synthetic drawings and documents match messy jobsite reality—including bad scans, low-contrast copies, page tilt, scanner artifacts, and heavy compression.</p>
-<p><strong>Real API cost and speed.</strong> Cloud model scores include every retry, timeout, and failed run, reported as real billed cost per 1,000 drawings or documents alongside typical time per item.</p>
-<p><strong>Local open models.</strong> Local models run on the same synthetic test sets and appear right alongside cloud models tagged <code>/local</code>, reporting accuracy and speed with API cost excluded (—).</p>
-</div>
-</section>
-
-<footer><b>WeldPoint</b><p>Synthetic test files with JSON ground truth.</p><a href="/generators/">Explore Generators →</a></footer>
-</main><script defer src="/assets/section-index.js"></script></body></html>
+<title>Benchmarks moved | WeldPoint</title>
+<link rel="canonical" href="/">
+<meta http-equiv="refresh" content="0; url=/">
+<link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg">
+<link rel="stylesheet" href="/assets/overview.css">
+</head><body>
+<main class="wrap" style="padding-top:48px">
+<p class="kicker">Moved</p>
+<h1>Benchmarks moved</h1>
+<p>This page moved to <a href="/">/</a>.</p>
+</main>
+<script>var m={"#standards":"/#methodology","#weld-mapping":"/weldbench/","#document-extraction":"/qvdbench/"};location.replace(m[location.hash]||"/#benchmarks");</script>
+</body></html>

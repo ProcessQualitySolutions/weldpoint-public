@@ -7,13 +7,13 @@
       "unit": "drawings",
       "primary_metric_label": "Full-record F1",
       "default_filter": "mapflashcard",
-      "summary": "Scores how accurately AI finds and labels welds on synthetic piping isometric drawings (60 test sheets, 614 welds, from clean CAD PDFs to rough jobsite scans). Filter by benchmark method or isolate one model across all methods.",
+      "summary": "Scores how accurately AI finds and labels welds on synthetic piping isometric drawings (60 test sheets, 614 welds, from clean CAD PDFs to rough jobsite scans). Filter by evaluation method or isolate one model across all methods.",
       "local_title": "Local hardware & specialist models",
       "local_body": "Local open-weight models run on the same synthetic drawings and report GPU hardware, speed, and electricity used (Wh per drawing) separately from cloud API pricing.",
-      "method_config": "Every method runs on the identical 60-sheet private synthetic set (<a href=\"/generators/spoollab/\">SpoolLab</a> + <a href=\"/generators/pcf2iso/\">pcf2iso</a>) inside <a href=\"https://opencode.ai/\">OpenCode</a>. Hosted runs route through <a href=\"https://openrouter.ai/\">OpenRouter</a> (<code>/openrouter</code>); future local runs on our hardware appear in the same chart and table tagged <code>/local</code>. <a href=\"https://github.com/ProcessQualitySolutions/mapflashcard\">MapFlashCard v1.0</a> pairs 12 synthetic exemplar cards with side-by-side verification; <a href=\"https://github.com/ProcessQualitySolutions/maploupe\">MapLoupe v1.0</a> uses zoomed inspection tiles; OneShot sends one image with zero tools.",
-      "method_cost": "Hosted runs report real settled OpenRouter spend (including retries and timed-out runs) scaled to 1,000 drawings. Local open-weight runs leave cost excluded (—) and compare directly on accuracy and Est. Time / 1K.",
-      "generator_href": "/generators/spoollab/",
-      "generator_label": "SpoolLab"
+      "method_config": "Every evaluation method runs on the identical 60-sheet, 614-weld private synthetic isometric set inside <a href=\"https://opencode.ai/\">OpenCode</a> with a 4-minute sheet timeout. Hosted runs route through <a href=\"https://openrouter.ai/\">OpenRouter</a> (<code>/openrouter</code>); local open-weight runs on our hardware appear in the same chart and table tagged <code>/local</code>. <a href=\"https://github.com/ProcessQualitySolutions/mapflashcard\">MapFlashCard v1.0</a> is our visual-reference evaluation harness (12 synthetic exemplar cards with side-by-side verification, 5-loop cap); <a href=\"https://github.com/ProcessQualitySolutions/maploupe\">MapLoupe v1.0</a> inspects drawings with zoomed loupe tiles; OneShot sends one image with zero tools; Grounding (planned) scores direct weld-pinpoint localization. Source PCF files and answer keys are never provided, and every run log is audited.",
+      "method_synthetic": "Test drawings are produced from scratch by our internal <code>SpoolLab</code> spool synthesizer and deterministic <code>pcf2iso</code> isometric renderer—creating valid PCF spools, single-line isometric PDFs, bills of materials, cut lists, and exact weld ground-truth JSON with <strong>zero client drawings</strong>. Sheets span four scan levels: L0 native CAD PDF, L1 flattened raster PDF (no text layer), L2 light office scan (&plusmn;0.5&deg;&ndash;2&deg; skew, grain, compression), and L3 rough jobsite scan (&plusmn;2&deg;&ndash;6&deg; tilt, streaks, speckle, uneven lighting, low DPI), with gold weld coordinates transformed through the exact same affine matrix. Disjoint <code>practice-*</code>, <code>train-*</code>, and sealed <code>holdout-*</code> seeds prevent test leakage.",
+      "method_safety": "Our synthetic isometric generators are held back from public download and agent skills to prevent realistic synthetic drawings from accidentally entering live construction projects.",
+      "method_cost": "Hosted runs report real settled OpenRouter spend (including retries, timeouts, and failed sheets) scaled to 1,000 drawings alongside estimated wall-clock time per 1,000 drawings. Local open-weight runs leave cloud API cost excluded (&mdash;) and compare directly on accuracy and Est. Time / 1K."
     },
     "qvdbench": {
       "slug": "qvdbench",
@@ -22,13 +22,13 @@
       "unit": "documents",
       "primary_metric_label": "Extraction F1",
       "default_filter": "all",
-      "summary": "Scores how accurately AI pulls structured data from common construction quality records — MTRs, WPS forms, RT logs, PWHT packets, and calibration certificates — informing qcdatabase.ai. Filter by document type or model.",
+      "summary": "Scores how accurately AI extracts structured JSON from common construction quality records — MTRs, WPS forms, RT logs, PWHT packets, and calibration certificates — informing qcdatabase.ai. Filter by document type or isolate one model across all record types.",
       "local_title": "Local document models",
-      "local_body": "Compares cloud APIs against small local models on high-volume construction quality records, reporting speed, GPU hardware, and Wh per document.",
-      "method_config": "Single-pass reading into standard JSON schemas on private synthetic test packets. Hosted runs are tagged <code>/openrouter</code>; local runs appear in the same chart and table tagged <code>/local</code>. No real client documents are ever used.",
-      "method_cost": "Hosted runs report real settled API spend per 1,000 documents, including multi-page PDF costs and failed reads. Local open-weight runs leave cost excluded (—) and compare on accuracy and Est. Time / 1K.",
-      "generator_href": "/generators/documents/",
-      "generator_label": "Document Generators"
+      "local_body": "Compares cloud APIs against compact local open-weight models on high-volume construction quality records, reporting speed, GPU hardware, and Wh per document.",
+      "method_config": "Single-pass extraction into strict JSON schemas on private synthetic test packets across five construction quality record types (MTR, WPS, RT, PWHT, and Calibration). Hosted runs route through <a href=\"https://openrouter.ai/\">OpenRouter</a> (<code>/openrouter</code>); local open-weight runs appear in the same chart and table tagged <code>/local</code>.",
+      "method_synthetic": "All test packets are synthesized from scratch across multi-template mill, contractor, NDE lab, and metrology layouts—including multi-heat tables, checkboxes, groove sketches, thermal strip charts, highlighter marks, and Master Standard or densitometer distractors—paired with exact JSON ground truth and <strong>zero client documents</strong>. Packets span four scan levels: L0 native digital PDF, L1 flattened raster PDF, L2 light office scan (&plusmn;0.5&deg;&ndash;2&deg; skew, grain, compression), and L3 rough jobsite scan (&plusmn;2&deg;&ndash;6&deg; tilt, streaks, speckle, low contrast, 100&ndash;150 DPI). Disjoint <code>practice-*</code>, <code>train-*</code>, and sealed <code>holdout-*</code> seeds prevent leakage.",
+      "method_safety": "Our synthetic QVD document generators are held back from public download and agent skills to prevent realistic synthetic MTRs, NDE reports, or calibration certificates from accidentally entering live construction projects.",
+      "method_cost": "Hosted runs report real settled API spend per 1,000 documents, including multi-page PDF costs, strip-chart images, and failed reads, alongside estimated time per 1,000 documents. Local open-weight runs leave cloud API cost excluded (&mdash;) and compare directly on accuracy and Est. Time / 1K."
     }
   },
   "tracks": [
@@ -43,22 +43,20 @@
       "status": "reviewed",
       "unit": "drawings",
       "primary_metric_label": "Full-record F1",
-      "summary": "Agents match each drawing to a visual reference flash card and verify their weld pins side-by-side in a closed loop (MapFlashCard v1.0).",
+      "summary": "Evaluation harness matching each drawing to synthetic reference flash cards and verifying weld pins side-by-side in a closed loop (MapFlashCard v1.0).",
       "chips": ["60 test sheets", "MapFlashCard v1.0", "Side-by-side verify"],
       "data_file": "data/weldbench-mapflashcard-results.json",
-      "inputs": "Each drawing runs in a clean folder with only the isometric image and the frozen MapFlashCard v1.0 skill (12 synthetic exemplar cards + compare.py).",
+      "inputs": "Each drawing runs in a clean folder with only the isometric image and the frozen MapFlashCard v1.0 evaluation harness (12 synthetic exemplar cards + compare.py).",
       "scored_fields": [
         "Weld location on the drawing (within 1.5% of sheet width)",
         "Weld type (butt weld, socket weld, fillet weld, or olet weld)",
         "Pipe size (NPS)",
         "Pipe schedule or fitting pressure rating (treating STD/40, XS/80, and 3000# SW/SCH 80 as equivalent)"
       ],
-      "method_config": "Frozen <a href=\"https://github.com/ProcessQualitySolutions/mapflashcard\">MapFlashCard v1.0</a> inside OpenCode with a 5-loop cap and 4-minute sheet timeout.",
+      "method_config": "Frozen <a href=\"https://github.com/ProcessQualitySolutions/mapflashcard\">MapFlashCard v1.0</a> evaluation harness inside OpenCode with a 5-loop cap and 4-minute sheet timeout.",
       "method_cost": "Real billed OpenRouter spend scaled to 1,000 drawings.",
       "local_title": "Local hardware",
-      "local_body": "Local models run under the same rules and report hardware, speed, and Wh per drawing.",
-      "generator_href": "/generators/spoollab/",
-      "generator_label": "SpoolLab"
+      "local_body": "Local models run under the same rules and report hardware, speed, and Wh per drawing."
     },
     {
       "slug": "weldbench-maploupe",
@@ -71,10 +69,10 @@
       "status": "reviewed",
       "unit": "drawings",
       "primary_metric_label": "Full-record F1",
-      "summary": "AI agents inspecting drawings with crop-and-zoom loupe tiles and verification crops (MapLoupe v1.0).",
+      "summary": "Agentic evaluation harness inspecting drawings with crop-and-zoom loupe tiles and verification crops (MapLoupe v1.0).",
       "chips": ["60 test sheets", "MapLoupe v1.0", "OpenCode + OpenRouter"],
       "data_file": "data/weldbench-maploupe-results.json",
-      "inputs": "Each drawing runs in a clean folder with only the isometric image and the MapLoupe v1.0 skill. Source PCF files, answer keys, and pcf2iso are never provided, and every run log is audited.",
+      "inputs": "Each drawing runs in a clean folder with only the isometric image and the MapLoupe v1.0 evaluation harness. Source PCF files and answer keys are never provided, and every run log is audited.",
       "scored_fields": [
         "Weld location on the drawing (within 1.5% of sheet width)",
         "Weld type (butt weld, socket weld, fillet weld, or olet weld)",
@@ -84,9 +82,7 @@
       "method_config": "Every model runs frozen <a href=\"https://github.com/ProcessQualitySolutions/maploupe\">MapLoupe v1.0</a> inside <a href=\"https://opencode.ai/\">OpenCode</a> with a 4-minute cap per sheet, routed through <a href=\"https://openrouter.ai/\">OpenRouter</a>.",
       "method_cost": "Real billed OpenRouter spend (including retries and timed-out runs) scaled to 1,000 drawings. Failed or timed-out sheets still count against the score and cost.",
       "local_title": "Local hardware",
-      "local_body": "Local models run under the same rules and report hardware, speed, and electricity used (Wh per drawing) separately from cloud API pricing.",
-      "generator_href": "/generators/spoollab/",
-      "generator_label": "SpoolLab"
+      "local_body": "Local models run under the same rules and report hardware, speed, and electricity used (Wh per drawing) separately from cloud API pricing."
     },
     {
       "slug": "weldbench-oneshot",
@@ -99,7 +95,7 @@
       "status": "reviewed",
       "unit": "drawings",
       "primary_metric_label": "Full-record F1",
-      "summary": "Single-pass vision test: send one isometric drawing to an AI model and get back all welds in one shot, with no crop tools or retries.",
+      "summary": "Single-pass vision baseline: send one isometric drawing to an AI model and get back all welds in one shot, with no crop tools or retries.",
       "chips": ["Single API call", "No tools", "Baseline"],
       "data_file": "data/weldbench-oneshot-results.json",
       "inputs": "The same 60 synthetic piping isometrics used in MapLoupe and MapFlashCard, sent in one prompt with a fixed JSON output format.",
@@ -107,14 +103,12 @@
         "Full weld accuracy (location, weld type, pipe size, and schedule or rating)",
         "Valid output rate and cut-off rate",
         "Speed per drawing",
-        "Accuracy and cost compared against multi-step agents"
+        "Accuracy and cost compared against multi-step harnesses"
       ],
       "method_config": "One request per drawing with a fixed prompt and output format. No retries, scripts, or follow-up passes.",
       "method_cost": "Real billed API spend per 1,000 drawings. Timed-out or malformed responses stay in the average.",
       "local_title": "Local single-pass models",
-      "local_body": "Tests whether small local vision models can match multi-step agents in a single fast pass, reporting speed and power use.",
-      "generator_href": "/generators/spoollab/",
-      "generator_label": "SpoolLab"
+      "local_body": "Tests whether small local vision models can match multi-step agents in a single fast pass, reporting speed and power use."
     },
     {
       "slug": "weldbench-grounding",
@@ -127,7 +121,7 @@
       "status": "planned",
       "unit": "drawings",
       "primary_metric_label": "Placement F1",
-      "summary": "Direct weld-pinpoint test for fast visual locators and small specialist models — measuring only whether the model finds every weld spot.",
+      "summary": "Direct weld-pinpoint test for fast visual locators and compact specialist models — measuring only whether the model finds every weld spot.",
       "chips": ["Pinpoint accuracy", "Small specialist models", "Planned"],
       "inputs": "Synthetic isometric drawings from clean digital PDFs through rough, tilted jobsite scans.",
       "scored_fields": [
@@ -138,9 +132,7 @@
       "method_config": "Runs models directly without an agent wrapper to measure raw visual accuracy, speed, and power use.",
       "method_cost": "Cloud APIs report USD per 1,000 drawings. Local open models report GPU hardware, speed, and Wh per drawing.",
       "local_title": "Open-weight specialists",
-      "local_body": "Guides our work training small, energy-efficient open models on synthetic drawings.",
-      "generator_href": "/generators/spoollab/",
-      "generator_label": "SpoolLab"
+      "local_body": "Guides our work training small, energy-efficient open models on synthetic drawings."
     },
     {
       "slug": "qvdbench-mtr",
@@ -153,7 +145,7 @@
       "status": "planned",
       "unit": "documents",
       "primary_metric_label": "Extraction F1",
-      "summary": "Mill Test Reports: manufacturer, heat numbers, material grades, test dates, and test results from clean PDFs and jobsite scans.",
+      "summary": "Mill Test Reports (EN 10204 3.1 / ASTM / ASME) across 4 mill layouts with multi-heat tables, chemistry and mechanical tests, highlighter marks, and L0–L3 scans.",
       "chips": ["Synthetic MTRs", "Tables + heat numbers", "Planned"],
       "inputs": "Synthetic MTR PDFs across multiple mill layouts, multi-heat tables, and clean-to-rough scan quality.",
       "scored_fields": [
@@ -164,9 +156,7 @@
       "method_config": "Single-pass reading into a standard MTR JSON format on private synthetic test files. No real client documents are used.",
       "method_cost": "Real billed API spend per 1,000 documents, including failed reads, plus typical seconds per document.",
       "local_title": "Local MTR models",
-      "local_body": "Compares cloud models against small local models for high-volume MTR review.",
-      "generator_href": "/generators/documents/#mtr",
-      "generator_label": "MTR generator"
+      "local_body": "Compares cloud models against small local models for high-volume MTR review."
     },
     {
       "slug": "qvdbench-wps",
@@ -179,7 +169,7 @@
       "status": "planned",
       "unit": "documents",
       "primary_metric_label": "Extraction F1",
-      "summary": "Welding Procedure Specifications: governing code, base and filler metals, P/F numbers, thickness limits, and preheat/PWHT rules.",
+      "summary": "Welding Procedure Specifications (ASME IX & AWS D1.1) across multi-page contractor layouts with checkboxes, groove sketches, P/F-numbers, and weld pass tables.",
       "chips": ["Synthetic WPS", "ASME IX / AWS D1.1", "Planned"],
       "inputs": "Synthetic multi-page WPS forms across contractor layouts with checkboxes, joint sketches, and weld pass tables.",
       "scored_fields": [
@@ -190,9 +180,7 @@
       "method_config": "Single-pass reading into a standard WPS JSON format on private synthetic test files. No real client procedures are used.",
       "method_cost": "Real billed API spend per 1,000 documents, including multi-page PDF costs and failed reads.",
       "local_title": "Local WPS models",
-      "local_body": "Tests whether small local models can reliably read multi-page welding procedure forms.",
-      "generator_href": "/generators/documents/#wps",
-      "generator_label": "WPS generator"
+      "local_body": "Tests whether small local models can reliably read multi-page welding procedure forms."
     },
     {
       "slug": "qvdbench-rt",
@@ -205,7 +193,7 @@
       "status": "planned",
       "unit": "documents",
       "primary_metric_label": "Extraction F1",
-      "summary": "Radiographic Testing reports: report details, inspector certs, exposure settings, and weld-by-weld pass/fail results.",
+      "summary": "Radiographic Testing reports across 3 NDE lab templates with exposure settings, weld disposition pass/fail tables, defect codes, and densitometer distractors.",
       "chips": ["Synthetic RT logs", "Pass/fail tables", "Planned"],
       "inputs": "Synthetic RT inspection reports across NDE lab layouts with weld tables, defect callouts, and scan wear.",
       "scored_fields": [
@@ -216,9 +204,7 @@
       "method_config": "Single-pass reading into a standard RT JSON format on private synthetic test files.",
       "method_cost": "Real billed API spend per 1,000 documents, including failed reads, plus typical seconds per document.",
       "local_title": "Local RT models",
-      "local_body": "Tests speed and table accuracy of small local models on dense NDE logs.",
-      "generator_href": "/generators/documents/#rt",
-      "generator_label": "RT-Report generator"
+      "local_body": "Tests speed and table accuracy of small local models on dense NDE logs."
     },
     {
       "slug": "qvdbench-pwht",
@@ -231,7 +217,7 @@
       "status": "planned",
       "unit": "documents",
       "primary_metric_label": "Extraction F1",
-      "summary": "Post-Weld Heat Treatment packets: soak temperature, hold duration, ramp rates, equipment calibration, and treated weld numbers.",
+      "summary": "Post-Weld Heat Treatment packets pairing heat-treat logs with 7-point thermal strip charts, calibrated equipment tables, and covered weld lists.",
       "chips": ["Synthetic PWHT + charts", "Heat-treat logs", "Planned"],
       "inputs": "Synthetic PWHT reports paired with generated temperature strip charts, equipment calibration tables, and weld lists.",
       "scored_fields": [
@@ -242,9 +228,7 @@
       "method_config": "Multi-page document and chart reading into a standard PWHT JSON format on private synthetic test packets.",
       "method_cost": "Real billed API spend per 1,000 documents, including strip-chart images and failed reads.",
       "local_title": "Local PWHT models",
-      "local_body": "Tests small local vision models on combined heat-treat logs and temperature charts.",
-      "generator_href": "/generators/documents/#pwht",
-      "generator_label": "PWHT generator"
+      "local_body": "Tests small local vision models on combined heat-treat logs and temperature charts."
     },
     {
       "slug": "qvdbench-cal",
@@ -257,7 +241,7 @@
       "status": "planned",
       "unit": "documents",
       "primary_metric_label": "Extraction F1",
-      "summary": "Equipment Calibration Certificates: certificate number, dates, validity term, asset ID, make/model, serial number, and calibrated range.",
+      "summary": "Equipment Calibration Certificates across 4 metrology lab layouts (with Master Standard distractors) for torque wrenches, gauges, testers, and meters.",
       "chips": ["Synthetic Certs", "9 key fields", "Planned"],
       "inputs": "Synthetic torque wrench, gauge, and meter calibration certificates across lab layouts from clean PDFs to rough scans.",
       "scored_fields": [
@@ -268,9 +252,7 @@
       "method_config": "Single-pass reading into a standard 9-field calibration JSON format on private synthetic test files.",
       "method_cost": "Real billed API spend per 1,000 documents, including failed reads, plus typical seconds per document.",
       "local_title": "Local calibration models",
-      "local_body": "Tests whether small local models match big cloud models on routine calibration certs.",
-      "generator_href": "/generators/documents/#calibration",
-      "generator_label": "Calibration generator"
+      "local_body": "Tests whether small local models match big cloud models on routine calibration certs."
     }
   ]
 }

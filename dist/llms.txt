@@ -1,0 +1,19 @@
+# WeldPoint
+
+> Independent accuracy, cost, and speed benchmarks for AI models on piping isometric weld mapping (WeldBench) and construction quality verification document extraction (QVDBench), built by qcdatabase.ai using zero client data.
+
+## Pages
+
+- [Home](https://weldpoint.ai/): Overview, benchmark summaries, and shared synthetic-data testing standards.
+- [WeldBench](https://weldpoint.ai/weldbench/): Interactive piping isometric weld-mapping benchmark comparing OneShot, MapLoupe, MapFlashCard, and Grounding.
+- [QVDBench](https://weldpoint.ai/qvdbench/): Interactive quality verification document extraction benchmark covering MTR, WPS, RT, PWHT, and Calibration records.
+
+## JSON Data Feeds
+
+- [WeldBench Results JSON](https://weldpoint.ai/weldbench/results.json)
+- [QVDBench Results JSON](https://weldpoint.ai/qvdbench/results.json)
+
+## Notes
+
+- All benchmarks use private synthetic drawings and documents with zero client data.
+- Synthetic data generators are held back from public release to prevent synthetic drawings or QC records from entering live construction projects.

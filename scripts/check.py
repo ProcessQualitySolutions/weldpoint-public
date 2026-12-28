@@ -1,4 +1,4 @@
-"""Verify all WeldPoint routes, links, navigation, unified interactive WeldBench/QVDBench UI, and feeds."""
+"""Verify all WeldPoint routes, links, navigation, unified interactive WeldBench/QVDBench UI, redirects, and feeds."""
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -14,6 +14,7 @@ CATALOG = json.loads((ROOT / "data/benchmarks.json").read_text(encoding="utf-8")
 ids = {}
 links = {}
 navs = {}
+meta_refreshes = {}
 
 
 class Page(HTMLParser):
@@ -23,6 +24,7 @@ class Page(HTMLParser):
         ids[p] = set()
         links[p] = []
         navs[p] = {}
+        meta_refreshes[p] = []
         self.section = None
 
     def handle_starttag(self, tag, attrs):
@@ -32,6 +34,11 @@ class Page(HTMLParser):
             navs[self.p][self.section] = []
         if tag == "a" and self.section:
             navs[self.p][self.section].append(attrs["href"])
+        if tag == "meta" and attrs.get("http-equiv", "").lower() == "refresh":
+            content = attrs.get("content", "")
+            m = re.search(r"url\s*=\s*(.+)", content, re.I)
+            if m:
+                meta_refreshes[self.p].append(m.group(1).strip().strip("'\""))
         if ident := attrs.get("id"):
             assert ident not in ids[self.p], (self.p, ident)
             ids[self.p].add(ident)
@@ -47,6 +54,7 @@ class Page(HTMLParser):
 for p in DIST.rglob("*.html"):
     Page(p).feed(p.read_text(encoding="utf-8"))
 
+# Verify every local link and anchor across all HTML files in dist/
 for p, references in links.items():
     for href in references:
         x = urlsplit(href)
@@ -65,22 +73,19 @@ for p, references in links.items():
         if x.fragment:
             assert x.fragment in ids[dest], (str(p), href)
 
-expected_site_nav = ["/", "/benchmarks/", "/generators/"]
+expected_site_nav = ["/", "/weldbench/", "/qvdbench/"]
 expected_pages = {
     "index.html": None,
-    "benchmarks/index.html": ["#weld-mapping", "#document-extraction", "#standards"],
-    "benchmarks/weldbench/index.html": ["#compare", "#skills", "#methods"],
-    "benchmarks/qvdbench/index.html": ["#compare", "#methods"],
-    "benchmarks/weldbench-agents/runs/example/index.html": ["#summary", "#breakdown", "#methods"],
-    "generators/index.html": ["#isometrics", "#documents", "#seed-hygiene"],
-    "generators/spoollab/index.html": ["#purpose", "#workflow", "#tiers", "#comparison"],
-    "generators/pcf2iso/index.html": ["#python-rendering", "#condensate-header"],
-    "generators/documents/index.html": ["#pipeline", "#calibration", "#mtr", "#wps", "#rt", "#pwht"],
+    "weldbench/index.html": ["#compare", "#skills", "#methods"],
+    "qvdbench/index.html": ["#compare", "#doc-types", "#methods"],
 }
 redirect_pages = {
-    "weldbench/index.html",
+    "benchmarks/index.html",
+    "benchmarks/weldbench/index.html",
+    "benchmarks/qvdbench/index.html",
     "weldbench/agents/index.html",
     "benchmarks/weldbench-agents/index.html",
+    "benchmarks/weldbench-agents/runs/example/index.html",
     "benchmarks/weldbench-mapflashcard/index.html",
     "benchmarks/weldbench-maploupe/index.html",
     "benchmarks/weldbench-oneshot/index.html",
@@ -95,6 +100,10 @@ redirect_pages = {
     "benchmarks/rt-extract/index.html",
     "benchmarks/pwht-extract/index.html",
     "benchmarks/cal-extract/index.html",
+    "generators/index.html",
+    "generators/spoollab/index.html",
+    "generators/pcf2iso/index.html",
+    "generators/documents/index.html",
     "spoollab/index.html",
     "renderer/index.html",
 }
@@ -105,38 +114,96 @@ assert actual_rel == set(expected_pages) | redirect_pages, (
     (set(expected_pages) | redirect_pages) - actual_rel,
 )
 
+# Verify the 3 active pages: nav, page-index, and zero links to removed /generators/ or /benchmarks/ routes
+canonical_dests = {(DIST / page).resolve() for page in expected_pages}
+forbidden_active_snippets = (
+    "/generators/",
+    "/benchmarks/",
+    "qcdatabase.ai/skills/#pcf2isometric",
+    "generators/pack.py",
+    "Public download coming soon",
+    "Design preview",
+    "site-preview",
+)
 for page, jumps in expected_pages.items():
     p = DIST / page
+    text = p.read_text(encoding="utf-8")
     assert navs[p]["Site"] == expected_site_nav, (page, navs[p].get("Site"))
     if jumps is None:
         assert "On this page" not in navs[p], (page, navs[p].get("On this page"))
     else:
         assert navs[p]["On this page"] == jumps, (page, navs[p].get("On this page"))
+    for bad in forbidden_active_snippets:
+        assert bad not in text, (page, bad)
 
+# Verify all 26 redirect stubs have meta refresh, no site nav, and point strictly to one of the 3 active pages
 for rpage in redirect_pages:
-    text = (DIST / rpage).read_text(encoding="utf-8")
+    rp = DIST / rpage
+    text = rp.read_text(encoding="utf-8")
     assert 'http-equiv="refresh"' in text, rpage
-    assert navs[DIST / rpage] == {}, rpage
+    assert navs[rp] == {}, rpage
+    assert len(meta_refreshes[rp]) == 1, (rpage, meta_refreshes[rp])
+    target = urlsplit(meta_refreshes[rp][0])
+    tdest = (DIST / unquote(target.path[1:])).resolve()
+    if tdest.is_dir():
+        tdest = tdest / "index.html"
+    assert tdest in canonical_dests, (rpage, meta_refreshes[rp][0], str(tdest))
+    if target.fragment:
+        assert target.fragment in ids[tdest], (rpage, meta_refreshes[rp][0])
 
-# Verify all unified & per-track results.json feeds
-wb_res = json.loads((DIST / "benchmarks/weldbench/results.json").read_text(encoding="utf-8"))
+# Verify canonical and legacy JSON feeds
+wb_res = json.loads((DIST / "weldbench/results.json").read_text(encoding="utf-8"))
 assert wb_res["suite"] == "weldbench" and len(wb_res["rows"]) >= 37
 assert any(r["filter_key"] == "mapflashcard" for r in wb_res["rows"])
 assert any(r["filter_key"] == "maploupe" for r in wb_res["rows"])
 assert any(r["filter_key"] == "oneshot" for r in wb_res["rows"])
 assert any(r.get("archived") and r["name"] == "Claude Sonnet 4.6" for r in wb_res["rows"])
 
+qvd_res = json.loads((DIST / "qvdbench/results.json").read_text(encoding="utf-8"))
+assert qvd_res["suite"] == "qvdbench" and len(qvd_res["tracks"]) == 5
+
+assert (DIST / "benchmarks/weldbench/results.json").is_file()
+assert (DIST / "benchmarks/qvdbench/results.json").is_file()
 for t in CATALOG["tracks"]:
     res_path = DIST / "benchmarks" / t["slug"] / "results.json"
     assert res_path.is_file(), t["slug"]
 
+# Verify sitemap.xml, robots.txt, and llms.txt match the 3-page architecture
+sitemap = (DIST / "sitemap.xml").read_text(encoding="utf-8")
+sitemap_locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
+assert sitemap_locs == [
+    "https://weldpoint.ai/",
+    "https://weldpoint.ai/weldbench/",
+    "https://weldpoint.ai/qvdbench/",
+], sitemap_locs
+assert "/generators/" not in sitemap and "/benchmarks/" not in sitemap
+
+robots = (DIST / "robots.txt").read_text(encoding="utf-8")
+assert "Sitemap: https://weldpoint.ai/sitemap.xml" in robots
+
+llms = (DIST / "llms.txt").read_text(encoding="utf-8")
+for expected_url in (
+    "https://weldpoint.ai/",
+    "https://weldpoint.ai/weldbench/",
+    "https://weldpoint.ai/qvdbench/",
+    "https://weldpoint.ai/weldbench/results.json",
+    "https://weldpoint.ai/qvdbench/results.json",
+):
+    assert expected_url in llms, expected_url
+assert "/generators/" not in llms and "/benchmarks/" not in llms
+
 # Exercise WeldBench + QVDBench interactive JS in Node.js
-wb_html = (DIST / "benchmarks/weldbench/index.html").read_text(encoding="utf-8")
+wb_html = (DIST / "weldbench/index.html").read_text(encoding="utf-8")
 assert "coming soon" not in wb_html.lower()
 assert 'id="local"' not in wb_html
+assert "SpoolLab" in wb_html and "pcf2iso" in wb_html
+assert "held back from public download" in wb_html
 wb_script = re.search(r"<script>(.*?)</script>", wb_html, re.S).group(1)
 
-qvd_html = (DIST / "benchmarks/qvdbench/index.html").read_text(encoding="utf-8")
+qvd_html = (DIST / "qvdbench/index.html").read_text(encoding="utf-8")
+assert 'id="doc-types"' in qvd_html
+assert qvd_html.count('class="doc-item"') == 5
+assert "held back from public download" in qvd_html
 qvd_script = re.search(r"<script>(.*?)</script>", qvd_html, re.S).group(1)
 
 mock_dom = """
@@ -170,7 +237,7 @@ const pills=['mapflashcard','maploupe','oneshot','grounding','all','mtr','wps','
 const axisBtns=['cost','time'].map(k=>{
   const b=makeEl('axis-'+k); b.dataset={axis:k}; return b;
 });
-const window={location:{search:'',pathname:'/benchmarks/weldbench/',hash:''},history:{replaceState(){}}};
+const window={location:{search:'',pathname:'/weldbench/',hash:''},history:{replaceState(){}}};
 const document={
   querySelector(q){return els[q]||makeEl(q);},
   querySelectorAll(q){
@@ -186,7 +253,7 @@ with tempfile.TemporaryDirectory() as d:
     js.write_text(wb_script, encoding="utf-8")
     subprocess.run(["node", "--check", str(js)], check=True)
     wb_test = mock_dom + wb_script + """
-// 1. Default view is MapFlashCard (all non-archived models), Sonnet 4.6 hidden!
+// 1. Default view is MapFlashCard (all non-archived models), Sonnet 4.6 hidden
 const fcActive = DATA.rows.filter(r=>r.filter_key==='mapflashcard' && !r.archived).length;
 const fcAll = DATA.rows.filter(r=>r.filter_key==='mapflashcard').length;
 if(fcActive < 12 || fcAll <= fcActive) process.exit(9);
@@ -200,9 +267,9 @@ if(!els['#list'].innerHTML.includes('class="thinking"')) process.exit(15);
 if(!els['#list'].innerHTML.includes('hr ')) process.exit(16);
 if(!els['#list'].innerHTML.includes('per drawing')) process.exit(17);
 if(!els['#list'].innerHTML.includes('colspan="3"')) process.exit(18);
-// Low-opacity unselected benchmarks are rendered on the SAME chart!
+// Low-opacity unselected benchmarks stay rendered on the same chart
 if(!els['#plot'].innerHTML.includes('fill-opacity="0.15"')) process.exit(19);
-// Filter button shows counts
+// Filter button counts
 if(pills.find(p=>p.dataset.filter==='mapflashcard')._cnt.textContent !== '('+fcActive+')') process.exit(20);
 if(pills.find(p=>p.dataset.filter==='grounding')._cnt.textContent !== '(0)') process.exit(21);
 // 2. Toggle Show Archived -> Claude Sonnet 4.6 appears
@@ -224,8 +291,8 @@ els['#list'].listeners.click({target:{closest(){return {dataset:{runid:rid}};}}}
 if(!state.pinnedIds.has(rid)) process.exit(28);
 if((els['#list'].innerHTML.match(/<tr class="data-row/g)||[]).length !== fcAll) process.exit(29);
 if(!els['#list'].innerHTML.includes('is-pinned')) process.exit(30);
-// 6. Local run with cost_1k === null renders '—' in table and plots on Est. Time / 1K
-if(!els['#skill-plot'].innerHTML.includes('<svg') || !els['#skill-plot'].innerHTML.includes('SKILL LIFT')) process.exit(34);
+// 6. Paired evaluation harness comparison chart + local model row
+if(!els['#skill-plot'].innerHTML.includes('<svg') || !els['#skill-plot'].innerHTML.includes('METHOD LIFT')) process.exit(34);
 if(!els['#skill-stats'].innerHTML.includes('MapFlashCard avg')) process.exit(35);
 state.pinnedIds.clear();
 DATA.rows.push({run_id:'local-test',name:'WeldPoint-9B',thinking:'off',runtime:'local',archived:false,score:91.5,cost_1k:null,billed_usd:null,attempts:60,color:'#0f766e',median_s:2.1,track:'weldbench-mapflashcard',filter_key:'mapflashcard',filter_label:'MapFlashCard'});
@@ -248,20 +315,19 @@ if(pills.find(p=>p.dataset.filter==='mtr')._cnt.textContent !== '(0)') process.e
     qjs.write_text(qvd_test, encoding="utf-8")
     subprocess.run(["node", str(qjs)], check=True)
 
-renderer = (DIST / "generators/pcf2iso/index.html").read_text(encoding="utf-8")
-assert {"python-rendering", "condensate-header"} <= ids[DIST / "generators/pcf2iso/index.html"]
 home = (DIST / "index.html").read_text(encoding="utf-8")
-assert {"demo", "benchmarks", "generators", "model"} <= ids[DIST / "index.html"]
+assert {"demo", "weldbench", "qvdbench", "model", "benchmarks", "methodology"} <= ids[DIST / "index.html"]
 assert "<h1>AI for real QC bottlenecks</h1>" in home
-assert 'class="kicker"' not in home
 assert 'class="actions"' not in home
 assert home.count('class="pillar-card"') == 3
+assert home.count('class="bench-card"') == 2
 assert home.count('class="doc-sheet ') == 3
 for p in DIST.rglob("*.html"):
     text = p.read_text(encoding="utf-8")
     assert "Design preview" not in text and "site-preview" not in text, str(p)
 
 print(
-    f"Verified {len(expected_pages)} active routes, {len(redirect_pages)} redirects, "
-    f"reconciled WeldBench ({len(wb_res['rows'])} runs across 3 methods), modal matrix, x-axis toggle, archived filter, and compact table."
+    f"Verified {len(expected_pages)} active pages, {len(redirect_pages)} redirects, "
+    f"sitemap/robots/llms.txt, WeldBench ({len(wb_res['rows'])} runs across 3 methods), "
+    f"QVDBench (5 doc schemas), modal matrix, x-axis toggle, archived filter, and compact table."
 )

@@ -1,30 +1,17 @@
 # WeldPoint
 
-Public source for **weldpoint.ai** — industrial QC AI benchmarks, seed-derived synthetic data generators with JSON ground truth, and open-weight specialist model research by the [qcdatabase.ai](https://qcdatabase.ai) team.
+Public source for **weldpoint.ai** — industrial QC AI benchmarks (WeldBench and QVDBench), evaluation harnesses, and open-weight specialist model research by the [qcdatabase.ai](https://qcdatabase.ai) team.
 
-All benchmark values currently in this preview are fictional (`status: illustrative` or `status: planned`). This repository contains no proprietary client drawings, client QC documents, blind holdout images, or answer keys.
+This repository contains no proprietary client drawings, client QC documents, blind holdout images, or answer keys. Synthetic data generators are kept internal and are not distributed as public website downloads or agent skills to prevent synthetic drawings or QC records from accidentally entering live construction projects.
 
 ## Site architecture
 
-Top-level navigation is organized into three sections:
+Top-level navigation is simplified to three active pages:
 
-- **Home** (`dist/index.html`): Weld mapping demo overlay, dual-path strategy (frontier workflows + small energy-efficient Hugging Face specialist models), and quick links to Benchmarks and Generators.
-- **Benchmarks** (`dist/benchmarks/index.html`): Seven separate benchmark tracks driven from `data/benchmarks.json`:
-  - **Piping Isometric Weld Mapping:**
-    - `WeldBench-Agents` (`dist/benchmarks/weldbench-agents/index.html`, example run at `runs/example/index.html`)
-    - `WeldBench-OneShot` (`dist/benchmarks/weldbench-oneshot/index.html`)
-    - `WeldBench-Grounding` (`dist/benchmarks/weldbench-grounding/index.html`)
-  - **QC Document Data Extraction:**
-    - `MTR-Extract` (`dist/benchmarks/mtr-extract/index.html`)
-    - `WPS-Extract` (`dist/benchmarks/wps-extract/index.html`)
-    - `RT-Extract` (`dist/benchmarks/rt-extract/index.html`)
-    - `PWHT-Extract` (`dist/benchmarks/pwht-extract/index.html`)
-    - `Cal-Extract` (`dist/benchmarks/cal-extract/index.html`)
-- **Generators** (`dist/generators/index.html`):
-  - **SpoolLab** (`dist/generators/spoollab/index.html`): Seed-derived synthetic PCF files, rendered isometric drawings (CAD -> scanned -> hand-drawn tiers), and weld JSON truth.
-  - **pcf2iso** (`dist/generators/pcf2iso/index.html`): Deterministic Python PCF-to-isometric PDF renderer (zero AI tokens), with original condensate header showcase.
-  - **QC Document Generators** (`dist/generators/documents/index.html`): Seed-derived synthetic MTR, WPS, RT-Report, and PWHT PDFs/scans with paired JSON ground truth.
-- **Legacy route redirects:** `dist/weldbench/`, `dist/weldbench/agents/`, `dist/spoollab/`, and `dist/renderer/` redirect cleanly to the new structure.
+- **Home** (`dist/index.html`, `/`): Weld mapping & QVD extraction hero demo, benchmark summaries, and shared synthetic-data testing methodology (`#methodology`).
+- **WeldBench** (`dist/weldbench/index.html`, `/weldbench/`): Unified interactive piping isometric weld-mapping benchmark comparing `MapFlashCard`, `MapLoupe`, `OneShot`, and planned `Grounding` tracks, plus `results.json`.
+- **QVDBench** (`dist/qvdbench/index.html`, `/qvdbench/`): Unified interactive quality verification document extraction benchmark covering `MTR`, `WPS`, `RT`, `PWHT`, and `Calibration` schemas, plus `results.json`.
+- **Feeds & legacy route redirects:** `dist/sitemap.xml`, `dist/robots.txt`, and `dist/llms.txt` index the 3 canonical pages and JSON feeds. Legacy routes (`/benchmarks/*`, `/generators/*`, `/spoollab/`, `/renderer/`, `/weldbench/agents/`) redirect cleanly via `<meta http-equiv="refresh">` to their canonical targets.
 
 ## Local preview and verification
 

@@ -9,10 +9,13 @@
 /
   Cache-Control: public, max-age=600
 
-/benchmarks/*
+/weldbench/*
   Cache-Control: public, max-age=600
 
-/generators/*
+/qvdbench/*
+  Cache-Control: public, max-age=600
+
+/benchmarks/*
   Cache-Control: public, max-age=600
 
 /assets/*

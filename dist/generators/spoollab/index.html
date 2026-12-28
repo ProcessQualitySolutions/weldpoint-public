@@ -1,30 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="SpoolLab creates seed-derived synthetic PCF files and piping isometrics with weld ground-truth JSON.">
-<title>SpoolLab | WeldPoint Generators</title>
-<link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg"><link rel="stylesheet" href="/assets/overview.css"><link rel="stylesheet" href="/assets/navigation.css"></head><body><header class="site-header"><div class="nav"><a href="/" class="brand" aria-label="WeldPoint home"><img width="36" height="36" src="/assets/weldpoint.svg" alt="">WeldPoint</a><nav aria-label="Site"><a href="/">Home</a><a href="/benchmarks/">Benchmarks</a><a href="/generators/" aria-current="location">Generators</a></nav></div></header>
-<nav class="page-index" aria-label="On this page"><div class="wrap"><strong>On this page</strong><ul><li><a href="#purpose">Overview</a></li><li><a href="#workflow">Pipeline</a></li><li><a href="#tiers">Scan levels</a></li><li><a href="#comparison">Test locally</a></li></ul></div></nav>
-<main class="wrap renderer-showcase">
-<section class="renderer-intro" id="purpose">
-<p class="kicker"><a href="/generators/">Generators</a> / Piping Isometrics</p><h1>SpoolLab</h1>
-<p>Generates seed-derived PCF spools, isometric sheets across four scan levels, and JSON ground truth for every weld’s location, joint type, size, and schedule.</p>
-<div class="actions"><a class="button primary" href="/generators/pcf2iso/#condensate-header">Rendered example</a><a class="button" href="/benchmarks/weldbench/#methods">WeldBench methodology</a></div>
-</section>
-<section class="system" id="workflow"><p class="kicker">Pipeline</p><h2>Seed to ground truth</h2>
-<div class="cards">
-<article><h3>1. Synthesize PCF</h3><p>Generate valid spool geometries from a seed — simple runs, zero-weld sheets, and multi-spec headers — with paired weld truth.</p></article>
-<article><h3>2. Render &amp; degrade</h3><p>Render via <code>pcf2iso</code>, apply a 4-level scan ladder, and transform gold coordinates with the same affine matrix.</p></article>
-<article><h3>3. Score offline</h3><p>Pass only the sheet and BOM to the model, then score predicted coordinates and attributes against ground truth.</p></article>
-</div></section>
-<section class="system" id="tiers"><p class="kicker">Quality levels</p><h2>Four scan levels</h2>
-<div class="cards track-cards two-col">
-<article><p class="meta">Level 0</p><h3>Digital clean PDF</h3><p>Native vector isometric with selectable text, crisp linework, and exact weld anchors.</p></article>
-<article><p class="meta">Level 1</p><h3>Flattened raster PDF</h3><p>Clean rasterized pages with no text layer, isolating visual reading and OCR.</p></article>
-<article><p class="meta">Level 2</p><h3>Light office scan</h3><p>Subtle skew (±0.5°–2°), paper grain, minor shift, and compression with affine-adjusted coordinates.</p></article>
-<article><p class="meta">Level 3</p><h3>Jobsite scan</h3><p>Heavier tilt (±2°–6°), streaks, speckle, uneven lighting, low contrast, and low DPI.</p></article>
-</div>
-<p class="note">Hand-drawn field sketches are scoped to a separate future generator.</p>
-</section>
-<section class="system" id="comparison"><p class="kicker">Local &amp; hosted</p><h2>Safe workflow testing</h2><p>Run local models on your own hardware or test hosted APIs using public synthetic sheets. Disjoint <code>practice-*</code>, <code>train-*</code>, and <code>holdout-*</code> seeds prevent leakage.</p><p class="note">In active development. Public download coming soon.</p></section>
-<footer><b>WeldPoint</b><p>Synthetic isometrics with JSON truth.</p><a href="/benchmarks/weldbench/">WeldBench →</a></footer>
-</main><script defer src="/assets/section-index.js"></script></body></html>
+<title>WeldBench methodology | WeldPoint</title>
+<link rel="canonical" href="/weldbench/#methods">
+<meta http-equiv="refresh" content="0; url=/weldbench/#methods">
+<link rel="icon" type="image/svg+xml" href="/assets/weldpoint.svg">
+<link rel="stylesheet" href="/assets/overview.css">
+</head><body>
+<main class="wrap" style="padding-top:48px">
+<p class="kicker">Moved</p>
+<h1>WeldBench methodology</h1>
+<p>This page moved to <a href="/weldbench/#methods">/weldbench/#methods</a>.</p>
+</main>
+<script>location.replace("/weldbench/#methods");</script>
+</body></html>
