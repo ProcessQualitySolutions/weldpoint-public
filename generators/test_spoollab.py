@@ -23,6 +23,7 @@ from generators.spoollab import (
     SW_STYLES,
     V6_ARCHETYPES,
     V7_ARCHETYPES,
+    V8_ARCHETYPES,
     build_arg_parser,
     build_bom_tally,
     default_pcf2iso_skill_path,
@@ -189,7 +190,7 @@ class SpoolLabPcfTests(unittest.TestCase):
                 "clean_elbow_chain_spool",
             ),
         )
-        self.assertEqual(ALL_ARCHETYPES, ARCHETYPES + V6_ARCHETYPES + V7_ARCHETYPES)
+        self.assertEqual(ALL_ARCHETYPES, ARCHETYPES + V6_ARCHETYPES + V7_ARCHETYPES + V8_ARCHETYPES)
 
         # Default archetype selection (archetype=None) must only pick from ARCHETYPES.
         for i in range(25):
@@ -355,6 +356,12 @@ class SpoolLabPcfTests(unittest.TestCase):
                 # Fitting-to-fitting shared seams reduce total below naive per-component sum:
                 # parentheticals are omitted to avoid mathematical contradiction.
                 self.assertEqual(paren_totals, {}, f"{arch}: unexpected over-counted parens: {tally_a}")
+            elif arch == "random_topology_spool":
+                self.assertIn(
+                    paren_totals,
+                    (gold_totals, {}),
+                    f"{arch}: contradictory parens in tally: {tally_a}",
+                )
             else:
                 self.assertEqual(paren_totals, gold_totals, f"{arch}: tally mismatch: {tally_a}")
 
@@ -365,7 +372,38 @@ class SpoolLabPcfTests(unittest.TestCase):
             self.assertEqual(rhs_totals, gold_totals)
 
             # Verify compact length (target ~15-45 tokens; generous upper bound in words/chars)
-            self.assertLessEqual(len(tally_a), 240, f"Tally too verbose for {arch}: {tally_a}")
+            max_len = 300 if arch == "random_topology_spool" else 240
+            self.assertLessEqual(len(tally_a), max_len, f"Tally too verbose for {arch}: {tally_a}")
+
+        # Verify HDPE butt-fusion DR11/DR17 BOM items and PIPE NIPPLE SW taps classify cleanly
+        hdpe_bom = [
+            {"class": "FLANGE", "description": "FLANGE ADAPTER (STUB END X BUTT FUSION) DR11", "nps": '12"', "qty": 2},
+            {"class": "PIPE", "description": "PE 4710 IPS PIPE DR11 (40')", "nps": '12"', "qty": 3},
+            {"class": "ELBOW", "description": "FABRICATED 90 ELBOW - MITERED BEND (BUTT FUSION) DR11", "nps": '12"', "qty": 2},
+            {"class": "ELBOW", "description": "FABRICATED 45 ELBOW - TWO-SEGMENT MITERED BEND (BUTT FUSION) DR11", "nps": '12"', "qty": 2},
+            {"class": "TEE", "description": "HDPE TEE DR11 (BUTT FUSION)", "nps": '12"', "qty": 1},
+            {"class": "REDUCER", "description": 'HDPE REDUCER 12"x8" DR11 (BUTT FUSION)', "nps": '12"', "qty": 1},
+        ]
+        hdpe_welds = [{"joint_type": "BW"}] * 15  # 2 + 4 + 4 + 3 + 2 = 15 BW
+        hdpe_tally = build_bom_tally(hdpe_welds, hdpe_bom)
+        self.assertEqual(
+            hdpe_tally,
+            '2x 12" BW flg (2 BW), 2x 12" BW 90-ell (4 BW), 2x 12" BW 45-ell (4 BW), '
+            '1x 12" BW tee (3 BW), 1x 12"x8" BW red (2 BW) -> 15 BW',
+        )
+
+        nipple_tap_bom = [
+            {"class": "OLET", "description": 'SOCKOLET 6"x3/4" 3000# A105', "nps": '0.75"', "qty": 1},
+            {"class": "PIPE", "description": 'PIPE NIPPLE, 3" LONG, PBE, SCH 160', "nps": '0.75"', "qty": 1},
+            {"class": "VALVE", "description": "GATE VALVE SWxTHD 800#", "nps": '0.75"', "qty": 1},
+            {"class": "CAP", "description": "HEX PLUG 3000# THD A105", "nps": '0.75"', "qty": 1},
+        ]
+        nipple_tap_welds = [{"joint_type": "OW"}, {"joint_type": "SW"}, {"joint_type": "SW"}]
+        nipple_tally = build_bom_tally(nipple_tap_welds, nipple_tap_bom)
+        self.assertEqual(
+            nipple_tally,
+            '1x 6"x3/4" SOL (1 SW+1 OW), 1x 3/4" SWxTHD vlv (1 SW) -> 2 SW, 1 OW',
+        )
 
         # Verify safe non-contradictory fallback when fitting-to-fitting welds reduce total below sum
         synthetic_bom = [
@@ -632,6 +670,97 @@ class SpoolLabPcfTests(unittest.TestCase):
         self.assertTrue(saw_1_tap and saw_2_taps, "Expected both 1-tap and 2-tap spools")
         self.assertTrue(saw_plug and saw_sw_flg, "Expected both THD hex plug and SW ell+flange tap endings")
         self.assertTrue(saw_bw_tee and saw_bw_red, "Expected both BW tee and BW reducer mains")
+
+    def test_v8_random_topology_determinism_and_diversity(self):
+        import re
+
+        self.assertEqual(V8_ARCHETYPES, ("random_topology_spool",))
+        parser = build_arg_parser()
+        parsed = parser.parse_args([
+            "--seed", "practice-cli-v8-01",
+            "--archetype", "random_topology_spool",
+            "--out-dir", "tmp/out",
+        ])
+        self.assertEqual(parsed.archetype, "random_topology_spool")
+
+        regimes_seen: set[str] = set()
+        bom_signatures: set[tuple[tuple[str, str, int, str], ...]] = set()
+        zero_flange_count = 0
+        weld_counts: list[int] = []
+        saw_nipple_bom = False
+        saw_hdpe_dr = False
+
+        for i in range(40):
+            seed = f"practice-v8-div-{i:02d}"
+            a = generate_spool_pcf(seed, archetype="random_topology_spool")
+            b = generate_spool_pcf(seed, archetype="random_topology_spool")
+
+            # Strict per-seed determinism
+            self.assertEqual(a["pcf_text"], b["pcf_text"])
+            self.assertEqual(a["expected_welds_meta"], b["expected_welds_meta"])
+            self.assertEqual(a["bom_summary"], b["bom_summary"])
+            self.assertEqual(a["regime"], b["regime"])
+
+            regime = a["regime"]
+            regimes_seen.add(regime)
+            welds = a["expected_welds_meta"]
+            bom = a["bom_summary"]
+
+            self.assertTrue(2 <= len(welds) <= 28, f"{seed}: weld count {len(welds)} out of 2..28")
+            weld_counts.append(len(welds))
+
+            flg_qty = sum(r["qty"] for r in bom if r["class"] == "FLANGE")
+            if flg_qty == 0:
+                zero_flange_count += 1
+
+            bom_signatures.add(tuple(sorted((r["class"], r["nps"], r["qty"], r["description"]) for r in bom)))
+
+            if any("NIPPLE" in r["description"].upper() for r in bom):
+                saw_nipple_bom = True
+
+            for w in welds:
+                self.assertIn(w["joint_type"], ("BW", "SW", "FW", "OW"))
+                self.assertIn(w["shop_or_field"], ("shop", "field", "field_fit"))
+                self.assertTrue(w["nps"])
+                self.assertTrue(w["schedule_or_rating"])
+
+            if regime == "hdpe_fusion":
+                saw_hdpe_dr = True
+                for w in welds:
+                    self.assertEqual(w["joint_type"], "BW")
+                    self.assertIn(w["schedule_or_rating"], ("DR11", "DR17"))
+            elif regime == "mixed_bw_sw":
+                jts = {w["joint_type"] for w in welds}
+                self.assertEqual(jts, {"BW", "SW", "OW"}, f"{seed}: mixed_bw_sw must include BW+SW+OW")
+
+            # build_bom_tally must match exact gold joint counts without contradiction
+            tally = build_bom_tally(welds, bom)
+            self.assertIn(" -> ", tally)
+            lhs, rhs = tally.split(" -> ", 1)
+            gold_totals: dict[str, int] = {}
+            for w in welds:
+                jt = w["joint_type"]
+                gold_totals[jt] = gold_totals.get(jt, 0) + 1
+            rhs_totals = {tok.strip().split()[1]: int(tok.strip().split()[0]) for tok in rhs.split(",")}
+            self.assertEqual(rhs_totals, gold_totals, f"{seed}: tally RHS mismatch: {tally}")
+
+            paren_totals: dict[str, int] = {}
+            for grp in re.findall(r"\(([^)]+)\)", lhs):
+                for tok in grp.split("+"):
+                    c_s, jt = tok.strip().split()
+                    paren_totals[jt] = paren_totals.get(jt, 0) + int(c_s)
+            self.assertIn(paren_totals, (gold_totals, {}), f"{seed}: contradictory tally parens: {tally}")
+
+        self.assertEqual(
+            regimes_seen,
+            {"bw_steel", "sw_smallbore", "mixed_bw_sw", "hdpe_fusion"},
+            f"Expected all 4 regimes across 40 seeds, saw {regimes_seen}",
+        )
+        self.assertGreaterEqual(zero_flange_count, 1, "Expected 0-flange spools across 40 seeds")
+        self.assertGreaterEqual(len(bom_signatures), 35, f"Expected >=35 distinct BOMs, got {len(bom_signatures)}")
+        self.assertGreaterEqual(max(weld_counts) - min(weld_counts), 12, f"Narrow weld span: {min(weld_counts)}..{max(weld_counts)}")
+        self.assertTrue(saw_nipple_bom, "Expected realistic PIPE NIPPLE BOM lines in mixed_bw_sw")
+        self.assertTrue(saw_hdpe_dr, "Expected HDPE DR11/DR17 spools")
 
 
 class SpoolLabRenderAndZipmapTests(unittest.TestCase):
@@ -1199,6 +1328,84 @@ class SpoolLabRenderAndZipmapTests(unittest.TestCase):
                         self.assertTrue(0.0 <= w["y_px"] <= truth["height_px"])
 
                     self._validate_zipmap(Path(res["truth_zipmap_path"]))
+
+    def test_v8_random_topology_all_four_regimes_render_and_validate_zipmap(self):
+        pcf2iso_dir = Path(__file__).resolve().parents[2] / "pcf2iso"
+        skill_target = pcf2iso_dir if (pcf2iso_dir / "scripts" / "render_iso.py").is_file() else self.pcf2iso_skill
+        if skill_target is None:
+            self.skipTest("pcf2iso renderer not available")
+
+        # Deterministically discover one practice-* seed per regime (plus a 0-flange spool)
+        seeds_by_regime: dict[str, str] = {}
+        zero_flange_seed: str | None = None
+        for i in range(120):
+            cand = f"practice-v8-ren-{i:03d}"
+            sp = generate_spool_pcf(cand, archetype="random_topology_spool")
+            reg = sp["regime"]
+            if reg not in seeds_by_regime:
+                seeds_by_regime[reg] = cand
+            flg_qty = sum(r["qty"] for r in sp["bom_summary"] if r["class"] == "FLANGE")
+            if zero_flange_seed is None and flg_qty == 0 and cand not in seeds_by_regime.values():
+                zero_flange_seed = cand
+            if len(seeds_by_regime) == 4 and zero_flange_seed is not None:
+                break
+
+        self.assertEqual(set(seeds_by_regime), {"bw_steel", "sw_smallbore", "mixed_bw_sw", "hdpe_fusion"})
+        self.assertIsNotNone(zero_flange_seed)
+
+        cases = [
+            ("bw_steel", seeds_by_regime["bw_steel"], 0),
+            ("sw_smallbore", seeds_by_regime["sw_smallbore"], 1),
+            ("mixed_bw_sw", seeds_by_regime["mixed_bw_sw"], 0),
+            ("hdpe_fusion", seeds_by_regime["hdpe_fusion"], 0),
+            ("zero_flange", zero_flange_seed, 2),
+        ]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for label, seed, lvl in cases:
+                assert seed is not None
+                out = root / label
+                res = render_and_package_spool(
+                    seed,
+                    out,
+                    level=lvl,
+                    archetype="random_topology_spool",
+                    pcf2iso_skill=skill_target,
+                    public_pack=True,
+                )
+                self.assertEqual(res["warnings"], [], f"{label} ({seed}) produced pcf2iso warnings: {res['warnings']}")
+
+                truth = json.loads(Path(res["truth_json_path"]).read_text(encoding="utf-8"))
+                self.assertEqual(truth["archetype"], "random_topology_spool")
+                self.assertGreaterEqual(truth["weld_count"], 2)
+                self.assertLessEqual(truth["weld_count"], 28)
+                self.assertEqual(truth["bom_tally"], build_bom_tally(truth["welds"], truth["bom_summary"]))
+
+                if label == "hdpe_fusion":
+                    self.assertEqual(truth["regime"], "hdpe_fusion")
+                    for w in truth["welds"]:
+                        self.assertEqual(w["joint_type"], "BW")
+                        self.assertIn(w["schedule_or_rating"], ("DR11", "DR17"))
+                elif label == "mixed_bw_sw":
+                    self.assertEqual(truth["regime"], "mixed_bw_sw")
+                    jts = {w["joint_type"] for w in truth["welds"]}
+                    self.assertEqual(jts, {"BW", "SW", "OW"})
+                    self.assertTrue(
+                        any("NIPPLE" in r["description"].upper() for r in truth["bom_summary"]),
+                        f"{seed}: expected PIPE NIPPLE in mixed_bw_sw BOM",
+                    )
+                elif label == "zero_flange":
+                    self.assertEqual(sum(r["qty"] for r in truth["bom_summary"] if r["class"] == "FLANGE"), 0)
+
+                for w in truth["welds"]:
+                    self.assertTrue(w["joint_type"])
+                    self.assertTrue(w["nps"])
+                    self.assertTrue(w["schedule_or_rating"])
+                    self.assertTrue(0.0 <= w["x_px"] <= truth["width_px"])
+                    self.assertTrue(0.0 <= w["y_px"] <= truth["height_px"])
+
+                self._validate_zipmap(Path(res["truth_zipmap_path"]))
 
 
 if __name__ == "__main__":
