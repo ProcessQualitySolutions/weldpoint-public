@@ -13,6 +13,7 @@ assert.equal((figureHtml.match(/class="term-line /g)||[]).length,7);
 assert(figureHtml.includes('href="https://qcdatabase.ai/" class="term-brand">qcdatabase.ai</a>'));
 assert(html.includes('data-hero-stage="ready"'));
 assert(html.includes('assets/weldpoint-4b-mascot.png'));
+assert(html.includes('class="laptop-glimmer"'));
 assert(html.includes('class="mini-bench-svg"'));
 assert.equal((html.match(/class="social-tile/g)||[]).length,4);
 

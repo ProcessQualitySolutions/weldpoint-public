@@ -206,10 +206,10 @@
     const rb=rail.getBoundingClientRect(), sb=screen.getBoundingClientRect();
     if(rb.width<1||rb.height<1||sb.width<1||sb.height<1) return;
     const targetH=Math.min(rb.width*.86,rb.height*.90);
-    const baseH=Math.max(24,sb.height*.88);
-    const scale=clamp(targetH/baseH,1.6,5.2);
+    const baseH=Math.max(24,sb.height*1.18);
+    const scale=clamp(targetH/baseH,1.4,5.2);
     const dx=(rb.left+rb.width/2)-(sb.left+sb.width/2);
-    const dy=(rb.top+rb.height/2)-(sb.top+sb.height/2);
+    const dy=(rb.top+rb.height/2)-(sb.top+sb.height*.438);
     rail.style.setProperty('--mx',dx.toFixed(1)+'px');
     rail.style.setProperty('--my',dy.toFixed(1)+'px');
     rail.style.setProperty('--ms',scale.toFixed(3));
