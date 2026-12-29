@@ -317,7 +317,12 @@ if(pills.find(p=>p.dataset.filter==='mtr')._cnt.textContent !== '(0)') process.e
 
 home = (DIST / "index.html").read_text(encoding="utf-8")
 assert {"demo", "weldbench", "qvdbench", "model", "benchmarks", "methodology"} <= ids[DIST / "index.html"]
-assert "<h1>AI for real QC bottlenecks</h1>" in home
+assert "AI for real QC bottlenecks" in home
+assert 'class="hero-rail"' in home
+assert 'assets/weldpoint-4b-mascot.png' in home
+assert 'class="mini-bench-svg"' in home
+assert 'class="methodology-intro"' in home
+assert home.count('class="social-tile') == 4
 assert 'class="actions"' not in home
 assert home.count('class="pillar-card"') == 3
 assert home.count('class="bench-card"') == 2

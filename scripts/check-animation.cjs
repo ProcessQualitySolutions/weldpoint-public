@@ -11,8 +11,13 @@ assert.equal((figureHtml.match(/class="doc-wave"/g)||[]).length,3);
 assert((figureHtml.match(/class="doc-hl"/g)||[]).length >= 20);
 assert.equal((figureHtml.match(/class="term-line /g)||[]).length,7);
 assert(figureHtml.includes('href="https://qcdatabase.ai/" class="term-brand">qcdatabase.ai</a>'));
+assert(html.includes('data-hero-stage="ready"'));
+assert(html.includes('assets/weldpoint-4b-mascot.png'));
+assert(html.includes('class="mini-bench-svg"'));
+assert.equal((html.match(/class="social-tile/g)||[]).length,4);
+
 function simulate({reduced,width,height}){
- const tags=[], dots=[], timers=[]; let frame=null, callback=null, clock=0, path=[], arcs=[];
+ const tags=[], dots=[], timers=[], cssVars={}; let frame=null, callback=null, clock=0, path=[], arcs=[];
  const ctx=new Proxy({
   globalAlpha: 1,
   clearRect(){tags.length=0;dots.length=0;}, beginPath(){path=[];arcs=[];},
@@ -26,9 +31,23 @@ function simulate({reduced,width,height}){
  },{get:(target,key)=>target[key]!==undefined?target[key]:(()=>{})});
  const img={getBoundingClientRect:()=>({width,height}),addEventListener(){}};
  const canvas={getContext:()=>ctx};
- const figure={querySelector:(sel)=>({canvas,'.drawing-sheet':img,'#weld-hero-data':{textContent:JSON.stringify(data)}}[sel]),dataset:{}};
+ const rail={
+  getBoundingClientRect:()=>({left:40,top:110,width:380,height:340}),
+  style:{setProperty:(k,v)=>{cssVars[k]=v;}}
+ };
+ const screen={getBoundingClientRect:()=>({left:46,top:120,width:100,height:66})};
+ const hero={
+  dataset:{heroStage:'ready'},
+  querySelector:(sel)=>({'.hero-rail':rail,'.laptop-screen':screen}[sel]||null)
+ };
+ const figure={
+  querySelector:(sel)=>({canvas,'.drawing-sheet':img,'#weld-hero-data':{textContent:JSON.stringify(data)}}[sel]),
+  closest:(sel)=>sel==='[data-hero-stage]'?hero:null,
+  dataset:{}
+ };
  vm.runInNewContext(source,{
-  document:{querySelector:()=>figure}, window:{devicePixelRatio:2},matchMedia:()=>({matches:reduced,addEventListener(){}}),
+  document:{querySelector:(sel)=>sel==='[data-weld-overlay]'?figure:sel==='[data-hero-stage]'?hero:null},
+  window:{devicePixelRatio:2},matchMedia:()=>({matches:reduced,addEventListener(){}}),
   requestAnimationFrame:f=>(frame=f,1),cancelAnimationFrame:()=>{frame=null;},
   setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout:()=>{},
   performance:{now:()=>clock},
@@ -50,20 +69,41 @@ function simulate({reduced,width,height}){
    assert(Math.abs(t.alpha - 1) < 0.01);
   }
  }
+ assert(cssVars['--mx'] && cssVars['--my'] && cssVars['--ms']);
  if(reduced){
-  assert.equal(figure.dataset.animation,'static');assert.equal(figure.dataset.docs,'static');assert.equal(frame,null);
+  assert.equal(figure.dataset.animation,'static');
+  assert.equal(figure.dataset.docs,'static');
+  assert.equal(hero.dataset.heroStage,'static');
+  assert.equal(frame,null);
  }else{
   assert.equal(frame,null);callback([{isIntersecting:false}]);assert.equal(frame,null);
-  callback([{isIntersecting:true}]);assert.equal(figure.dataset.animation,'playing');assert.equal(figure.dataset.docs,'hidden');
+  callback([{isIntersecting:true}]);
+  // Stage 1: Mascot fades in BEFORE weld animation starts
+  assert.equal(hero.dataset.heroStage,'intro');
+  assert.equal(figure.dataset.animation,'ready');
+  assert.equal(figure.dataset.docs,'hidden');
+  assert.equal(timers.length,1);assert.equal(timers[0].ms,750);
+  // Stage 2: Weld mapping starts
+  timers[0].fn();
+  assert.equal(hero.dataset.heroStage,'mapping');
+  assert.equal(figure.dataset.animation,'playing');
   tick(500);assert.equal(tags.length,0);  // 1s right-to-left loading scan intro
   tick(1280);assert.equal(tags.length,1);checkTag(tags[0],true);  // W01 rapid fade-in
   tick(1420);assert.equal(tags.length,2);checkTag(tags[1],true);  // W02 rapid fade-in
+  // Stage 3: Weld mapping finishes -> mascot docks into laptop frame, +1s doc timer queued
   tick(2500);assert.equal(figure.dataset.animation,'done');assert(frame !== null);
+  assert.equal(hero.dataset.heroStage,'docked');
   assert.equal(figure.dataset.docs,'queued');
-  assert.equal(timers.length,1);assert.equal(timers[0].ms,1000);
-  timers[0].fn();
+  assert.equal(timers.length,2);assert.equal(timers[1].ms,1000);
+  // Stage 4: Docs slide up + Benchmarks row fades in, links timer queued
+  timers[1].fn();
   assert.equal(figure.dataset.docs,'active');
-  tick(3200);assert.equal(timers.length,1);  // Persistent glimmer keeps ticking without re-queuing docs
+  assert.equal(hero.dataset.heroStage,'docs');
+  assert.equal(timers.length,3);assert.equal(timers[2].ms,1750);
+  // Stage 5: Links row fades in after doc-scan wave
+  timers[2].fn();
+  assert.equal(hero.dataset.heroStage,'complete');
+  tick(3200);assert.equal(timers.length,3);  // Persistent glimmer keeps ticking without re-queuing
  }
  assert.equal(tags.length,6);tags.forEach(t=>checkTag(t,false));
  for(const w of data.welds){
@@ -73,4 +113,4 @@ function simulate({reduced,width,height}){
 }
 simulate({reduced:false,width:588,height:356});
 simulate({reduced:true,width:364,height:220.38});
-console.log('Verified six blue pill-shaped weld tags (50% height border radius), 1s intro scan, +1s 3-document AI extraction wave, persistent glimmer, and reduced-motion mode.');
+console.log('Verified mascot intro -> weld mapping -> laptop dock -> +1s doc scan + Benchmarks row -> social links row, persistent glimmer, and reduced-motion mode.');

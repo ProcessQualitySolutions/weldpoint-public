@@ -2,12 +2,15 @@
   'use strict';
   const figure = document.querySelector('[data-weld-overlay]');
   if (!figure) return;
+  const hero = (typeof figure.closest === 'function' ? figure.closest('[data-hero-stage]') : null) || document.querySelector('[data-hero-stage]');
+  const rail = hero && typeof hero.querySelector === 'function' ? hero.querySelector('.hero-rail') : null;
+  const screen = hero && typeof hero.querySelector === 'function' ? hero.querySelector('.laptop-screen') : null;
   const canvas = figure.querySelector('canvas');
   const picture = figure.querySelector('.drawing-sheet');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d');
-  let model, width = 0, height = 0, progress = 0, frame = 0, started = false, doneFired = false, observer, start = 0, docTimer = 0;
-  const INTRO = 1000, STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 1000, GLIMMER_PERIOD = 3800;
+  let model, width = 0, height = 0, progress = 0, frame = 0, started = false, doneFired = false, observer, start = 0, introTimer = 0, docTimer = 0, linksTimer = 0;
+  const MASCOT_INTRO = 750, INTRO = 1000, STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 1000, LINKS_DELAY = 1750, GLIMMER_PERIOD = 3800;
   const clamp = (v,a=0,b=1) => Math.min(b,Math.max(a,v));
   const smooth = v => { v=clamp(v); return v*v*(3-2*v); };
 
@@ -197,16 +200,43 @@
   const end = () => INTRO+DELAY+(model.welds.length-1)*STAGGER+LEAD+OPEN+80;
   function setMode(mode) {figure.dataset.animation=mode;}
   function setDocs(mode) {if(figure.dataset)figure.dataset.docs=mode;}
+  function setStage(stage) {if(hero&&hero.dataset)hero.dataset.heroStage=stage;}
+  function computeMascotFlip() {
+    if(!hero||!rail||!screen||typeof rail.getBoundingClientRect!=='function'||typeof screen.getBoundingClientRect!=='function'||!rail.style||typeof rail.style.setProperty!=='function') return;
+    const rb=rail.getBoundingClientRect(), sb=screen.getBoundingClientRect();
+    if(rb.width<1||rb.height<1||sb.width<1||sb.height<1) return;
+    const targetH=Math.min(rb.width*.86,rb.height*.90);
+    const baseH=Math.max(24,sb.height*.88);
+    const scale=clamp(targetH/baseH,1.6,5.2);
+    const dx=(rb.left+rb.width/2)-(sb.left+sb.width/2);
+    const dy=(rb.top+rb.height/2)-(sb.top+sb.height/2);
+    rail.style.setProperty('--mx',dx.toFixed(1)+'px');
+    rail.style.setProperty('--my',dy.toFixed(1)+'px');
+    rail.style.setProperty('--ms',scale.toFixed(3));
+  }
+  function clearTimers() {
+    if(typeof clearTimeout!=='function') return;
+    if(introTimer){clearTimeout(introTimer);introTimer=0;}
+    if(docTimer){clearTimeout(docTimer);docTimer=0;}
+    if(linksTimer){clearTimeout(linksTimer);linksTimer=0;}
+  }
   function scheduleDocs() {
     if(docTimer && typeof clearTimeout==='function') clearTimeout(docTimer);
-    docTimer=0;
-    if(motion.matches){setDocs('static');return;}
+    if(linksTimer && typeof clearTimeout==='function') clearTimeout(linksTimer);
+    docTimer=0;linksTimer=0;
+    if(motion.matches){setDocs('static');setStage('static');return;}
     setDocs('queued');
     if(typeof setTimeout==='function'){
-      docTimer=setTimeout(()=>{docTimer=0;setDocs('active');},DOC_DELAY);
+      docTimer=setTimeout(()=>{
+        docTimer=0;
+        setDocs('active');
+        setStage('docs');
+        linksTimer=setTimeout(()=>{linksTimer=0;setStage('complete');},LINKS_DELAY);
+      },DOC_DELAY);
     }
   }
   function resize() {
+    computeMascotFlip();
     const box=picture.getBoundingClientRect();
     const dpr=Math.min(3,window.devicePixelRatio||1);
     width=box.width;height=box.height;
@@ -215,15 +245,8 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);
     render(progress);
   }
-  function begin(){
-    if(!model)return;
-    started=true;
-    doneFired=false;
-    if(observer)observer.disconnect();
-    cancelAnimationFrame(frame);
-    if(docTimer && typeof clearTimeout==='function'){clearTimeout(docTimer);docTimer=0;}
-    if(motion.matches){render(end());setMode('static');setDocs('static');return;}
-    setDocs('hidden');
+  function startMapping() {
+    setStage('mapping');
     setMode('playing');
     start=performance.now();
     const tick = now => {
@@ -232,11 +255,30 @@
       if(t>=end()&&!doneFired){
         doneFired=true;
         setMode('done');
+        setStage('docked');
         scheduleDocs();
       }
       frame=requestAnimationFrame(tick);
     };
     render(0);frame=requestAnimationFrame(tick);
+  }
+  function begin(){
+    if(!model)return;
+    started=true;
+    doneFired=false;
+    if(observer)observer.disconnect();
+    cancelAnimationFrame(frame);
+    clearTimers();
+    computeMascotFlip();
+    if(motion.matches){render(end());setMode('static');setDocs('static');setStage('static');return;}
+    setDocs('hidden');
+    setMode('ready');
+    setStage('intro');
+    if(typeof setTimeout==='function'){
+      introTimer=setTimeout(()=>{introTimer=0;startMapping();},MASCOT_INTRO);
+    } else {
+      startMapping();
+    }
   }
   function validate(data){
     return data&&Number.isFinite(data.width)&&Number.isFinite(data.height)&&data.width>0&&data.height>0&&
