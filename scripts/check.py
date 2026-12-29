@@ -203,6 +203,7 @@ wb_script = re.search(r"<script>(.*?)</script>", wb_html, re.S).group(1)
 qvd_html = (DIST / "qvdbench/index.html").read_text(encoding="utf-8")
 assert 'id="doc-types"' in qvd_html
 assert qvd_html.count('class="doc-item"') == 5
+assert "Quality Verification Documents (QVDs)" in qvd_html
 assert "held back from public download" in qvd_html
 qvd_script = re.search(r"<script>(.*?)</script>", qvd_html, re.S).group(1)
 
@@ -321,6 +322,8 @@ assert "AI for real QC bottlenecks" in home
 assert 'class="hero-rail"' in home
 assert 'assets/weldpoint-4b-mascot.png' in home
 assert 'class="mini-bench-svg"' in home
+assert '<div class="hero-row row-bench">' in home
+assert 'with <a href="/weldbench/">WeldBench</a> and <a href="/qvdbench/">QVDBench</a>.' in home
 assert 'class="methodology-intro"' in home
 assert home.count('class="social-tile') == 4
 assert 'class="actions"' not in home
