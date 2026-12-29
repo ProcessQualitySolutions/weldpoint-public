@@ -5,16 +5,17 @@ import tempfile
 import unittest
 import zipfile
 
-from generators.pack import DOC_TYPES, build_pack, validate_seed_prefix
+from generators.pack import DOC_TYPES, build_pack, parse_doc_types, validate_seed_prefix
 
 
 class PackBundlerTests(unittest.TestCase):
-    def test_all_ten_qvd_doc_types_registered(self):
+    def test_all_eleven_qvd_doc_types_registered(self):
         expected = {
             "calibration",
             "mtr",
             "rt",
             "wps",
+            "wpq",
             "pwht",
             "ut",
             "pt_mt",
@@ -23,6 +24,11 @@ class PackBundlerTests(unittest.TestCase):
             "hydro_vt",
         }
         self.assertEqual(set(DOC_TYPES.keys()), expected)
+        self.assertEqual(set(parse_doc_types("all")), expected)
+        self.assertEqual(parse_doc_types("wpq"), ["wpq"])
+        self.assertEqual(parse_doc_types("wpq,wps"), ["wpq", "wps"])
+        with self.assertRaises(ValueError):
+            parse_doc_types("unknown_doc_type")
 
     def test_seed_hygiene_blocks_holdout_and_requires_practice_by_default(self):
         with self.assertRaises(ValueError):
@@ -60,13 +66,20 @@ class PackBundlerTests(unittest.TestCase):
 
     def test_build_pack_new_nde_types_and_empirical_mix(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for dt in ("ut", "pt_mt", "pmi", "hardness_ferrite", "hydro_vt"):
+            for dt in ("wpq", "ut", "pt_mt", "pmi", "hardness_ferrite", "hydro_vt"):
                 zpath = Path(tmp) / f"practice-{dt}.zip"
                 res = build_pack(dt, zpath, count=2, include_pngs=False)
                 self.assertEqual(res["count"], 2)
                 with zipfile.ZipFile(zpath, "r") as zf:
                     manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
                     self.assertEqual(len(manifest["items"]), 2)
+
+            wpq_emp_zip = Path(tmp) / "practice-wpq-empirical.zip"
+            build_pack("wpq", wpq_emp_zip, count=8, empirical_mix=True, include_pngs=False)
+            with zipfile.ZipFile(wpq_emp_zip, "r") as zf:
+                tm = json.loads(zf.read("truth/truth_manifest.json").decode("utf-8"))
+                self.assertEqual(tm["track"], "wpq-extract")
+                self.assertEqual(len(tm["items"]), 8)
 
             emp_zip = Path(tmp) / "practice-ut-empirical.zip"
             build_pack("ut", emp_zip, count=20, empirical_mix=True, include_pngs=False)

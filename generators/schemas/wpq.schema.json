@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://weldpoint.org/schemas/wpq.schema.json",
+  "schema_id": "weldpoint.wpq.v1",
+  "track": "wpq-extract",
+  "title": "Welder Performance Qualification (WPQ - ASME Section IX Form QW-484A)",
+  "description": "ASME BPVC Section IX Form QW-484A Welder Performance Qualification record supporting single-process and dual-process (e.g., GTAW root + SMAW fill/cap) qualifications.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "doc_type",
+    "template_id",
+    "seed",
+    "wpq_number",
+    "test_date",
+    "expiration_date",
+    "company_name",
+    "project_name",
+    "code_edition",
+    "welder",
+    "wps_followed",
+    "test_coupon",
+    "processes",
+    "examination",
+    "certification",
+    "degradation"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Schema version identifier"
+    },
+    "doc_type": {
+      "type": "string",
+      "const": "WPQ",
+      "description": "Canonical QVD document type code"
+    },
+    "template_id": {
+      "type": "string",
+      "enum": [
+        "asme_qw484a_classic",
+        "contractor_two_process",
+        "ua_union_card_cert"
+      ],
+      "description": "Visual template identifier used to render the PDF"
+    },
+    "seed": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Deterministic generation seed"
+    },
+    "wpq_number": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique WPQ certificate or record number"
+    },
+    "test_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Qualification test date in YYYY-MM-DD format"
+    },
+    "expiration_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Continuity due / expiration date per ASME IX QW-322.1 (6-month interval) in YYYY-MM-DD format"
+    },
+    "company_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Qualifying contractor or employer organization name"
+    },
+    "project_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Project or job name associated with the qualification"
+    },
+    "code_edition": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Governing code and edition (e.g., ASME BPVC Section IX (2023 Edition))"
+    },
+    "welder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "full_name",
+        "welder_id",
+        "stamp_symbol",
+        "employer",
+        "badge_number"
+      ],
+      "properties": {
+        "full_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "welder_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stamp_symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "employer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "badge_number": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "wps_followed": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Welding Procedure Specification (WPS) number and revision followed during the qualification test"
+    },
+    "test_coupon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_metal_spec",
+        "base_metal_p_no",
+        "form",
+        "diameter_nps",
+        "actual_od_in",
+        "wall_thickness_in",
+        "groove_or_fillet",
+        "backing_used"
+      ],
+      "properties": {
+        "base_metal_spec": {
+          "type": "string",
+          "minLength": 1
+        },
+        "base_metal_p_no": {
+          "type": "string",
+          "minLength": 1
+        },
+        "form": {
+          "type": "string",
+          "enum": [
+            "Pipe",
+            "Plate"
+          ]
+        },
+        "diameter_nps": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actual_od_in": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "wall_thickness_in": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "groove_or_fillet": {
+          "type": "string",
+          "enum": [
+            "Groove",
+            "Fillet"
+          ]
+        },
+        "backing_used": {
+          "type": "boolean"
+        }
+      }
+    },
+    "processes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "process",
+          "process_type",
+          "pass_role",
+          "backing_actual",
+          "backing_qualified",
+          "filler_spec_sfa",
+          "filler_aws_class",
+          "f_number_actual",
+          "f_number_qualified",
+          "deposit_thickness_actual_in",
+          "deposit_thickness_qualified_max_in",
+          "position_actual",
+          "positions_qualified",
+          "progression_actual",
+          "progression_qualified",
+          "gas_backing_actual",
+          "gas_backing_qualified",
+          "current_polarity_actual",
+          "current_polarity_qualified",
+          "diameter_qualified_min_in",
+          "diameter_qualified_max_in",
+          "p_number_qualified"
+        ],
+        "properties": {
+          "process": {
+            "type": "string",
+            "enum": [
+              "GTAW",
+              "SMAW",
+              "FCAW",
+              "GMAW"
+            ]
+          },
+          "process_type": {
+            "type": "string",
+            "enum": [
+              "Manual",
+              "Semi-Automatic"
+            ]
+          },
+          "pass_role": {
+            "type": "string",
+            "enum": [
+              "Root",
+              "Fill & Cap",
+              "Full Weld"
+            ]
+          },
+          "backing_actual": {
+            "type": "string",
+            "minLength": 1
+          },
+          "backing_qualified": {
+            "type": "string",
+            "minLength": 1
+          },
+          "filler_spec_sfa": {
+            "type": "string",
+            "minLength": 1
+          },
+          "filler_aws_class": {
+            "type": "string",
+            "minLength": 1
+          },
+          "f_number_actual": {
+            "type": "string",
+            "minLength": 1
+          },
+          "f_number_qualified": {
+            "type": "string",
+            "minLength": 1
+          },
+          "deposit_thickness_actual_in": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "deposit_thickness_qualified_max_in": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Maximum qualified deposit thickness in inches (2t per QW-452.1(b)) or 'Maximum to be welded' when t >= 0.500 in"
+          },
+          "position_actual": {
+            "type": "string",
+            "minLength": 1
+          },
+          "positions_qualified": {
+            "type": "string",
+            "minLength": 1
+          },
+          "progression_actual": {
+            "type": "string",
+            "minLength": 1
+          },
+          "progression_qualified": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gas_backing_actual": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gas_backing_qualified": {
+            "type": "string",
+            "minLength": 1
+          },
+          "current_polarity_actual": {
+            "type": "string",
+            "minLength": 1
+          },
+          "current_polarity_qualified": {
+            "type": "string",
+            "minLength": 1
+          },
+          "diameter_qualified_min_in": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "diameter_qualified_max_in": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "p_number_qualified": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "examination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visual_result",
+        "visual_inspector",
+        "test_type",
+        "rt_report_no",
+        "bend_tests"
+      ],
+      "properties": {
+        "visual_result": {
+          "type": "string",
+          "enum": [
+            "Acceptable"
+          ]
+        },
+        "visual_inspector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_type": {
+          "type": "string",
+          "enum": [
+            "Guided Bend",
+            "Radiography (RT)",
+            "Both"
+          ]
+        },
+        "rt_report_no": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bend_tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "result"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "Acceptable"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "certification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "welding_witnessed_by",
+        "witness_date",
+        "test_conducted_by",
+        "lab_name",
+        "certified_by",
+        "certifier_title",
+        "certification_date"
+      ],
+      "properties": {
+        "welding_witnessed_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "witness_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "test_conducted_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lab_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "certified_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "certifier_title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "certification_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    },
+    "degradation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quality_level",
+        "quality_level_name",
+        "applied_artifacts"
+      ],
+      "properties": {
+        "quality_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "quality_level_name": {
+          "type": "string",
+          "enum": [
+            "digital-clean",
+            "raster-clean",
+            "scan-light",
+            "scan-bad"
+          ]
+        },
+        "applied_artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "fields": {
+    "schema_version": "string - Schema version (1.0)",
+    "doc_type": "string - Document type identifier (WPQ)",
+    "template_id": "string - Layout template identifier",
+    "seed": "string - Deterministic generator seed",
+    "wpq_number": "string - Unique WPQ certificate number",
+    "test_date": "string - Qualification test date (YYYY-MM-DD)",
+    "expiration_date": "string - 6-month continuity expiration / due date per ASME IX QW-322.1 (YYYY-MM-DD)",
+    "company_name": "string - Qualifying company or contractor name",
+    "project_name": "string - Project or job name",
+    "code_edition": "string - Governing ASME BPVC Section IX edition",
+    "welder": {
+      "full_name": "string - Welder full legal name",
+      "welder_id": "string - Internal welder roster ID",
+      "stamp_symbol": "string - Unique welder stamp symbol",
+      "employer": "string - Welder employer or mechanical contractor",
+      "badge_number": "string - Site badge or union card number"
+    },
+    "wps_followed": "string - WPS number and revision followed during the qualification test",
+    "test_coupon": {
+      "base_metal_spec": "string - Test coupon base metal ASTM/ASME specification and grade",
+      "base_metal_p_no": "string - Base metal P-Number (e.g., P-1, P-4, P-8)",
+      "form": "string - Pipe or Plate",
+      "diameter_nps": "string or null - Nominal Pipe Size (e.g., 2\" NPS, 6\" NPS) or null for Plate",
+      "actual_od_in": "number or null - Actual outside diameter in inches or null for Plate",
+      "wall_thickness_in": "number - Coupon wall or plate thickness in inches",
+      "groove_or_fillet": "string - Groove or Fillet",
+      "backing_used": "boolean - True if backing was used during test welding"
+    },
+    "processes": [
+      {
+        "process": "string - Welding process (GTAW, SMAW, FCAW, or GMAW)",
+        "process_type": "string - Manual or Semi-Automatic",
+        "pass_role": "string - Root, Fill & Cap, or Full Weld",
+        "backing_actual": "string - Actual backing condition used for this process",
+        "backing_qualified": "string - Qualified backing condition per QW-402",
+        "filler_spec_sfa": "string - ASME SFA filler metal specification",
+        "filler_aws_class": "string - AWS filler metal classification",
+        "f_number_actual": "string - Actual filler metal F-Number",
+        "f_number_qualified": "string - Qualified F-Number range per QW-433",
+        "deposit_thickness_actual_in": "number - Actual deposited weld metal thickness in inches",
+        "deposit_thickness_qualified_max_in": "number or string - Maximum qualified deposit thickness in inches or 'Maximum to be welded'",
+        "position_actual": "string - Actual test coupon welding position (e.g., 6G, 2G+5G, 1G)",
+        "positions_qualified": "string - Qualified welding positions per QW-461.9",
+        "progression_actual": "string - Actual vertical welding progression",
+        "progression_qualified": "string - Qualified vertical welding progression",
+        "gas_backing_actual": "string - Actual inert backing gas condition",
+        "gas_backing_qualified": "string - Qualified inert backing gas range",
+        "current_polarity_actual": "string - Actual welding current type and polarity",
+        "current_polarity_qualified": "string - Qualified current type and polarity",
+        "diameter_qualified_min_in": "number - Minimum qualified outside diameter in inches per QW-452.3",
+        "diameter_qualified_max_in": "string or number - Maximum qualified outside diameter ('Unlimited')",
+        "p_number_qualified": "string - Qualified base metal P-Number range per QW-423.1"
+      }
+    ],
+    "examination": {
+      "visual_result": "string - Visual examination result (Acceptable)",
+      "visual_inspector": "string - Name and certification of visual examiner",
+      "test_type": "string - Guided Bend, Radiography (RT), or Both",
+      "rt_report_no": "string or null - Radiographic report number if RT was performed",
+      "bend_tests": [
+        {
+          "type": "string - Guided bend specimen type (e.g., Side Bend #1, Root Bend #1, Face Bend #1)",
+          "result": "string - Guided bend test result (Acceptable)"
+        }
+      ]
+    },
+    "certification": {
+      "welding_witnessed_by": "string - Name and credential of welding witness",
+      "witness_date": "string - Date test welding was witnessed (YYYY-MM-DD)",
+      "test_conducted_by": "string - Name of person conducting mechanical/NDE testing",
+      "lab_name": "string - Testing laboratory or training facility name",
+      "certified_by": "string - Name of certifying QA representative",
+      "certifier_title": "string - Title of certifying representative",
+      "certification_date": "string - Date certificate was signed (YYYY-MM-DD)"
+    },
+    "degradation": {
+      "quality_level": "integer - Quality level 0..3",
+      "quality_level_name": "string - digital-clean, raster-clean, scan-light, or scan-bad",
+      "applied_artifacts": [
+        "string - List of applied empirical degradation artifacts"
+      ]
+    }
+  }
+}

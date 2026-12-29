@@ -7,7 +7,7 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d');
   let model, width = 0, height = 0, progress = 0, frame = 0, started = false, doneFired = false, observer, start = 0, docTimer = 0;
-  const INTRO = 1000, STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 2000, GLIMMER_PERIOD = 3800;
+  const INTRO = 1000, STAGGER = 140, LEAD = 150, OPEN = 160, DELAY = 60, DOC_DELAY = 1000, GLIMMER_PERIOD = 3800;
   const clamp = (v,a=0,b=1) => Math.min(b,Math.max(a,v));
   const smooth = v => { v=clamp(v); return v*v*(3-2*v); };
 

@@ -60,7 +60,7 @@ function simulate({reduced,width,height}){
   tick(1420);assert.equal(tags.length,2);checkTag(tags[1],true);  // W02 rapid fade-in
   tick(2500);assert.equal(figure.dataset.animation,'done');assert(frame !== null);
   assert.equal(figure.dataset.docs,'queued');
-  assert.equal(timers.length,1);assert.equal(timers[0].ms,2000);
+  assert.equal(timers.length,1);assert.equal(timers[0].ms,1000);
   timers[0].fn();
   assert.equal(figure.dataset.docs,'active');
   tick(3200);assert.equal(timers.length,1);  // Persistent glimmer keeps ticking without re-queuing docs
@@ -73,4 +73,4 @@ function simulate({reduced,width,height}){
 }
 simulate({reduced:false,width:588,height:356});
 simulate({reduced:true,width:364,height:220.38});
-console.log('Verified six blue pill-shaped weld tags (50% height border radius), 1s intro scan, +2s 3-document AI extraction wave, persistent glimmer, and reduced-motion mode.');
+console.log('Verified six blue pill-shaped weld tags (50% height border radius), 1s intro scan, +1s 3-document AI extraction wave, persistent glimmer, and reduced-motion mode.');

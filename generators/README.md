@@ -6,7 +6,7 @@ belong here.
 
 ## Schemas & Generators
 
-- Canonical JSON schemas live in `generators/schemas/` across all 10 QVD document types (`calibration`, `mtr`, `rt`, `wps`, `pwht`, `ut`, `pt_mt`, `pmi`, `hardness_ferrite`, `hydro_vt`).
+- Canonical JSON schemas live in `generators/schemas/` across all 11 QVD document types (`calibration`, `mtr`, `rt`, `wps`, `wpq`, `pwht`, `ut`, `pt_mt`, `pmi`, `hardness_ferrite`, `hydro_vt`).
 - Anonymized layout & variance notes live in `generators/specs/shape-and-variance-v1.md`.
 - **Calibration Certificate (`generators/calibration.py`):** 4 US shop/field metrology templates (`nist_formal`, `compact_tabular`, `qa_boxed`, `distributor_gauge` with Master Standard distractor):
   ```sh
@@ -23,6 +23,10 @@ belong here.
 - **Welding Procedure Specification / WPS (`generators/wps.py`):** 2 ASME IX / AWS D1.1 layouts (`asme_ix_prowrite` 2-page tabular form + groove sketch, `aws_compact_single` 1-page summary):
   ```sh
   python -m generators.wps --seed practice-wps-0001 --level scan-bad --out-dir tmp/wps_demo
+  ```
+- **Welder Performance Qualification / WPQ (`generators/wpq.py`):** 3 ASME Section IX Form QW-484A layouts (`asme_qw484a_classic` official two-column Actual vs. Range Qualified form, `contractor_two_process` industrial dual-process `GTAW` root + `SMAW` fill/cap sheet with top-right stamp box, `ua_union_card_cert` testing-lab / union certificate with vector seal & wallet-card strip), supporting single-process (`GTAW`/`SMAW`/`FCAW`/`GMAW`), dual-process (`GTAW+SMAW`), and programmatic welder/WPS overrides:
+  ```sh
+  python -m generators.wpq --seed practice-wpq-0001 --level scan-light --out-dir tmp/wpq_demo
   ```
 - **Post-Weld Heat Treatment / PWHT (`generators/pwht.py`):** 2 layouts (`strip_chart_packet` 2-page landscape thermal strip chart with 4–8 overlapping multi-color thermocouple traces, left-margin TC channel legend, and multi-weld cycle notes + portrait certificate/equipment log; `heat_treat_cert_with_plot` 1-page cert with embedded plot):
   ```sh
@@ -48,14 +52,14 @@ belong here.
   ```sh
   python -m generators.hydro_vt --seed practice-hydro-0001 --level raster-clean --out-dir tmp/hydro_demo
   ```
-- **Practice Pack ZIP Bundler (`generators/pack.py`):** Bundles balanced Level 0–3 `.zip` packs (or `--empirical-mix` 15/30/30/25 real-world stratification) for any of the 10 doc types with separated `inputs/` and `truth/`, runner-ready `manifest.json`, `schema.json`, and hard guards blocking `holdout-*` seeds:
+- **Practice Pack ZIP Bundler (`generators/pack.py`):** Bundles balanced Level 0–3 `.zip` packs (or `--empirical-mix` 15/30/30/25 real-world stratification) for any of the 11 doc types (or `--doc-types all`) with separated `inputs/` and `truth/`, runner-ready `manifest.json`, `schema.json`, and hard guards blocking `holdout-*` seeds:
   ```sh
   python -m generators.pack --doc-type mtr --count 20 --empirical-mix --include-pngs --out tmp/practice-mtr.zip
   ```
 
 ## Shared 4-Level Quality Ladder & Empirical Degradations (`degrade.py`)
 
-Every v1 generator (`SpoolLab` and all 10 QVD generators) produces a clean
+Every v1 generator (`SpoolLab` and all 11 QVD generators) produces a clean
 vector text-readable PDF + JSON truth first, then passes through
 `generators/degrade.py`:
 

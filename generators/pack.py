@@ -32,6 +32,7 @@ from generators.pt_mt import generate_pt_mt_document
 from generators.pwht import generate_pwht_document
 from generators.rt import generate_rt_document
 from generators.ut import generate_ut_document
+from generators.wpq import generate_wpq_document
 from generators.wps import generate_wps_document
 
 SCHEMAS_DIR = Path(__file__).resolve().parent / "schemas"
@@ -56,6 +57,11 @@ DOC_TYPES = {
         "track": "wps-extract",
         "schema_file": "wps.schema.json",
         "fn": generate_wps_document,
+    },
+    "wpq": {
+        "track": "wpq-extract",
+        "schema_file": "wpq.schema.json",
+        "fn": generate_wpq_document,
     },
     "pwht": {
         "track": "pwht-extract",
@@ -277,10 +283,30 @@ def build_pack(
     return {"out_zip": str(out_path), "track": cfg["track"], "count": len(entries)}
 
 
-def main() -> None:
+def parse_doc_types(raw: str) -> list[str]:
+    """Parse ``--doc-types`` value (``'all'`` or comma-separated doc type names)."""
+    cleaned = raw.strip().lower()
+    if cleaned == "all":
+        return list(DOC_TYPES.keys())
+    items = [tok.strip() for tok in cleaned.split(",") if tok.strip()]
+    if not items:
+        raise ValueError("doc_types must not be empty")
+    invalid = [it for it in items if it not in DOC_TYPES]
+    if invalid:
+        raise ValueError(f"Unsupported doc_types {invalid!r}; expected 'all' or subset of {list(DOC_TYPES)}")
+    # Preserve order while deduplicating
+    return list(dict.fromkeys(items))
+
+
+def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--doc-type", required=True, choices=list(DOC_TYPES))
-    p.add_argument("--out", type=Path, required=True, help="Output .zip path")
+    group = p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--doc-type", choices=list(DOC_TYPES), help="Single QVD document type to bundle")
+    group.add_argument(
+        "--doc-types",
+        help="Comma-separated doc types (e.g. 'wpq,wps') or 'all' to build packs across all 11 QVD types",
+    )
+    p.add_argument("--out", type=Path, required=True, help="Output .zip path (or output directory when bundling multiple doc types)")
     p.add_argument("--count", type=int, default=8, help="Number of documents (default 8 = 2 per level)")
     p.add_argument("--seed-prefix", default=None, help="Must start with 'practice-' for public packs")
     p.add_argument("--include-pngs", action="store_true", help="Also bundle per-page PNG renders in inputs_png/")
@@ -291,22 +317,53 @@ def main() -> None:
         help="Use empirical 15/30/30/25 quality & stress-test stratification (digital/raster/scan+qc/stress tail)",
     )
     add_empirical_degrade_cli_args(p)
-    args = p.parse_args()
-    res = build_pack(
-        args.doc_type,
-        args.out,
-        count=args.count,
-        seed_prefix=args.seed_prefix,
-        include_pngs=args.include_pngs,
-        allow_non_practice=args.allow_non_practice,
-        empirical_mix=args.empirical_mix,
-        bilevel_fax=args.bilevel_fax,
-        camera_photo=args.camera_photo,
-        qc_annotations=args.qc_annotations,
-        multi_gen_copy=args.multi_gen_copy,
-        misoriented_scan=args.misoriented_scan,
-    )
-    print(json.dumps(res, indent=2))
+    args = p.parse_args(argv)
+
+    targets = [args.doc_type] if args.doc_type else parse_doc_types(args.doc_types)
+    if len(targets) == 1:
+        res = build_pack(
+            targets[0],
+            args.out,
+            count=args.count,
+            seed_prefix=args.seed_prefix,
+            include_pngs=args.include_pngs,
+            allow_non_practice=args.allow_non_practice,
+            empirical_mix=args.empirical_mix,
+            bilevel_fax=args.bilevel_fax,
+            camera_photo=args.camera_photo,
+            qc_annotations=args.qc_annotations,
+            multi_gen_copy=args.multi_gen_copy,
+            misoriented_scan=args.misoriented_scan,
+        )
+        print(json.dumps(res, indent=2))
+        return
+
+    results = []
+    out_is_zip = args.out.suffix.lower() == ".zip"
+    for dt in targets:
+        dt_out = (
+            args.out.with_name(f"{args.out.stem}_{dt}.zip")
+            if out_is_zip
+            else args.out / f"practice-{dt}.zip"
+        )
+        dt_prefix = f"{args.seed_prefix}-{dt}" if args.seed_prefix else None
+        results.append(
+            build_pack(
+                dt,
+                dt_out,
+                count=args.count,
+                seed_prefix=dt_prefix,
+                include_pngs=args.include_pngs,
+                allow_non_practice=args.allow_non_practice,
+                empirical_mix=args.empirical_mix,
+                bilevel_fax=args.bilevel_fax,
+                camera_photo=args.camera_photo,
+                qc_annotations=args.qc_annotations,
+                multi_gen_copy=args.multi_gen_copy,
+                misoriented_scan=args.misoriented_scan,
+            )
+        )
+    print(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":
