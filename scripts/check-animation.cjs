@@ -99,8 +99,8 @@ function simulate({reduced,width,height}){
   timers[1].fn();
   assert.equal(figure.dataset.docs,'active');
   assert.equal(hero.dataset.heroStage,'docs');
-  assert.equal(timers.length,3);assert.equal(timers[2].ms,1750);
-  // Stage 5: Links row fades in after doc-scan wave
+  assert.equal(timers.length,3);assert.equal(timers[2].ms,2450);
+  // Stage 5: Links row cascades in after doc-scan wave
   timers[2].fn();
   assert.equal(hero.dataset.heroStage,'complete');
   tick(3200);assert.equal(timers.length,3);  // Persistent glimmer keeps ticking without re-queuing
