@@ -73,7 +73,7 @@ SW_STYLES: tuple[str, ...] = ("classic", "isogen_cup", "ticks", "dotless")
 
 FONT_STYLES: tuple[str, ...] = ("helvetica", "shx_cad", "hand_draft", "condensed")
 
-TIEIN_FLANGE_STYLES: tuple[str, ...] = ("default", "thin_bar_dotless", "mustang_bolted")
+TIEIN_FLANGE_STYLES: tuple[str, ...] = ("default", "thin_bar_dotless", "mustang_bolted", "mustang_cone")
 
 WELD_GAP_IN = 0.0625
 
