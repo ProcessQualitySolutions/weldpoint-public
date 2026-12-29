@@ -73,6 +73,8 @@ SW_STYLES: tuple[str, ...] = ("classic", "isogen_cup", "ticks", "dotless")
 
 FONT_STYLES: tuple[str, ...] = ("helvetica", "shx_cad", "hand_draft", "condensed")
 
+TIEIN_FLANGE_STYLES: tuple[str, ...] = ("default", "thin_bar_dotless", "mustang_bolted")
+
 WELD_GAP_IN = 0.0625
 
 _CARDINAL_DIRS: tuple[Vec3, ...] = (
@@ -4717,6 +4719,9 @@ def render_and_package_spool(
     sw_style: str | None = None,
     thin_pipe: bool = False,
     font_style: str | None = None,
+    tiein_flange_style: str | None = None,
+    degrade_no_weld_dots: bool = False,
+    emit_distractors: bool = False,
     sheet_theme: str = "classic",
     bom_side: str = "right",
     ink_color: str = "black",
@@ -4833,7 +4838,18 @@ def render_and_package_spool(
                 raise ValueError(f"Unsupported font_style {font_style!r}; expected one of {FONT_STYLES}")
             if font_style != "helvetica":
                 cmd.extend(["--sim-font-style", str(font_style)])
-        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        if tiein_flange_style is not None:
+            if tiein_flange_style not in TIEIN_FLANGE_STYLES:
+                raise ValueError(
+                    f"Unsupported tiein_flange_style {tiein_flange_style!r}; expected one of {TIEIN_FLANGE_STYLES}"
+                )
+            if tiein_flange_style != "default":
+                cmd.extend(["--sim-tiein-flange-style", str(tiein_flange_style)])
+        if degrade_no_weld_dots:
+            cmd.append("--degrade-no-weld-dots")
+        if emit_distractors:
+            cmd.append("--sim-emit-distractors")
+        proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         if proc.returncode != 0:
             raise RuntimeError(
                 f"pcf2isometric render_iso.py failed (rc={proc.returncode}) for seed={seed!r}:\n"
@@ -4858,6 +4874,11 @@ def render_and_package_spool(
         bom_csv_out = out_root / f"{seed}_bom.csv"
         shutil.copyfile(src_welds_csv, welds_csv_out)
         shutil.copyfile(src_bom_csv, bom_csv_out)
+
+        raw_distractors_doc: dict[str, Any] | None = None
+        src_distractors_json = work / f"{seed}_distractors.json"
+        if emit_distractors and src_distractors_json.is_file():
+            raw_distractors_doc = json.loads(src_distractors_json.read_text(encoding="utf-8"))
 
         # Degrade PDF (Levels 0..3 + optional granular artifacts) and capture exact affine transform + PNG render
         final_pdf = out_root / f"{seed}.pdf"
@@ -4934,6 +4955,36 @@ def render_and_package_spool(
             "neighbors": row.get("neighbors", ""),
         })
 
+    distractors_truth: list[dict[str, Any]] = []
+    flange_tieins_truth: list[dict[str, Any]] = []
+    if raw_distractors_doc is not None:
+        d_pw = float(raw_distractors_doc.get("page_width_mm") or 0.0)
+        d_ph = float(raw_distractors_doc.get("page_height_mm") or 0.0)
+        if d_pw > 0.0 and d_ph > 0.0:
+            for item in raw_distractors_doc.get("distractors") or []:
+                dx_pt = float(item["x_mm"]) * (page_meta.source_width_pt / d_pw)
+                dy_pt = float(item["y_mm"]) * (page_meta.source_height_pt / d_ph)
+                dx_px, dy_px = transform_point(dx_pt, dy_pt, page_meta.pdf_pt_to_out_px)
+                if 0.0 <= dx_px <= float(width_px) and 0.0 <= dy_px <= float(height_px):
+                    distractors_truth.append({
+                        "kind": str(item.get("kind") or ""),
+                        "subtype": str(item.get("subtype") or ""),
+                        "x": round(dx_px * norm_scale, 2),
+                        "y": round(dy_px * norm_scale, 2),
+                    })
+            for item in raw_distractors_doc.get("flange_tieins") or []:
+                fx_pt = float(item["x_mm"]) * (page_meta.source_width_pt / d_pw)
+                fy_pt = float(item["y_mm"]) * (page_meta.source_height_pt / d_ph)
+                fx_px, fy_px = transform_point(fx_pt, fy_pt, page_meta.pdf_pt_to_out_px)
+                if 0.0 <= fx_px <= float(width_px) and 0.0 <= fy_px <= float(height_px):
+                    flange_tieins_truth.append({
+                        "weld_number": int(item.get("weld_number") or 0),
+                        "x": round(fx_px * norm_scale, 2),
+                        "y": round(fy_px * norm_scale, 2),
+                        "joint": str(item.get("joint") or ""),
+                        "reason": str(item.get("reason") or ""),
+                    })
+
     truth_doc = {
         "schema_version": "spoollab-truth-v0.1",
         "seed": seed,
@@ -4952,6 +5003,8 @@ def render_and_package_spool(
         "sw_style": sw_style or "classic",
         "thin_pipe": bool(thin_pipe),
         "font_style": font_style or "helvetica",
+        "tiein_flange_style": tiein_flange_style or "default",
+        "degrade_no_weld_dots": bool(degrade_no_weld_dots),
         "bilevel_fax": bool(bilevel_fax),
         "multi_gen_copy": bool(multi_gen_copy),
         "qc_annotations": bool(qc_annotations),
@@ -4963,6 +5016,7 @@ def render_and_package_spool(
         "height_px": height_px,
         "weld_count": len(welds_truth),
         "welds": welds_truth,
+        **({"distractors": distractors_truth, "flange_tieins": flange_tieins_truth} if emit_distractors else {}),
         "bom_summary": spool["bom_summary"],
         "bom_tally": build_bom_tally(welds_truth, spool["bom_summary"]),
         "degradation": deg.to_dict(),
