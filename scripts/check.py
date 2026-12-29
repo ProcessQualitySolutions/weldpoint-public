@@ -321,6 +321,8 @@ assert {"demo", "weldbench", "qvdbench", "model", "benchmarks", "methodology"} <
 assert "AI for real QC bottlenecks" in home
 assert 'class="hero-rail"' in home
 assert 'assets/weldpoint-4b-mascot.png' in home
+assert 'assets/weldpoint-9b-mascot.png' in home
+assert '<div class="hero-row row-model-9b">' in home
 assert 'class="mini-bench-svg"' in home
 assert '<div class="hero-row row-bench">' in home
 assert 'with <a href="/weldbench/">WeldBench</a> and <a href="/qvdbench/">QVDBench</a>.' in home
