@@ -67,13 +67,79 @@ V8_ARCHETYPES: tuple[str, ...] = (
     "random_topology_spool",
 )
 
-ALL_ARCHETYPES: tuple[str, ...] = ARCHETYPES + V6_ARCHETYPES + V7_ARCHETYPES + V8_ARCHETYPES
+V9_ARCHETYPES: tuple[str, ...] = (
+    "tight_cluster_flange_spool",
+    "multi_olet_drain_vent_spool",
+    "long_run_corner_cluster_spool",
+    "hand_sketch_steel_spool",
+)
+
+ALL_ARCHETYPES: tuple[str, ...] = (
+    ARCHETYPES + V6_ARCHETYPES + V7_ARCHETYPES + V8_ARCHETYPES + V9_ARCHETYPES
+)
 
 SW_STYLES: tuple[str, ...] = ("classic", "isogen_cup", "ticks", "dotless")
 
 FONT_STYLES: tuple[str, ...] = ("helvetica", "shx_cad", "hand_draft", "condensed")
 
 TIEIN_FLANGE_STYLES: tuple[str, ...] = ("default", "thin_bar_dotless", "mustang_bolted", "mustang_cone")
+
+WELDED_SUPPORT_STYLES: tuple[str, ...] = ("none", "pipe_shoe", "welded_shoe", "trunnion")
+
+BOLTED_SUPPORT_STYLES: tuple[str, ...] = ("none", "bolt_shoe", "ubolt", "clamp", "guide")
+
+_DECOY_UNIT_PREFIXES: tuple[str, ...] = (
+    "11", "14", "18", "21", "22", "24", "28", "31", "34", "36",
+    "41", "42", "48", "52", "61", "64", "72", "81", "90",
+)
+
+_HAND_SKETCH_STEEL_SPECS: tuple[dict[str, str], ...] = (
+    {
+        "spec": "CS150",
+        "schedule": "SCH40",
+        "flange_rating": "150#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-SCH40",
+    },
+    {
+        "spec": "CS150STD",
+        "schedule": "STD",
+        "flange_rating": "150#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-STD",
+    },
+    {
+        "spec": "CS300",
+        "schedule": "SCH80",
+        "flange_rating": "300#",
+        "pipe_mat": "A106-B",
+        "fitting_mat": "A234-WPB",
+        "forged_mat": "A105",
+        "pipe_desc": "Pipe-A106-B-CS-SCH80",
+    },
+    {
+        "spec": "SS150",
+        "schedule": "SCH40S",
+        "flange_rating": "150#",
+        "pipe_mat": "A312-TP316L",
+        "fitting_mat": "A403-WP316L",
+        "forged_mat": "A182-F316L",
+        "pipe_desc": "Pipe-A312-TP316L-SCH40S",
+    },
+    {
+        "spec": "SS300",
+        "schedule": "SCH80S",
+        "flange_rating": "300#",
+        "pipe_mat": "A312-TP304L",
+        "fitting_mat": "A403-WP304L",
+        "forged_mat": "A182-F304L",
+        "pipe_desc": "Pipe-A312-TP304L-SCH80S",
+    },
+)
 
 WELD_GAP_IN = 0.0625
 
@@ -4095,6 +4161,720 @@ def _build_random_topology_spool(
 
 
 # ---------------------------------------------------------------------------
+# V9 Targeted Realism Archetypes (opt-in via V9_ARCHETYPES)
+# ---------------------------------------------------------------------------
+
+def _build_tight_cluster_flange_spool(
+    b: _SpoolBuilder,
+    rng: random.Random,
+    regime: str,
+    spec: dict[str, str],
+    bore: float,
+) -> None:
+    """V9 Archetype 1: Tight fitting-to-fitting clusters separated by long straight runs
+    (ideal hosts for [1] item boxes, flow arrows, and welded/bolted supports).
+
+    - BW steel variant: WN flange -> concentric reducer -> 90-ell cluster,
+      TEE -> direct WN flange + bolted flanged gate/plug valve -> WN flange cluster,
+      and exit 90-ell -> direct WN flange cluster.
+    - SW small-bore variant: SW flange -> direct SW gate/ball valve cluster,
+      SW TEE -> direct SW 90-ell cluster, and exit SW 90-ell -> direct SW flange cluster.
+    """
+    if regime == "sw_smallbore":
+        rating = spec["fitting_rating"]
+        v_rating = spec["valve_rating"]
+        f_rating = spec["flange_rating"]
+        sched = spec["schedule"]
+        mat = spec["pipe_mat"]
+        fmat = spec["forged_mat"]
+        sw_r = max(1.5, bore * 1.25)
+
+        pos: Vec3 = (0.0, 0.0, 96.0)
+        cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+        # Cluster 1: SW Flange -> (1 shared SW) -> SW Gate/Ball Valve (ZERO pipe!)
+        pos = b.add_flange(
+            pos, cur_dir, bore, face_first=True, skey="FLSW", desc=spec["flg_desc"],
+            material=fmat, schedule_or_rating=f_rating,
+        )
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=v_rating, material=mat)
+        v_skey, v_desc = rng.choice([("VGSW", spec["valve_desc"]), ("VBSW", f"BALL VALVE SW {v_rating}")])
+        pos = b.add_valve(
+            pos, cur_dir, bore, conn="PL", skey=v_skey, desc=v_desc,
+            material=fmat, schedule_or_rating=v_rating,
+        )
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=v_rating, material=mat)
+
+        # Straight Pipe Run #1 (long clean host for item boxes, flow arrows, supports)
+        pos, _, _ = b.add_pipe(
+            pos, cur_dir, _pick_length(rng, 52, 82), bore,
+            desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+        )
+
+        # Cluster 2: SW Tee -> (1 shared SW) -> SW 90° Elbow (ZERO pipe!)
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+        b_dir = b.pick_branch_dir(pos, cur_dir, 40.0, rng)
+        pos, branch_pt, _ = b.add_tee(
+            pos, cur_dir, b_dir, bore, bore, skey="TESW", desc=spec["tee_desc"],
+            material=fmat, schedule_or_rating=rating,
+        )
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+        run2_len = _pick_length(rng, 52, 82)
+        d1 = b.pick_turn_dir(pos, cur_dir, run2_len, rng, elbow_radius=sw_r, forbid_z=True)
+        pos = b.add_elbow(
+            pos, cur_dir, d1, bore, radius=sw_r, skey="ELSW", desc=spec["ell_desc"],
+            material=fmat, schedule_or_rating=rating,
+        )
+        cur_dir = d1
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+
+        # Straight Pipe Run #2
+        pos, _, _ = b.add_pipe(
+            pos, cur_dir, run2_len, bore,
+            desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+        )
+
+        # Cluster 3: SW 90° Elbow -> (1 shared SW) -> SW Flange (ZERO pipe!)
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+        d2 = b.pick_turn_dir(pos, cur_dir, 22.0, rng, elbow_radius=sw_r, prefer_axes=((0.0, 0.0, 1.0),))
+        pos = b.add_elbow(
+            pos, cur_dir, d2, bore, radius=sw_r, skey="ELSW", desc=spec["ell_desc"],
+            material=fmat, schedule_or_rating=rating,
+        )
+        cur_dir = d2
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="SW", shop_or_field="field", schedule_or_rating=f_rating, material=mat)
+        b.add_flange(
+            pos, cur_dir, bore, face_first=False, skey="FLSW", desc=spec["flg_desc"],
+            material=fmat, schedule_or_rating=f_rating,
+        )
+
+        # SW Tee branch leg -> pipe -> SW Flange
+        bp = b.add_weld(branch_pt, b_dir, bore, joint_type="SW", shop_or_field="shop", schedule_or_rating=rating, material=mat)
+        bp, _, _ = b.add_pipe(
+            bp, b_dir, _pick_length(rng, 26, 44), bore,
+            desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+        )
+        bp = b.add_weld(bp, b_dir, bore, joint_type="SW", shop_or_field="field", schedule_or_rating=f_rating, material=mat)
+        b.add_flange(
+            bp, b_dir, bore, face_first=False, skey="FLSW", desc=spec["flg_desc"],
+            material=fmat, schedule_or_rating=f_rating,
+        )
+        return
+
+    # BW Steel variant (2"–8")
+    sched = spec["schedule"]
+    frat = spec["flange_rating"]
+    mat = spec["pipe_mat"]
+    fit_mat = spec["fitting_mat"]
+    fmat = spec["forged_mat"]
+
+    red_map = {8.0: 6.0, 6.0: 4.0, 4.0: 3.0, 3.0: 2.0, 2.0: 1.5}
+    red_bore = red_map.get(bore, 2.0)
+
+    flg_desc = f"Weld Neck Flange RF {sched} {frat}"
+    ell_desc = f"Elbow 90 LR {sched} (BW)"
+    red_desc = f"Concentric Reducer {_format_nps(bore)}x{_format_nps(red_bore)} {sched} (BW)"
+    tee_desc = f"Equal Tee {sched} (BW)"
+    v_kind, v_skey = rng.choice([("GATE VALVE", "VGFL"), ("PLUG VALVE", "VPFL")])
+    val_desc = f"{v_kind} {frat} RF FLG {fmat}"
+
+    pos = (0.0, 0.0, 100.0)
+    cur_dir = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    # Cluster 1: WN Flange -> (1 shared BW) -> Concentric Reducer -> (1 shared BW) -> 90° Elbow (ZERO pipe!)
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLWN", desc=flg_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+    pos = b.add_reducer(
+        pos, cur_dir, bore, red_bore, eccentric=False, skey="RCBW", desc=red_desc,
+        material=fit_mat, schedule_or_rating=sched,
+    )
+    cur_bore = red_bore
+    pos = b.add_weld(pos, cur_dir, cur_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+    run1_len = _pick_length(rng, 54, 86)
+    d1 = b.pick_turn_dir(pos, cur_dir, run1_len, rng, elbow_radius=cur_bore * 1.5, forbid_z=True)
+    pos = b.add_elbow(
+        pos, cur_dir, d1, cur_bore, skey="ELBW", desc=ell_desc,
+        material=fit_mat, schedule_or_rating=sched,
+    )
+    cur_dir = d1
+    pos = b.add_weld(pos, cur_dir, cur_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    # Straight Pipe Run #1 (clean host for supports / item boxes / flow arrows)
+    pos, _, _ = b.add_pipe(
+        pos, cur_dir, run1_len, cur_bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+
+    # Cluster 2: TEE -> (1 shared BW) -> WN Flange + Flanged Gate/Plug Valve (0 welds) + WN Flange
+    pos = b.add_weld(pos, cur_dir, cur_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+    b_dir = b.pick_branch_dir(pos, cur_dir, 46.0, rng)
+    pos, branch_pt, _ = b.add_tee(
+        pos, cur_dir, b_dir, cur_bore, cur_bore, skey="TEBW", desc=tee_desc,
+        material=fit_mat, schedule_or_rating=sched,
+    )
+    pos = b.add_weld(pos, cur_dir, cur_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+    pos = b.add_flange(
+        pos, cur_dir, cur_bore, face_first=False, skey="FLWN", desc=flg_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos = b.add_valve(
+        pos, cur_dir, cur_bore, conn="FL", skey=v_skey, desc=val_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos = b.add_flange(
+        pos, cur_dir, cur_bore, face_first=True, skey="FLWN", desc=flg_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos = b.add_weld(pos, cur_dir, cur_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    # Straight Pipe Run #2 (clean host for supports / item boxes / flow arrows)
+    run2_len = _pick_length(rng, 54, 86)
+    pos, _, _ = b.add_pipe(
+        pos, cur_dir, run2_len, cur_bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+
+    # Cluster 3: 90° Elbow -> (1 shared BW) -> WN Flange (ZERO pipe!)
+    pos = b.add_weld(pos, cur_dir, cur_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+    d2 = b.pick_turn_dir(
+        pos, cur_dir, max(24.0, cur_bore * 2.5), rng,
+        elbow_radius=cur_bore * 1.5, prefer_axes=((0.0, 0.0, 1.0),),
+    )
+    pos = b.add_elbow(
+        pos, cur_dir, d2, cur_bore, skey="ELBW", desc=ell_desc,
+        material=fit_mat, schedule_or_rating=sched,
+    )
+    cur_dir = d2
+    pos = b.add_weld(pos, cur_dir, cur_bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat)
+    b.add_flange(
+        pos, cur_dir, cur_bore, face_first=False, skey="FLWN", desc=flg_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+
+    # TEE branch leg -> pipe -> WN Flange (or BW Cap)
+    bp = b.add_weld(branch_pt, b_dir, cur_bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+    bp, _, _ = b.add_pipe(
+        bp, b_dir, _pick_length(rng, 28, 48), cur_bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+    bp = b.add_weld(bp, b_dir, cur_bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat)
+    if rng.random() < 0.65:
+        b.add_flange(
+            bp, b_dir, cur_bore, face_first=False, skey="FLWN", desc=flg_desc,
+            material=fmat, schedule_or_rating=frat,
+        )
+    else:
+        b.add_cap(
+            bp, b_dir, cur_bore, skey="KAPL", desc=f"Cap {sched} (BW)",
+            material=fit_mat, schedule_or_rating=sched,
+        )
+
+
+def _build_multi_olet_drain_vent_spool(
+    b: _SpoolBuilder,
+    rng: random.Random,
+    spec: dict[str, str],
+    bore: float,
+) -> None:
+    """V9 Archetype 2: 3"–12" BW steel header with 2–4 olet branches (mix of WOL, SOL, TOL)
+    feeding short 3/4" / 1/2" drain/vent nipples (3"–6" long) into SW valves, SW caps, or SW unions.
+    """
+    sched = spec["schedule"]
+    frat = spec["flange_rating"]
+    mat = spec["pipe_mat"]
+    fit_mat = spec["fitting_mat"]
+    fmat = spec["forged_mat"]
+
+    if "A312" in mat or "SS" in spec["spec"]:
+        sw_spec = SMALL_BORE_SW_SPECS[2]  # SS300-80S-SW
+    else:
+        sw_spec = SMALL_BORE_SW_SPECS[0]  # CS150XS-SW
+
+    sw_rating = sw_spec["fitting_rating"]
+    sw_v_rating = sw_spec["valve_rating"]
+    sw_mat = sw_spec["pipe_mat"]
+    sw_fmat = sw_spec["forged_mat"]
+    sw_sched = sw_spec["schedule"]
+
+    flg_desc = f"Weld Neck Flange RF {sched} {frat}"
+    ell_desc = f"Elbow 90 LR {sched} (BW)"
+    cap_desc = f"Cap {sched} (BW)"
+
+    pos: Vec3 = (0.0, 0.0, 110.0)
+    cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    # Header: Start WN Flange -> Long Pipe #1 -> 90° BW Elbow -> Long Pipe #2 -> End WN Flange / BW Cap
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey="FLWN", desc=flg_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    hdr1_len = _pick_length(rng, 72, 108)
+    pos, h1_s, h1_e = b.add_pipe(
+        pos, cur_dir, hdr1_len, bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+    h1_dir = cur_dir
+
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+    hdr2_len = _pick_length(rng, 72, 108)
+    d1 = b.pick_turn_dir(pos, cur_dir, hdr2_len, rng, elbow_radius=bore * 1.5, forbid_z=True)
+    pos = b.add_elbow(
+        pos, cur_dir, d1, bore, skey="ELBW", desc=ell_desc,
+        material=fit_mat, schedule_or_rating=sched,
+    )
+    cur_dir = d1
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    pos, h2_s, h2_e = b.add_pipe(
+        pos, cur_dir, hdr2_len, bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+    h2_dir = cur_dir
+
+    pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat)
+    if rng.random() < 0.7:
+        b.add_flange(
+            pos, cur_dir, bore, face_first=False, skey="FLWN", desc=flg_desc,
+            material=fmat, schedule_or_rating=frat,
+        )
+    else:
+        b.add_cap(pos, cur_dir, bore, skey="KAPL", desc=cap_desc, material=fit_mat, schedule_or_rating=sched)
+
+    # 2 to 4 well-spaced olet slots across the two long header runs
+    n_olets = rng.choice([2, 3, 4])
+    if n_olets == 2:
+        olet_kinds = ["SOL", rng.choice(["WOL", "TOL"])]
+        slots = [
+            (_vadd(h1_s, _vscale(_vsub(h1_e, h1_s), 0.50)), h1_dir),
+            (_vadd(h2_s, _vscale(_vsub(h2_e, h2_s), 0.50)), h2_dir),
+        ]
+    elif n_olets == 3:
+        olet_kinds = ["SOL", "WOL", "TOL"]
+        slots = [
+            (_vadd(h1_s, _vscale(_vsub(h1_e, h1_s), 0.30)), h1_dir),
+            (_vadd(h1_s, _vscale(_vsub(h1_e, h1_s), 0.70)), h1_dir),
+            (_vadd(h2_s, _vscale(_vsub(h2_e, h2_s), 0.50)), h2_dir),
+        ]
+    else:
+        olet_kinds = ["SOL", "SOL", "WOL", "TOL"]
+        slots = [
+            (_vadd(h1_s, _vscale(_vsub(h1_e, h1_s), 0.28)), h1_dir),
+            (_vadd(h1_s, _vscale(_vsub(h1_e, h1_s), 0.72)), h1_dir),
+            (_vadd(h2_s, _vscale(_vsub(h2_e, h2_s), 0.28)), h2_dir),
+            (_vadd(h2_s, _vscale(_vsub(h2_e, h2_s), 0.72)), h2_dir),
+        ]
+    rng.shuffle(olet_kinds)
+
+    # Keep small-bore tap bore consistent per spool so BOM stays crisp and compact
+    sol_bore = 0.75 if bore >= 6.0 else rng.choice([0.5, 0.75])
+    tol_bore = sol_bore
+    wol_bore = 1.5 if bore <= 4.0 else 2.0
+    nipple_style = rng.randint(0, 2)
+    olet_len = max(2.5, bore * 0.5 + 1.0)
+
+    # Track whether we already placed a valve on a SOL so we cover valves, caps, and unions cleanly
+    sol_endings = ["swxthd_valve", "sw_valve_cap", "sw_union_cap", "sw_cap"]
+    rng.shuffle(sol_endings)
+    sol_idx = 0
+
+    for (centre, h_dir), kind in zip(slots, olet_kinds):
+        if kind == "TOL":
+            # TOL: 1 OW weld ONLY + 0-weld threaded hex plug
+            t_dir = b.pick_branch_dir(centre, h_dir, 14.0, rng)
+            tol_desc = f"THREDOLET {_format_nps(bore)}x{_format_nps(tol_bore)} {sw_rating} {sw_fmat}"
+            t_pos = b.add_olet(
+                centre, t_dir, tol_bore, olet_len=olet_len,
+                conn="SC", skey="OLSC", desc=tol_desc,
+                schedule_or_rating=sw_rating, material=sw_fmat,
+            )
+            b.add_cap(
+                t_pos, t_dir, tol_bore, conn="SC", skey="KASC",
+                desc=f"HEX PLUG {sw_rating} THD {sw_fmat}",
+                material=sw_fmat, schedule_or_rating=sw_rating,
+            )
+        elif kind == "WOL":
+            # WOL: 1 OW + 1 BW -> short BW pup -> 1 BW -> BW Cap
+            w_dir = b.pick_branch_dir(centre, h_dir, 24.0, rng)
+            wol_sched = "SCH80" if sched in ("STD", "SCH40", "SCH10S", "SCH40S") else sched
+            wol_desc = f"WELDOLET {_format_nps(bore)}x{_format_nps(wol_bore)} 3000# {fmat}"
+            w_pos = b.add_olet(
+                centre, w_dir, wol_bore, olet_len=olet_len,
+                conn="PL", skey="OLBW", desc=wol_desc,
+                schedule_or_rating="3000#", material=fmat,
+            )
+            w_pos = b.add_weld(
+                w_pos, w_dir, wol_bore, joint_type="BW", shop_or_field="shop",
+                schedule_or_rating=wol_sched, material=mat,
+            )
+            w_pos, _, _ = b.add_pipe(
+                w_pos, w_dir, _pick_length(rng, 10, 18), wol_bore,
+                desc=f"Pipe-{mat}-{wol_sched}", material=mat, schedule_or_rating=wol_sched,
+            )
+            w_pos = b.add_weld(
+                w_pos, w_dir, wol_bore, joint_type="BW", shop_or_field="shop",
+                schedule_or_rating=wol_sched, material=mat,
+            )
+            b.add_cap(
+                w_pos, w_dir, wol_bore, skey="KAPL", desc=f"Cap {wol_sched} (BW)",
+                material=fit_mat, schedule_or_rating=wol_sched,
+            )
+        else:
+            # SOL: 1 OW + 1 SW -> short 3" or 6" drain/vent nipple -> SW valve / SW union / SW cap
+            ending = sol_endings[sol_idx % len(sol_endings)]
+            sol_idx += 1
+            s_dir = b.pick_branch_dir(centre, h_dir, 24.0, rng)
+            sol_desc = f"SOCKOLET {_format_nps(bore)}x{_format_nps(sol_bore)} {sw_rating} {sw_fmat}"
+            s_pos = b.add_olet(
+                centre, s_dir, sol_bore, olet_len=olet_len,
+                conn="PL", skey="OLSW", desc=sol_desc,
+                schedule_or_rating=sw_rating, material=sw_fmat,
+            )
+            s_pos = b.add_weld(
+                s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                schedule_or_rating=sw_rating, material=sw_mat,
+            )
+            nip_len = rng.choice([3.0, 6.0])
+            s_pos, _, _ = b.add_pipe(
+                s_pos, s_dir, nip_len, sol_bore,
+                desc=_v8_make_nipple_desc(nip_len, sw_spec, nipple_style),
+                material=sw_mat, schedule_or_rating=sw_sched,
+            )
+
+            if ending == "swxthd_valve":
+                s_pos = b.add_weld(
+                    s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                    schedule_or_rating=sw_v_rating, material=sw_mat,
+                )
+                s_pos = b.add_valve(
+                    s_pos, s_dir, sol_bore, conn="PL", conn_out="SC", skey="VGSW",
+                    desc=sw_spec["drain_valve_desc"], material=sw_fmat, schedule_or_rating=sw_v_rating,
+                )
+                b.add_cap(
+                    s_pos, s_dir, sol_bore, conn="SC", skey="KASC",
+                    desc=sw_spec["plug_desc"], material=sw_fmat, schedule_or_rating=sw_rating,
+                )
+            elif ending == "sw_valve_cap":
+                s_pos = b.add_weld(
+                    s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                    schedule_or_rating=sw_v_rating, material=sw_mat,
+                )
+                s_pos = b.add_valve(
+                    s_pos, s_dir, sol_bore, conn="PL", skey="VGSW",
+                    desc=sw_spec["valve_desc"], material=sw_fmat, schedule_or_rating=sw_v_rating,
+                )
+                s_pos = b.add_weld(
+                    s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                    schedule_or_rating=sw_v_rating, material=sw_mat,
+                )
+                s_pos, _, _ = b.add_pipe(
+                    s_pos, s_dir, 6.0, sol_bore,
+                    desc=_v8_make_nipple_desc(6.0, sw_spec, nipple_style),
+                    material=sw_mat, schedule_or_rating=sw_sched,
+                )
+                s_pos = b.add_weld(
+                    s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                    schedule_or_rating=sw_rating, material=sw_mat,
+                )
+                b.add_cap(
+                    s_pos, s_dir, sol_bore, skey="KASW", desc=sw_spec["cap_desc"],
+                    material=sw_fmat, schedule_or_rating=sw_rating,
+                )
+            elif ending == "sw_union_cap":
+                s_pos = b.add_weld(
+                    s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                    schedule_or_rating=sw_rating, material=sw_mat,
+                )
+                s_pos = b.add_coupling(
+                    s_pos, s_dir, sol_bore, block_type="UNION", length=2.5, conn="PL",
+                    skey="UNSW", desc=sw_spec["union_desc"],
+                    material=sw_fmat, schedule_or_rating=sw_rating,
+                )
+                s_pos = b.add_weld(
+                    s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                    schedule_or_rating=sw_rating, material=sw_mat,
+                )
+                s_pos, _, _ = b.add_pipe(
+                    s_pos, s_dir, 6.0, sol_bore,
+                    desc=_v8_make_nipple_desc(6.0, sw_spec, nipple_style),
+                    material=sw_mat, schedule_or_rating=sw_sched,
+                )
+                s_pos = b.add_weld(
+                    s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                    schedule_or_rating=sw_rating, material=sw_mat,
+                )
+                b.add_cap(
+                    s_pos, s_dir, sol_bore, skey="KASW", desc=sw_spec["cap_desc"],
+                    material=sw_fmat, schedule_or_rating=sw_rating,
+                )
+            else:
+                s_pos = b.add_weld(
+                    s_pos, s_dir, sol_bore, joint_type="SW", shop_or_field="shop",
+                    schedule_or_rating=sw_rating, material=sw_mat,
+                )
+                b.add_cap(
+                    s_pos, s_dir, sol_bore, skey="KASW", desc=sw_spec["cap_desc"],
+                    material=sw_fmat, schedule_or_rating=sw_rating,
+                )
+
+
+def _build_long_run_corner_cluster_spool(
+    b: _SpoolBuilder,
+    rng: random.Random,
+    regime: str,
+    spec: dict[str, str],
+    bore: float,
+) -> None:
+    """V9 Archetype 3: Long unobstructed straight runs (zero intermediate pipe welds)
+    with tight 45°/90° corner bends and edge-of-sheet tie-point flanges at both ends.
+    Supports steel BW, steel SW, and HDPE butt-fusion regimes cleanly without conflating steel with DR17.
+    """
+    is_sw = regime == "sw_smallbore"
+    is_hdpe = regime == "hdpe_fusion"
+    jt = "SW" if is_sw else "BW"
+    sched = spec["schedule"]
+    mat = spec["pipe_mat"]
+    fit_mat = spec.get("fitting_mat", spec["forged_mat"])
+    fmat = spec["forged_mat"]
+    frat = spec["flange_rating"]
+    fit_sch = spec.get("fitting_rating", sched) if is_sw else sched
+    flg_sch = frat if is_sw else sched
+    ell_r = max(1.5, bore * (1.25 if is_sw else 1.5))
+
+    if is_hdpe:
+        flg_desc = f"FLANGE ADAPTER (STUB END X BUTT FUSION) {sched}"
+        ell90_desc = f"FABRICATED 90 ELBOW - MITERED BEND (BUTT FUSION) {sched}"
+        ell45_desc = f"FABRICATED 45 ELBOW - TWO-SEGMENT MITERED BEND (BUTT FUSION) {sched}"
+    elif is_sw:
+        flg_desc = spec["flg_desc"]
+        ell90_desc = spec["ell_desc"]
+        ell45_desc = f"ELL 45 DEG {fit_sch} SW {fmat}"
+    else:
+        flg_desc = f"Weld Neck Flange RF {sched} {frat}"
+        ell90_desc = f"Elbow 90 LR {sched} (BW)"
+        ell45_desc = f"Elbow 45 LR {sched} (BW)"
+
+    flg_skey = "FLSW" if is_sw else "FLWN"
+    ell_skey = "ELSW" if is_sw else "ELBW"
+
+    def _long_len() -> float:
+        if is_hdpe:
+            return float(12 * rng.randint(20, 40))  # 20'–40'
+        if is_sw:
+            return float(12 * rng.randint(8, 16))   # 8'–16'
+        return float(12 * rng.randint(10, 24))      # 10'–24'
+
+    def _corner_stub() -> float:
+        floor = max(16, int(math.ceil(bore * 2.2)))
+        return _pick_length(rng, floor, max(floor + 12, 30))
+
+    pos: Vec3 = (0.0, 0.0, 240.0 if is_hdpe else 140.0)
+    cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    # 1. Start edge-of-sheet tie-point flange (1 terminal weld)
+    pos = b.add_flange(
+        pos, cur_dir, bore, face_first=True, skey=flg_skey, desc=flg_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+    pos = b.add_weld(
+        pos, cur_dir, bore, joint_type=jt, shop_or_field="field",
+        schedule_or_rating=flg_sch, material=mat,
+    )
+
+    # 2. Long unobstructed straight run #1 (ZERO intermediate pipe welds!)
+    pos, _, _ = b.add_pipe(
+        pos, cur_dir, _long_len(), bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+
+    # 3. Tight corner cluster (45° offset pair + 90° bend OR tight double-90° corner jog)
+    use_45_corner = rng.random() < 0.65
+    if use_45_corner:
+        inv_s2 = math.sqrt(0.5)
+        diag_dir: Vec3 = _vadd(_vscale(cur_dir, inv_s2), (0.0, 0.0, inv_s2))
+        pos = b.add_weld(pos, cur_dir, bore, joint_type=jt, shop_or_field="shop", schedule_or_rating=fit_sch, material=mat)
+        pos = b.add_elbow(
+            pos, cur_dir, diag_dir, bore, radius=ell_r, angle_deg=45,
+            skey=ell_skey, desc=ell45_desc, material=fit_mat, schedule_or_rating=fit_sch,
+        )
+        pos = b.add_weld(pos, diag_dir, bore, joint_type=jt, shop_or_field="shop", schedule_or_rating=fit_sch, material=mat)
+        pos, _, _ = b.add_pipe(
+            pos, diag_dir, _corner_stub(), bore,
+            desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+        )
+        pos = b.add_weld(pos, diag_dir, bore, joint_type=jt, shop_or_field="shop", schedule_or_rating=fit_sch, material=mat)
+        pos = b.add_elbow(
+            pos, diag_dir, cur_dir, bore, radius=ell_r, angle_deg=45,
+            skey=ell_skey, desc=ell45_desc, material=fit_mat, schedule_or_rating=fit_sch,
+        )
+        pos = b.add_weld(pos, cur_dir, bore, joint_type=jt, shop_or_field="shop", schedule_or_rating=fit_sch, material=mat)
+        pos, _, _ = b.add_pipe(
+            pos, cur_dir, _corner_stub(), bore,
+            desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+        )
+
+    # Tight 90° corner turn into Long Run #2
+    long2 = _long_len()
+    d_turn1 = b.pick_turn_dir(pos, cur_dir, long2, rng, elbow_radius=ell_r, forbid_z=True)
+    pos = b.add_weld(pos, cur_dir, bore, joint_type=jt, shop_or_field="shop", schedule_or_rating=fit_sch, material=mat)
+    pos = b.add_elbow(
+        pos, cur_dir, d_turn1, bore, radius=ell_r,
+        skey=ell_skey, desc=ell90_desc, material=fit_mat, schedule_or_rating=fit_sch,
+    )
+    cur_dir = d_turn1
+    pos = b.add_weld(pos, cur_dir, bore, joint_type=jt, shop_or_field="shop", schedule_or_rating=fit_sch, material=mat)
+
+    if not use_45_corner:
+        # Tight double-90° corner jog: short corner stub -> second 90° bend
+        pos, _, _ = b.add_pipe(
+            pos, cur_dir, _corner_stub(), bore,
+            desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+        )
+        d_turn2 = b.pick_turn_dir(
+            pos, cur_dir, long2, rng, elbow_radius=ell_r,
+            prefer_axes=((0.0, 0.0, 1.0),),
+        )
+        pos = b.add_weld(pos, cur_dir, bore, joint_type=jt, shop_or_field="shop", schedule_or_rating=fit_sch, material=mat)
+        pos = b.add_elbow(
+            pos, cur_dir, d_turn2, bore, radius=ell_r,
+            skey=ell_skey, desc=ell90_desc, material=fit_mat, schedule_or_rating=fit_sch,
+        )
+        cur_dir = d_turn2
+        pos = b.add_weld(pos, cur_dir, bore, joint_type=jt, shop_or_field="shop", schedule_or_rating=fit_sch, material=mat)
+
+    # 4. Long unobstructed straight run #2 (ZERO intermediate pipe welds!)
+    pos, _, _ = b.add_pipe(
+        pos, cur_dir, long2, bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+
+    # 5. End edge-of-sheet tie-point flange (1 terminal field weld)
+    pos = b.add_weld(
+        pos, cur_dir, bore, joint_type=jt, shop_or_field="field",
+        schedule_or_rating=flg_sch, material=mat,
+    )
+    b.add_flange(
+        pos, cur_dir, bore, face_first=False, skey=flg_skey, desc=flg_desc,
+        material=fmat, schedule_or_rating=frat,
+    )
+
+
+def _build_hand_sketch_steel_spool(
+    b: _SpoolBuilder,
+    rng: random.Random,
+    spec: dict[str, str],
+    bore: float,
+) -> None:
+    """V9 Archetype 4: Carbon-steel / stainless-steel process spool (SCH40/STD/SCH80/SCH40S/SCH80S,
+    NEVER DR17) with 3–7 well-spaced elbows/tees/flanges designed for hand_x_welds + hand_drawn_grid.
+    """
+    sched = spec["schedule"]
+    frat = spec["flange_rating"]
+    mat = spec["pipe_mat"]
+    fit_mat = spec["fitting_mat"]
+    fmat = spec["forged_mat"]
+
+    flg_desc = f"Weld Neck Flange RF {sched} {frat}"
+    ell_desc = f"Elbow 90 LR {sched} (BW)"
+    cap_desc = f"Cap {sched} (BW)"
+    tee_desc = f"Equal Tee {sched} (BW)"
+
+    # Total welded elbows + tees + flanges strictly in [3, 7]
+    include_tee = rng.random() < 0.45
+    n_elbows = rng.choice([2, 3]) if include_tee else rng.choice([2, 3, 4])
+    has_start_flange = True
+    has_end_flange = rng.random() < 0.75
+
+    pos: Vec3 = (0.0, 0.0, 100.0)
+    cur_dir: Vec3 = rng.choice([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)])
+
+    if has_start_flange:
+        pos = b.add_flange(
+            pos, cur_dir, bore, face_first=True, skey="FLWN", desc=flg_desc,
+            material=fmat, schedule_or_rating=frat,
+        )
+        pos = b.add_weld(
+            pos, cur_dir, bore, joint_type="BW", shop_or_field=rng.choice(["shop", "field"]),
+            schedule_or_rating=sched, material=mat,
+        )
+
+    tee_branch_info: tuple[Vec3, Vec3] | None = None
+    tee_after = n_elbows // 2
+
+    for i in range(n_elbows):
+        run_len = _pick_length(rng, 32, 68)
+        pos, _, _ = b.add_pipe(
+            pos, cur_dir, run_len, bore,
+            desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+        )
+
+        if include_tee and tee_branch_info is None and i == tee_after:
+            pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+            b_dir = b.pick_branch_dir(pos, cur_dir, 46.0, rng)
+            pos, b_pt, _ = b.add_tee(
+                pos, cur_dir, b_dir, bore, bore, skey="TEBW", desc=tee_desc,
+                material=fit_mat, schedule_or_rating=sched,
+            )
+            tee_branch_info = (b_pt, b_dir)
+            pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+            pos, _, _ = b.add_pipe(
+                pos, cur_dir, _pick_length(rng, 28, 56), bore,
+                desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+            )
+
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+        next_len = _pick_length(rng, 32, 66)
+        next_dir = b.pick_turn_dir(
+            pos, cur_dir, next_len, rng, elbow_radius=bore * 1.5,
+            prefer_axes=((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)),
+            require_z=(i == 0 and rng.random() < 0.5),
+        )
+        pos = b.add_elbow(
+            pos, cur_dir, next_dir, bore, skey="ELBW", desc=ell_desc,
+            material=fit_mat, schedule_or_rating=sched,
+        )
+        cur_dir = next_dir
+        pos = b.add_weld(pos, cur_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+
+    pos, _, _ = b.add_pipe(
+        pos, cur_dir, _pick_length(rng, 30, 62), bore,
+        desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+    )
+    pos = b.add_weld(
+        pos, cur_dir, bore, joint_type="BW", shop_or_field=rng.choice(["shop", "field"]),
+        schedule_or_rating=sched, material=mat,
+    )
+    if has_end_flange:
+        b.add_flange(
+            pos, cur_dir, bore, face_first=False, skey="FLWN", desc=flg_desc,
+            material=fmat, schedule_or_rating=frat,
+        )
+    else:
+        b.add_cap(pos, cur_dir, bore, skey="KAPL", desc=cap_desc, material=fit_mat, schedule_or_rating=sched)
+
+    if tee_branch_info is not None:
+        b_pt, b_dir = tee_branch_info
+        bp = b.add_weld(b_pt, b_dir, bore, joint_type="BW", shop_or_field="shop", schedule_or_rating=sched, material=mat)
+        bp, _, _ = b.add_pipe(
+            bp, b_dir, _pick_length(rng, 26, 48), bore,
+            desc=spec["pipe_desc"], material=mat, schedule_or_rating=sched,
+        )
+        bp = b.add_weld(bp, b_dir, bore, joint_type="BW", shop_or_field="field", schedule_or_rating=sched, material=mat)
+        # Keep total elbows+tees+flanges <= 7: cap branch if n_elbows==3 and both end flanges exist
+        if (1 + (1 if has_end_flange else 0) + n_elbows + 1) < 7 and rng.random() < 0.6:
+            b.add_flange(
+                bp, b_dir, bore, face_first=False, skey="FLWN", desc=flg_desc,
+                material=fmat, schedule_or_rating=frat,
+            )
+        else:
+            b.add_cap(bp, b_dir, bore, skey="KAPL", desc=cap_desc, material=fit_mat, schedule_or_rating=sched)
+
+
+# ---------------------------------------------------------------------------
 # V6 BOM-first compact tally helper
 # ---------------------------------------------------------------------------
 
@@ -4142,7 +4922,26 @@ def _classify_bom_item_welds(
     cls_u = cls.upper()
     d_low = desc.lower()
 
-    if cls_u in ("PIPE", "INSTRUMENT", "GASKET", "BOLT", "SUPPORT"):
+    if cls_u in ("PIPE", "INSTRUMENT", "GASKET", "BOLT"):
+        return {}, "", ""
+
+    if cls_u == "SUPPORT":
+        # Non-welded bolted/clamped/sliding/guide supports have strictly 0 welds.
+        if any(
+            tok in d_low
+            for tok in ("bolt-on", "bolt on", "bolted", "u-bolt", "ubolt", "clamp", "sliding", "guide", "hanger")
+        ):
+            return {}, "", ""
+        if "trunnion" in d_low:
+            return {"FW": 1}, "", "trunnion support"
+        if "welded" in d_low and "shoe" in d_low:
+            return {"FW": 1}, "", "welded pipe shoe"
+        if "pipe shoe" in d_low or "shoe" in d_low:
+            if "FW" in gold_joint_types:
+                return {"FW": 1}, "", "welded pipe shoe"
+            return {}, "", ""
+        if "welded" in d_low and "FW" in gold_joint_types:
+            return {"FW": 1}, "", "welded support"
         return {}, "", ""
 
     is_swxthd = ("swxthd" in d_low) or ("sw x thd" in d_low) or ("sw/thd" in d_low)
@@ -4308,6 +5107,7 @@ def generate_spool_pcf(
     archetype: str | None = None,
     *,
     extended_specs: bool = False,
+    decoy_line_prefix: bool = False,
 ) -> dict[str, Any]:
     """Deterministically generate a 100% synthetic piping spool PCF and expected weld metadata."""
     validate_spool_seed(seed, public_pack=False)
@@ -4336,10 +5136,42 @@ def generate_spool_pcf(
     sw_pool = (_EXTENDED_SW_SPECS + SMALL_BORE_SW_SPECS) if extended_specs else _SW_SPECS
     v8_regime: str | None = None
     v8_rng: random.Random | None = None
+    v9_regime: str | None = None
 
     if chosen_arch == "random_topology_spool":
         v8_rng = random.Random(f"{seed}:v8proc")
         v8_regime, spec, bore = _v8_select_regime_spec_bore(v8_rng)
+    elif chosen_arch == "tight_cluster_flange_spool":
+        if rng.random() < 0.30:
+            v9_regime = "sw_smallbore"
+            spec = rng.choice(SMALL_BORE_SW_SPECS)
+            bore = rng.choice([0.75, 1.0, 1.5, 2.0])
+        else:
+            v9_regime = "bw_steel"
+            spec = rng.choice(bw_pool)
+            bore = rng.choice([2.0, 3.0, 4.0, 6.0, 8.0])
+    elif chosen_arch == "multi_olet_drain_vent_spool":
+        v9_regime = "mixed_bw_sw"
+        spec = rng.choice(bw_pool)
+        bore = rng.choice([3.0, 4.0, 6.0, 8.0, 10.0, 12.0])
+    elif chosen_arch == "long_run_corner_cluster_spool":
+        u_lr = rng.random()
+        if u_lr < 0.55:
+            v9_regime = "bw_steel"
+            spec = rng.choice(bw_pool)
+            bore = rng.choice([2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0])
+        elif u_lr < 0.75:
+            v9_regime = "sw_smallbore"
+            spec = rng.choice(SMALL_BORE_SW_SPECS)
+            bore = rng.choice([0.75, 1.0, 1.5, 2.0])
+        else:
+            v9_regime = "hdpe_fusion"
+            spec = rng.choice(_V8_HDPE_SPECS)
+            bore = rng.choice([6.0, 8.0, 12.0, 16.0, 20.0, 24.0])
+    elif chosen_arch == "hand_sketch_steel_spool":
+        v9_regime = "bw_steel"
+        spec = rng.choice(_HAND_SKETCH_STEEL_SPECS)
+        bore = rng.choice([2.0, 3.0, 4.0, 6.0, 8.0])
     elif chosen_arch == "socket_weld_smallbore":
         spec = rng.choice(sw_pool)
         bore = rng.choice([0.5, 0.75, 1.0, 1.5, 2.0] if extended_specs else [0.75, 1.0, 1.5, 2.0])
@@ -4372,7 +5204,20 @@ def generate_spool_pcf(
         bore = rng.choice([1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0] if extended_specs else [2.0, 3.0, 4.0, 6.0])
 
     nps_clean = _format_nps(bore).replace('"', "")
-    line_number = f"{nps_clean}-{svc_code}-{line_seq}-{spec['spec']}"
+    if decoy_line_prefix:
+        decoy_rng = _rng_from_seed(seed, salt="decoy-line-prefix")
+        valid_prefixes = [p for p in _DECOY_UNIT_PREFIXES if abs(float(p) - bore) > 1e-6 and p != nps_clean]
+        unit_prefix = decoy_rng.choice(valid_prefixes)
+        decoy_seq = decoy_rng.randint(1, 2999)
+        fmt_choice = decoy_rng.randint(0, 2)
+        if fmt_choice == 0:
+            line_number = f"{unit_prefix}-P-{decoy_seq:04d}"
+        elif fmt_choice == 1:
+            line_number = f"{unit_prefix}-{svc_code}-{decoy_seq:04d}"
+        else:
+            line_number = f"{unit_prefix}-{svc_code}-{decoy_seq:04d}-{spec['spec']}"
+    else:
+        line_number = f"{nps_clean}-{svc_code}-{line_seq}-{spec['spec']}"
     drawing_number = f"ISO-{svc_code}-{line_seq}"
     spool_id = f"SP-{spool_seq:02d}"
 
@@ -4408,6 +5253,16 @@ def generate_spool_pcf(
     elif chosen_arch == "random_topology_spool":
         assert v8_rng is not None and v8_regime is not None
         _build_random_topology_spool(builder, v8_rng, v8_regime, spec, bore)
+    elif chosen_arch == "tight_cluster_flange_spool":
+        assert v9_regime is not None
+        _build_tight_cluster_flange_spool(builder, rng, v9_regime, spec, bore)
+    elif chosen_arch == "multi_olet_drain_vent_spool":
+        _build_multi_olet_drain_vent_spool(builder, rng, spec, bore)
+    elif chosen_arch == "long_run_corner_cluster_spool":
+        assert v9_regime is not None
+        _build_long_run_corner_cluster_spool(builder, rng, v9_regime, spec, bore)
+    elif chosen_arch == "hand_sketch_steel_spool":
+        _build_hand_sketch_steel_spool(builder, rng, spec, bore)
 
     result: dict[str, Any] = {
         "seed": seed,
@@ -4424,8 +5279,9 @@ def generate_spool_pcf(
         "expected_welds_meta": builder.welds_meta,
         "bom_summary": builder.bom_summary(),
     }
-    if v8_regime is not None:
-        result["regime"] = v8_regime
+    active_regime = v8_regime if v8_regime is not None else v9_regime
+    if active_regime is not None:
+        result["regime"] = active_regime
     return result
 
 
@@ -4434,13 +5290,16 @@ def generate_spool_pcf(
 # ---------------------------------------------------------------------------
 
 def default_pcf2iso_skill_path() -> Path | None:
-    """Auto-discover pcf2isometric.skill from env var or sibling qcdatabase.ai repo."""
+    """Auto-discover pcf2iso repo or pcf2isometric.skill from env var or sibling repos."""
     env_val = os.environ.get("PCF2ISOMETRIC_SKILL")
     if env_val:
         p = Path(env_val)
         if p.exists():
             return p
     here = Path(__file__).resolve()
+    pcf2iso_dir = here.parents[2] / "pcf2iso"
+    if (pcf2iso_dir / "scripts" / "render_iso.py").is_file():
+        return pcf2iso_dir
     candidates = [
         here.parents[2] / "qcdatabase.ai" / "skills_dist" / "pcf2isometric.skill",
         here.parents[1] / "pcf2isometric.skill",
@@ -4589,6 +5448,13 @@ def _write_truth_zipmap(
     bilevel_fax: bool = False,
     multi_gen_copy: bool = False,
     qc_annotations: bool = False,
+    hand_x_welds: bool = False,
+    pipe_item_boxes: bool = False,
+    detail_inset: bool = False,
+    mixed_stroke_redline: bool = False,
+    welded_supports: str = "none",
+    bolted_supports: str = "none",
+    decoy_line_prefix: bool = False,
 ) -> None:
     """Write a spec-compliant v1.1 .zipmap archive (image-backed)."""
     manifest = {
@@ -4672,6 +5538,13 @@ def _write_truth_zipmap(
         "bilevel_fax": bool(bilevel_fax),
         "multi_gen_copy": bool(multi_gen_copy),
         "qc_annotations": bool(qc_annotations),
+        "hand_x_welds": bool(hand_x_welds),
+        "pipe_item_boxes": bool(pipe_item_boxes),
+        "detail_inset": bool(detail_inset),
+        "mixed_stroke_redline": bool(mixed_stroke_redline),
+        "welded_supports": str(welded_supports or "none"),
+        "bolted_supports": str(bolted_supports or "none"),
+        "decoy_line_prefix": bool(decoy_line_prefix),
         "project": spool_meta["project"],
         "line_number": spool_meta["line_number"],
         "sheet_number": "1 of 1",
@@ -4692,6 +5565,30 @@ def _write_truth_zipmap(
         zf.writestr("img/weld.json", json.dumps(weld_data, indent=2) + "\n", compress_type=zipfile.ZIP_DEFLATED)
         # PNG is already compressed — store uncompressed per zipmap v1.1 spec rule 9.
         zf.write(png_path, "img/drawing.png", compress_type=zipfile.ZIP_STORED)
+
+
+def _lookup_host_pipe_meta(
+    bom_summary: list[dict[str, Any]],
+    nps: str,
+    neighbors: str = "",
+) -> tuple[str, str]:
+    """Resolve (material, schedule_or_rating) of the host PIPE matching ``nps`` / ``neighbors``."""
+    target_nps = _pretty_nps(nps) if nps else ""
+    neigh_low = (neighbors or "").lower()
+    pipe_rows = [r for r in bom_summary if str(r.get("class") or "").upper() == "PIPE"]
+    # 1. Exact description + NPS match
+    for r in pipe_rows:
+        desc = str(r.get("description") or "").lower()
+        if desc and desc in neigh_low and (not target_nps or _pretty_nps(str(r.get("nps") or "")) == target_nps):
+            return (str(r.get("material") or ""), str(r.get("schedule_or_rating") or ""))
+    # 2. NPS match among pipes
+    for r in pipe_rows:
+        if target_nps and _pretty_nps(str(r.get("nps") or "")) == target_nps:
+            return (str(r.get("material") or ""), str(r.get("schedule_or_rating") or ""))
+    # 3. Fallback to first pipe
+    if pipe_rows:
+        return (str(pipe_rows[0].get("material") or ""), str(pipe_rows[0].get("schedule_or_rating") or ""))
+    return ("", "")
 
 
 # ---------------------------------------------------------------------------
@@ -4746,17 +5643,37 @@ def render_and_package_spool(
     paper: str = "tabloid",
     quadrant: str | None = None,
     extended_specs: bool = False,
+    hand_x_welds: bool = False,
+    pipe_item_boxes: bool = False,
+    detail_inset: bool = False,
+    mixed_stroke_redline: bool = False,
+    welded_supports: str = "none",
+    bolted_supports: str = "none",
+    decoy_line_prefix: bool = False,
 ) -> dict[str, Any]:
     """Generate a synthetic spool PCF, render via pcf2isometric, degrade at level 0..3
     (plus optional granular visual artifacts), and package canonical <seed>.truth.json
     + spec-compliant <seed>.truth.zipmap.
     """
     validate_spool_seed(seed, public_pack=public_pack)
+    if welded_supports not in WELDED_SUPPORT_STYLES:
+        raise ValueError(
+            f"Unsupported welded_supports {welded_supports!r}; expected one of {WELDED_SUPPORT_STYLES}"
+        )
+    if bolted_supports not in BOLTED_SUPPORT_STYLES:
+        raise ValueError(
+            f"Unsupported bolted_supports {bolted_supports!r}; expected one of {BOLTED_SUPPORT_STYLES}"
+        )
     lvl = parse_level(level)
     out_root = Path(out_dir)
     out_root.mkdir(parents=True, exist_ok=True)
 
-    spool = generate_spool_pcf(seed, archetype=archetype, extended_specs=extended_specs)
+    spool = generate_spool_pcf(
+        seed,
+        archetype=archetype,
+        extended_specs=extended_specs,
+        decoy_line_prefix=decoy_line_prefix,
+    )
     pcf_path = out_root / f"{seed}.pcf"
     pcf_path.write_text(spool["pcf_text"], encoding="utf-8")
 
@@ -4849,6 +5766,18 @@ def render_and_package_spool(
             cmd.append("--degrade-no-weld-dots")
         if emit_distractors:
             cmd.append("--sim-emit-distractors")
+        if hand_x_welds:
+            cmd.append("--sim-hand-x-welds")
+        if pipe_item_boxes:
+            cmd.append("--sim-pipe-item-boxes")
+        if detail_inset:
+            cmd.append("--sim-detail-inset")
+        if mixed_stroke_redline:
+            cmd.append("--sim-mixed-stroke-redline")
+        if welded_supports != "none":
+            cmd.extend(["--sim-welded-supports", str(welded_supports), "--emit-welds"])
+        if bolted_supports != "none":
+            cmd.extend(["--sim-bolted-supports", str(bolted_supports)])
         proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         if proc.returncode != 0:
             raise RuntimeError(
@@ -4880,6 +5809,16 @@ def render_and_package_spool(
         if emit_distractors and src_distractors_json.is_file():
             raw_distractors_doc = json.loads(src_distractors_json.read_text(encoding="utf-8"))
 
+        raw_welds_json_by_num: dict[int, dict[str, Any]] = {}
+        src_welds_json = work / f"{seed}_welds.json"
+        if welded_supports != "none" and src_welds_json.is_file():
+            wj_doc = json.loads(src_welds_json.read_text(encoding="utf-8"))
+            for item in wj_doc.get("welds") or []:
+                try:
+                    raw_welds_json_by_num[int(item["weld_number"])] = item
+                except (KeyError, TypeError, ValueError):
+                    pass
+
         # Degrade PDF (Levels 0..3 + optional granular artifacts) and capture exact affine transform + PNG render
         final_pdf = out_root / f"{seed}.pdf"
         png_tmp_dir = work / "pngs"
@@ -4909,7 +5848,68 @@ def render_and_package_spool(
     with open(bom_csv_out, newline="", encoding="utf-8") as fh:
         csv_bom_rows = list(csv.DictReader(fh))
 
-    matched = _match_welds_to_meta(csv_weld_rows, spool["expected_welds_meta"])
+    pcf_csv_rows: list[dict[str, str]] = []
+    support_csv_rows: list[dict[str, str]] = []
+    for row in csv_weld_rows:
+        if (
+            welded_supports != "none"
+            and (row.get("joint") or "").strip().upper() == "FW"
+            and (row.get("notes") or "").strip() == "Welded Support"
+        ):
+            support_csv_rows.append(row)
+        else:
+            pcf_csv_rows.append(row)
+
+    matched = _match_welds_to_meta(pcf_csv_rows, spool["expected_welds_meta"])
+
+    for srow in support_csv_rows:
+        sw_num = int(srow["weld_number"])
+        wj_entry = raw_welds_json_by_num.get(sw_num) or {}
+        s_nps = (srow.get("nps") or wj_entry.get("nps") or "").strip()
+        s_neighbors = (srow.get("neighbors") or wj_entry.get("neighbors") or "").strip()
+        s_desc = (srow.get("description") or wj_entry.get("description") or f"Welded Support ({welded_supports})").strip()
+        s_label = (srow.get("label") or wj_entry.get("label") or "SW").strip()
+        host_mat, host_sch = _lookup_host_pipe_meta(spool["bom_summary"], s_nps, s_neighbors)
+        s_sched = host_sch or str(wj_entry.get("schedule") or "").strip() or "STD"
+        s_mat = host_mat or "CS"
+        matched.append((
+            srow,
+            {
+                "joint_type": "FW",
+                "shop_or_field": "shop",
+                "pcf_label": s_label,
+                "nps": s_nps,
+                "schedule_or_rating": s_sched,
+                "material": s_mat,
+                "description": s_desc,
+            },
+        ))
+
+    bom_summary_out: list[dict[str, Any]] = [dict(r) for r in spool["bom_summary"]]
+    if welded_supports != "none" or bolted_supports != "none":
+        next_item_code = max((int(r.get("item_code") or 0) for r in bom_summary_out), default=0) + 1
+        for brow in csv_bom_rows:
+            if (brow.get("class") or "").strip().upper() == "SUPPORT":
+                try:
+                    qty_val = int(float(brow.get("qty") or 0))
+                except (TypeError, ValueError):
+                    qty_val = 0
+                if qty_val <= 0:
+                    continue
+                b_desc = (brow.get("description") or "").strip()
+                b_nps = (brow.get("nps") or "").strip()
+                b_mat, b_sch = _lookup_host_pipe_meta(bom_summary_out, b_nps)
+                bom_summary_out.append({
+                    "item_code": next_item_code,
+                    "class": "SUPPORT",
+                    "description": b_desc,
+                    "nps": b_nps,
+                    "qty": qty_val,
+                    "length_in": 0.0,
+                    "material": b_mat or "CS",
+                    "schedule_or_rating": b_sch or "STD",
+                })
+                next_item_code += 1
 
     width_px = page_meta.output_width_px
     height_px = page_meta.output_height_px
@@ -5008,6 +6008,13 @@ def render_and_package_spool(
         "bilevel_fax": bool(bilevel_fax),
         "multi_gen_copy": bool(multi_gen_copy),
         "qc_annotations": bool(qc_annotations),
+        "hand_x_welds": bool(hand_x_welds),
+        "pipe_item_boxes": bool(pipe_item_boxes),
+        "detail_inset": bool(detail_inset),
+        "mixed_stroke_redline": bool(mixed_stroke_redline),
+        "welded_supports": str(welded_supports),
+        "bolted_supports": str(bolted_supports),
+        "decoy_line_prefix": bool(decoy_line_prefix),
         "applied_artifacts": list(page_meta.applied_artifacts),
         "coord_system": "width_normalized_1000",
         "norm_width": 1000.0,
@@ -5017,8 +6024,8 @@ def render_and_package_spool(
         "weld_count": len(welds_truth),
         "welds": welds_truth,
         **({"distractors": distractors_truth, "flange_tieins": flange_tieins_truth} if emit_distractors else {}),
-        "bom_summary": spool["bom_summary"],
-        "bom_tally": build_bom_tally(welds_truth, spool["bom_summary"]),
+        "bom_summary": bom_summary_out,
+        "bom_tally": build_bom_tally(welds_truth, bom_summary_out),
         "degradation": deg.to_dict(),
     }
 
@@ -5045,6 +6052,13 @@ def render_and_package_spool(
         bilevel_fax=bilevel_fax,
         multi_gen_copy=multi_gen_copy,
         qc_annotations=qc_annotations,
+        hand_x_welds=hand_x_welds,
+        pipe_item_boxes=pipe_item_boxes,
+        detail_inset=detail_inset,
+        mixed_stroke_redline=mixed_stroke_redline,
+        welded_supports=welded_supports,
+        bolted_supports=bolted_supports,
+        decoy_line_prefix=decoy_line_prefix,
     )
 
     return {
@@ -5062,6 +6076,13 @@ def render_and_package_spool(
         "bilevel_fax": bool(bilevel_fax),
         "multi_gen_copy": bool(multi_gen_copy),
         "qc_annotations": bool(qc_annotations),
+        "hand_x_welds": bool(hand_x_welds),
+        "pipe_item_boxes": bool(pipe_item_boxes),
+        "detail_inset": bool(detail_inset),
+        "mixed_stroke_redline": bool(mixed_stroke_redline),
+        "welded_supports": str(welded_supports),
+        "bolted_supports": str(bolted_supports),
+        "decoy_line_prefix": bool(decoy_line_prefix),
         "applied_artifacts": list(page_meta.applied_artifacts),
         "weld_count": len(welds_truth),
         "bom_tally": truth_doc["bom_tally"],
@@ -5169,6 +6190,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--sw-style", choices=list(SW_STYLES), default=None, help="Forward --sim-sw-style <style> to pcf2isometric render_iso.py when set and not 'classic'")
     p.add_argument("--thin-pipe", action="store_true", help="Forward --sim-thin-pipe to pcf2isometric render_iso.py")
     p.add_argument("--font-style", choices=list(FONT_STYLES), default=None, help="Forward --sim-font-style <style> to pcf2isometric render_iso.py when set and not 'helvetica'")
+    p.add_argument("--hand-x-welds", action="store_true", help="Forward --sim-hand-x-welds to pcf2isometric render_iso.py")
+    p.add_argument("--pipe-item-boxes", action="store_true", help="Forward --sim-pipe-item-boxes to pcf2isometric render_iso.py")
+    p.add_argument("--detail-inset", action="store_true", help="Forward --sim-detail-inset to pcf2isometric render_iso.py")
+    p.add_argument("--mixed-stroke-redline", action="store_true", help="Forward --sim-mixed-stroke-redline to pcf2isometric render_iso.py")
+    p.add_argument("--welded-supports", choices=list(WELDED_SUPPORT_STYLES), default="none", help="Forward --sim-welded-supports <style> to pcf2isometric render_iso.py when not 'none'")
+    p.add_argument("--bolted-supports", choices=list(BOLTED_SUPPORT_STYLES), default="none", help="Forward --sim-bolted-supports <style> to pcf2isometric render_iso.py when not 'none'")
+    p.add_argument("--decoy-line-prefix", action="store_true", help="Format line number with a realistic unit/area prefix that does not match pipe NPS")
     p.add_argument("--batch-practice", action="store_true", help="Generate a multi-archetype practice batch")
     p.add_argument("--count", type=int, default=6, help="Number of spools for --batch-practice (default 6)")
     p.add_argument("--seed-prefix", default="practice-spool", help="Seed prefix for --batch-practice")
@@ -5230,6 +6258,13 @@ def main(argv: list[str] | None = None) -> int:
         sw_style=args.sw_style,
         thin_pipe=args.thin_pipe,
         font_style=args.font_style,
+        hand_x_welds=args.hand_x_welds,
+        pipe_item_boxes=args.pipe_item_boxes,
+        detail_inset=args.detail_inset,
+        mixed_stroke_redline=args.mixed_stroke_redline,
+        welded_supports=args.welded_supports,
+        bolted_supports=args.bolted_supports,
+        decoy_line_prefix=args.decoy_line_prefix,
     )
     print(json.dumps(res, indent=2))
     return 0

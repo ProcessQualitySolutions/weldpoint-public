@@ -24,6 +24,7 @@ from generators.spoollab import (
     V6_ARCHETYPES,
     V7_ARCHETYPES,
     V8_ARCHETYPES,
+    V9_ARCHETYPES,
     build_arg_parser,
     build_bom_tally,
     default_pcf2iso_skill_path,
@@ -190,7 +191,10 @@ class SpoolLabPcfTests(unittest.TestCase):
                 "clean_elbow_chain_spool",
             ),
         )
-        self.assertEqual(ALL_ARCHETYPES, ARCHETYPES + V6_ARCHETYPES + V7_ARCHETYPES + V8_ARCHETYPES)
+        self.assertEqual(
+            ALL_ARCHETYPES,
+            ARCHETYPES + V6_ARCHETYPES + V7_ARCHETYPES + V8_ARCHETYPES + V9_ARCHETYPES,
+        )
 
         # Default archetype selection (archetype=None) must only pick from ARCHETYPES.
         for i in range(25):
@@ -352,7 +356,7 @@ class SpoolLabPcfTests(unittest.TestCase):
                 jt = w["joint_type"]
                 gold_totals[jt] = gold_totals.get(jt, 0) + 1
 
-            if arch == "fitting_to_fitting_spool":
+            if arch in ("fitting_to_fitting_spool", "tight_cluster_flange_spool"):
                 # Fitting-to-fitting shared seams reduce total below naive per-component sum:
                 # parentheticals are omitted to avoid mathematical contradiction.
                 self.assertEqual(paren_totals, {}, f"{arch}: unexpected over-counted parens: {tally_a}")
