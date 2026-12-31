@@ -34,6 +34,11 @@ code { font-size: .9em; color: var(--ink); }
 .hero-row { min-width: 0; display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center; gap: 18px; text-decoration: none; color: inherit; }
 .hero-media { width: 124px; flex: none; position: relative; }
 .hero-row-copy { min-width: 0; }
+.hero-row-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 3px; }
+.hero-row-head .hero-row-title { margin: 0; }
+.model-dl-link { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border: 1px solid #d4dbe8; border-radius: 999px; background: var(--paper); color: var(--blue); font: 700 .72rem/1.2 Arial, Helvetica, sans-serif; text-decoration: none; transition: border-color .15s ease, background-color .15s ease; }
+.model-dl-link:hover { border-color: var(--blue); background: #eff5ff; text-decoration: none; }
+.model-dl-ico { width: 15px; height: 15px; display: block; object-fit: contain; flex: none; }
 .hero-row-title { font: 700 1.24rem/1.14 Georgia, serif; letter-spacing: -.03em; margin: 0 0 3px; color: var(--ink); }
 .hero-row-sub { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.42; }
 .hero-row-sub a { color: var(--blue); font-weight: 700; text-decoration: none; }

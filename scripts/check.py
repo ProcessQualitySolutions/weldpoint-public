@@ -160,7 +160,7 @@ assert any(r["filter_key"] == "oneshot" for r in wb_res["rows"])
 assert any(r.get("archived") and r["name"] == "Claude Sonnet 4.6" for r in wb_res["rows"])
 
 qvd_res = json.loads((DIST / "qvdbench/results.json").read_text(encoding="utf-8"))
-assert qvd_res["suite"] == "qvdbench" and len(qvd_res["tracks"]) == 5
+assert qvd_res["suite"] == "qvdbench" and len(qvd_res["tracks"]) == 5 and len(qvd_res["rows"]) >= 45
 
 assert (DIST / "benchmarks/weldbench/results.json").is_file()
 assert (DIST / "benchmarks/qvdbench/results.json").is_file()
@@ -311,7 +311,9 @@ if(!els['#plot'].innerHTML.includes('WeldPoint-9B')) process.exit(33);
     subprocess.run(["node", "--check", str(qjs)], check=True)
     qvd_test = mock_dom + qvd_script + """
 if(!els['#plot'].innerHTML.includes('<svg')) process.exit(40);
-if(pills.find(p=>p.dataset.filter==='mtr')._cnt.textContent !== '(0)') process.exit(41);
+if(pills.find(p=>p.dataset.filter==='mtr')._cnt.textContent !== '(9)') process.exit(41);
+if(state.xAxis !== 'time') process.exit(42);
+if(!els['#list'].innerHTML.includes('LightOnOCR-2-1B')) process.exit(43);
 """
     qjs.write_text(qvd_test, encoding="utf-8")
     subprocess.run(["node", str(qjs)], check=True)
@@ -325,6 +327,7 @@ assert 'assets/weldpoint-9b-mascot.png' in home
 assert '<div class="hero-row row-model-9b">' in home
 assert 'assets/weldpoint-27b-mascot.png' in home
 assert '<div class="hero-row row-model-27b">' in home
+assert 'href="https://huggingface.co/qcdatabase/WeldPoint-4B"' in home
 assert 'class="mini-bench-svg"' in home
 assert '<div class="hero-row row-bench">' in home
 assert 'with <a href="/weldbench/">WeldBench</a> and <a href="/qvdbench/">QVDBench</a>.' in home

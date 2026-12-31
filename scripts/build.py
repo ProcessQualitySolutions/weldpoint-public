@@ -234,11 +234,12 @@ const hasArchived=DATA.rows.some(r=>r.archived);
 
 // Selection model: selectedKeys holds explicit `model||filter_key` keys when custom-selected via modal,
 // OR null when driven directly by the quick benchmark pill (`state.activePill`).
+const defaultXAxis=DATA.rows.some(r=>r.cost_1k!==null)?'cost':'time';
 const state={{
   activePill: DATA.defaultFilter,
   selectedKeys: null,
   showArchived: false,
-  xAxis: 'cost', // 'cost' | 'time'
+  xAxis: defaultXAxis, // 'cost' | 'time'
   sort: 'f',     // 'f' | 'c' | 't'
   pinnedIds: new Set(),
   modalSearch: '',
@@ -328,7 +329,7 @@ function syncUrlState(){{
     const sp=new URLSearchParams();
     if(state.selectedKeys===null&&state.activePill!==DATA.defaultFilter)sp.set(DATA.filterParam,state.activePill);
     if(state.showArchived)sp.set('archived','1');
-    if(state.xAxis!=='cost')sp.set('x',state.xAxis);
+    if(state.xAxis!==defaultXAxis)sp.set('x',state.xAxis);
     const qs=sp.toString();
     window.history.replaceState(null,'',window.location.pathname+(qs?'?'+qs:'')+window.location.hash);
   }}catch(_e){{}}
@@ -867,7 +868,7 @@ update();
     eyebrow_text = (
         "Piping Isometrics · Benchmark v1.0"
         if is_weld
-        else "Quality Verification Documents · Planned"
+        else ("Quality Verification Documents · Benchmark v1.0" if combined_rows else "Quality Verification Documents · Planned")
     )
     page_index_items = (
         '<li><a href="#compare">Chart and table</a></li><li><a href="#skills">Evaluation methods</a></li><li><a href="#methods">Methodology</a></li>'
