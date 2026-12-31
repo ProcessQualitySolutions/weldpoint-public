@@ -15,8 +15,11 @@ assert(html.includes('data-hero-stage="ready"'));
 assert(html.includes('assets/weldpoint-4b-mascot.png'));
 assert(html.includes('assets/weldpoint-9b-mascot.png'));
 assert(html.includes('class="hero-row row-model-9b"'));
+assert(html.includes('assets/weldpoint-27b-mascot.png'));
+assert(html.includes('class="hero-row row-model-27b"'));
 assert(html.includes('class="laptop-glimmer"'));
 assert(html.includes('class="monitor-glimmer"'));
+assert(html.includes('class="server-glimmer"'));
 assert(html.includes('class="mini-bench-svg"'));
 assert.equal((html.match(/class="social-tile/g)||[]).length,4);
 
